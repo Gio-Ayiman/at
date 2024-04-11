@@ -1,0 +1,36 @@
+# @name Transaction Request
+# @description Transaction Request
+POST /transactions HTTP/1.1
+Host: localhost:8082
+Content-Type: application/json
+
+{
+  "transRef": "XXXXXXXXX23",
+  "transAgent": "Giovanni",
+  "transAmount": 1000,
+  "transMsisdn": "074416546",
+  "transFree": "Information Libre",
+  "transFees": 100,
+  "transCurrency": "CFA",
+  "transOperation": "MONNAIE",
+  "transCharge": "MERCHANT",
+  "transOperator": "AIRTEL_MONEY",
+  "transAccountOperation": "XXXXACOUNT1234",
+  "transCountry": "GABON",
+  "transCallbackUrl": 121212,
+  "transFailedRedirectionUrl": 13131313,
+  "transRedirectionUrl": 14141414,
+  "transType": "B2C"
+}
+
+###
+
+PUT http://localhost:8082/transactions?referenceId=XXXXXXXXX16&status=FAILED
+
+###
+
+# @name KYC Request
+GET /at/kyc/074416546 HTTP/1.1
+Host: localhost:8082
+X-Currency: CFA
+X-Country: GA
