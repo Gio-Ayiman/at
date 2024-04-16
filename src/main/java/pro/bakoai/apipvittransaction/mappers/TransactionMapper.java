@@ -7,7 +7,9 @@ import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.TransactionAirtelResponse;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.http.entities.GenericResponse;
 
 import java.time.LocalDateTime;
 
@@ -87,15 +89,15 @@ public class TransactionMapper {
                 .build();
     }
 
-    public TransactionInstantResponse toTransactionResponse(TransactionAirtelResponse response, String accountOperation, Operator operator) {
+    public TransactionInstantResponse toTransactionResponse(GenericResponse response, String accountOperation, String reference, Operator operator, TransactionOperation type) {
         if (response == null) {
             return null;
         }
 
         return TransactionInstantResponse.builder()
-                .status(TransactionStatus.PENDING)
-                .message(Message.PAYMENT_PENDING)
-                .referenceId(response.getReferenceId())
+                .status(type == TransactionOperation.MONNAIE ? (response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED) : TransactionStatus.PENDING)
+                .message(type == TransactionOperation.MONNAIE ? response.getStatus().getMessage() : Message.PAYMENT_PENDING)
+                .referenceId(reference)
                 .operationAccount(accountOperation)
                 .operator(operator)
                 .build();

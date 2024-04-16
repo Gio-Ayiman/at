@@ -29,7 +29,19 @@ public class ExceptionMappers extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(errorResponse, HttpStatusCode.valueOf(e.errorResponse.getStatusCode()));
     }
 
-    /*@ExceptionHandler(value = Exception.class)
+    @ExceptionHandler(value = ExistingTransactionReferenceException.class)
+    protected ResponseEntity<ErrorResponse> mapException(ExistingTransactionReferenceException e, HttpServletRequest request) {
+        ErrorResponse errorResponse = e.errorResponse;
+        errorResponse.setPath(request.getRequestURI());
+
+        log.error(errorResponse.toString());
+        e.printStackTrace();
+
+        return new ResponseEntity<>(errorResponse, HttpStatusCode.valueOf(400));
+    }
+
+    /*
+    @ExceptionHandler(value = Exception.class)
     protected ResponseEntity<ErrorResponse> mapException(Exception e, HttpServletRequest request) {
         ErrorEnum errorEnum = ErrorEnum.INTERNAL_SERVER_ERROR;
         log.error(e.getMessage());
@@ -56,80 +68,4 @@ public class ExceptionMappers extends ResponseEntityExceptionHandler {
     }
 
 
-
-    /*@Context
-    private UriInfo uriInfo;
-
-    @Inject
-    ErrorEntityService errorService;
-
-    @ServerExceptionMapper
-    public Response mapException(ConstraintViolationException e) {
-        ErrorEnum errorEnum = ErrorEnum.CONSTRAINT_VIOLATION;
-        List<ErrorResponse> responses = e.getConstraintViolations()
-                .stream()
-                .map(constraintViolation -> new ErrorResponse(errorEnum.getCode(), errorEnum.getType(), constraintViolation.getMessage(), uriInfo.getPath()))
-                .collect(Collectors.toList());
-
-        responses.forEach(errorService::save);
-
-        return Response.airtelStatusResponse(Response.AirtelStatusResponse.BAD_REQUEST).entity(responses).build();
-    }
-
-    @ServerExceptionMapper
-    public Response mapException(NullEntityException e) {
-        ErrorResponse error = e.errorResponse;
-        error.setPath(uriInfo.getPath());
-        errorService.save(error);
-
-        return Response.airtelStatusResponse(Response.AirtelStatusResponse.INTERNAL_SERVER_ERROR).entity(error).build();
-    }
-
-    @ServerExceptionMapper
-    public Response mapException(UnprocessableOperationException e) {
-        ErrorResponse error = e.errorResponse;
-        error.setPath(uriInfo.getPath());
-        errorService.save(error);
-
-        return Response.airtelStatusResponse(Response.AirtelStatusResponse.BAD_REQUEST).entity(error).build();
-    }
-
-    @ServerExceptionMapper
-    public Response mapException(HttpException e) {
-        ErrorResponse error = e.errorResponse;
-        error.setPath(uriInfo.getPath());
-        errorService.save(error);
-
-        return Response.airtelStatusResponse(Response.AirtelStatusResponse.INTERNAL_SERVER_ERROR).entity(error).build();
-    }
-
-    @ServerExceptionMapper
-    public Response mapException(EntityNotFoundException e) {
-        ErrorResponse error = e.errorResponse;
-        error.setPath(uriInfo.getPath());
-        errorService.save(error);
-
-        return Response.airtelStatusResponse(Response.AirtelStatusResponse.INTERNAL_SERVER_ERROR).entity(error).build();
-    }
-
-    @ServerExceptionMapper
-    public Response mapException(NoSuchFileException e) {
-        ErrorResponse error = e.errorResponse;
-        error.setPath(uriInfo.getPath());
-        errorService.save(error);
-
-        return Response.airtelStatusResponse(Response.AirtelStatusResponse.INTERNAL_SERVER_ERROR).entity(error).build();
-    }
-
-    @ServerExceptionMapper
-    public Response mapThrowable(Throwable e) {
-        ErrorEnum errorEnum = ErrorEnum.INTERNAL_SERVER_ERROR;
-        Log.error(e.getMessage());
-        e.printStackTrace();
-
-        ErrorResponse error = new ErrorResponse(errorEnum.getCode(), errorEnum.getType(), e.getMessage(), uriInfo.getPath());
-        errorService.save(error);
-
-        return Response.airtelStatusResponse(Response.AirtelStatusResponse.INTERNAL_SERVER_ERROR).entity(error).build();
-    }*/
 }

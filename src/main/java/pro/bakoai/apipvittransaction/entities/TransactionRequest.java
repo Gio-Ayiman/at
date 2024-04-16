@@ -5,7 +5,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.validator.constraints.Length;
 import pro.bakoai.apipvittransaction.core.entities.BaseEntityIdDto;
 import pro.bakoai.apipvittransaction.enums.*;
 
@@ -36,8 +35,6 @@ public class TransactionRequest extends BaseEntityIdDto {
     private String transRef;
 
     @NotNull(message = "Please provide transaction amount")
-//    @Min(value = 100, message = "Amount must be greater or equal to 100")
-//    @Max(value = 500000, message = "Amount must be less to 500000")
     @Schema(description = "Transaction amount", example = "1000")
     private Double transAmount;
 
@@ -76,7 +73,6 @@ public class TransactionRequest extends BaseEntityIdDto {
     @Schema(description = "Operation account", example = "OP-001XL")
     private String transAccountOperation;
 
-//    @Length(max = 3, message = "Country must be 3 characters long")
     @NotNull(message = "Please provide transaction country")
     @Schema(description = "Transaction country", example = "GA")
     private String transCountry;
@@ -90,7 +86,7 @@ public class TransactionRequest extends BaseEntityIdDto {
     @Schema(description = "Transaction redirection url", example = "https://www.google.com")
     private Long transRedirectionUrl;
 
-    @Schema(description = "Transaction success redirection url", example = "https://www.google.com")
+    @Schema(description = "Transaction success redirection url", examples = {"B2C", "B2B"})
     private TransactionType transType;
 
 

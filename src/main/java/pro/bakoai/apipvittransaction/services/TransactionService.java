@@ -18,6 +18,8 @@ import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
+import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
@@ -117,7 +119,7 @@ public class TransactionService {
         }
 
 
-        Transaction transaction = transactionMapper.createTransaction(request, "FAKE_USER");
+        Transaction transaction = transactionMapper.createTransaction(request, request.getTransAccountOperation());
         checkTransactionReference(transaction);
 
 
@@ -127,7 +129,7 @@ public class TransactionService {
 
 
 
-    @Scheduled(cron = "${transaction.migration.cron}")
+//    @Scheduled(cron = "${transaction.migration.cron}")
     public void migrateTransactionsToHistory() {
         log.info("### TransactionService.migrateTransactionsToHistory()");
 
@@ -147,25 +149,25 @@ public class TransactionService {
             // IF TRANSACTION IS OF PAIEMENT TYPE
             if (transaction.getOperation().equals(TransactionOperation.PAIEMENT)) {
                 CollectionAirtelRequest request = transactionMapper.toCollectionAirtelRequest(transaction, transaction.getCountry());
-                TransactionAirtelResponse response = airtelService.collection(request, transaction.getCountry(), transaction.getCurrency());
+                CollectionResponse response = airtelService.collection(request, transaction.getCountry(), transaction.getCurrency());
 
-                if (response.isSuccess()) {
+                if (response.getStatus().getIsSuccess()) {
                     transactionRepository.save(transaction);
                 }
 
-                return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getOperator());
+                return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), response.getReferenceId(), transaction.getOperator(), TransactionOperation.PAIEMENT);
             }
 
             // IF TRANSACTION IS OF RENDU_MONNAIE TYPE
             if (transaction.getOperation().equals(TransactionOperation.MONNAIE)) {
                 DisbursementAirtelRequest request = transactionMapper.toDisbursementAirtelRequest(transaction, transaction.getCountry());
-                TransactionAirtelResponse response = airtelService.disbursement(request, transaction.getCountry(), transaction.getCurrency());
+                DisbursementResponse response = airtelService.disbursement(request, transaction.getCountry(), transaction.getCurrency());
 
-                if (response.isSuccess()) {
+                if (response.getStatus().getIsSuccess()) {
                     transactionRepository.save(transaction);
                 }
 
-                return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getOperator());
+                return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), response.getReferenceId(), transaction.getOperator(), TransactionOperation.MONNAIE);
             }
 
         }

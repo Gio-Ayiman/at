@@ -1,13 +1,13 @@
 # @name Transaction Request
 # @description Transaction Request
-POST /transactions HTTP/1.1
+POST /at/transactions HTTP/1.1
 Host: localhost:8082
 Content-Type: application/json
 
 {
-  "transRef": "XXXXXXXXX23",
+  "transRef": "XXXXXXXXX37",
   "transAgent": "Giovanni",
-  "transAmount": 1000,
+  "transAmount": 100,
   "transMsisdn": "074416546",
   "transFree": "Information Libre",
   "transFees": 100,
@@ -34,3 +34,28 @@ GET /at/kyc/074416546 HTTP/1.1
 Host: localhost:8082
 X-Currency: CFA
 X-Country: GA
+
+
+###
+
+POST /at/transactions HTTP/1.1
+Host: localhost:8082
+Content-Type: application/json
+
+{
+  "transRef": "XXXXXXXXX31",
+  "transAgent": "Giovanni",
+  "transAmount": 1000,
+  "transMsisdn": "074416546",
+  "transFree": "Information Libre",
+  "transFees": 100,
+  "transCurrency": "CFA",
+  "transOperation": "PAIEMENT",
+  "transCharge": "MERCHANT",
+  "transOperator": "AIRTEL_MONEY",
+  "transAccountOperation": "XXXXACOUNT1234",
+  "transCountry": "GABON",
+  "transType": "B2C"
+}
+
+###
