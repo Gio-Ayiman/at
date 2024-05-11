@@ -76,6 +76,7 @@ public class AirtelService {
     private void throwRightError(ClientHttpResponse response) {
         try {
             String body = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
+            log.info("Error => {} ", body);
             ErrorResponse errorResponse = objectMapper.readValue(body, ErrorResponse.class);
             throw new UnprocessableOperationException(errorResponse);
         } catch (IOException exception) {

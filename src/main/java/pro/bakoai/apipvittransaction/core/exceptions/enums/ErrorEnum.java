@@ -7,20 +7,34 @@ import lombok.Getter;
 @Getter
 public enum ErrorEnum {
     // SYSTEM EXCEPTION
-    INTERNAL_SERVER_ERROR(500, "InternalServerError", "An internal server error occurred"),
-    NULL_ENTITY(1000, "NullEntityException", "The entity passed is null"),
-    ENTITY_NOT_FOUND(1001, "EntityNotFoundException", "The entity passed is not found"),
-    UNPROCESSABLE_OPERATION(1002, "UnprocessableOperationException", null),
-    CONSTRAINT_VIOLATION(1003, "ConstraintViolationException", null),
-    HTTP_EXCEPTION(1004, "HttpException", "An error occurred while processing the request"),
-    NO_SUCH_FILE(1005, "NoSuchFileException", "Aucun fichier trouvé"),
-    PROVIDER_EXCEPTION(1006, "ProviderException", "An error occured please contact support"),
-    JSON_CONVERSION_EXCEPTION(1007, "ConversionException", "Cannot convert %s into json"),
+    INTERNAL_SERVER_ERROR(500, 500,"INTERNAL_SERVER_ERROR", "An internal server error occurred, please contact support."),
+    NULL_ENTITY(400, 1000, "NULL_ENTITY", "The entity passed is null"),
+    ENTITY_NOT_FOUND(404, 1001, "NOT_FOUND", "The entity passed is not found. %s"),
+    UNPROCESSABLE_OPERATION(500, 1002, "UNPROCESSABLE_OPERATION", null),
+    CONSTRAINT_VIOLATION(400, 1003, "CONSTRAINT_VIOLATION", null),
+    HTTP_EXCEPTION(500,1004, "HTTP_CLIENT_ERROR", "An error occurred while processing the request"),
+    NO_SUCH_FILE(404, 1005, "NO_SUCH_FILE", "No such file"),
+    PROVIDER_EXCEPTION(500, 1006, "PROVIDER_ERROR", "An error occurred please contact support"),
+    JSON_CONVERSION_EXCEPTION(500, 1007, "JSON_CONVERSION_ERROR", "Cannot convert %s into json"),
 
-    REFERENCE_ALREADY_EXISTS(100000, "ReferenceAlreadyExistsException", "The reference identifier %s already exists"),
-    AMBIGUOUS_TRANSACTION(100001, "AmbigousTransactionException", "The transaction is ambigous");
+    CUSTOMER_BLOCKED(500, 9000, "CUSTOMER_BLOCKED", "This customer is blocked"),
+    CUSTOMER_PIN_NOT_SET(500, 9001, "CUSTOMER_PIN_NOT_SET", "The pin of the customer is not set"),
+    CUSTOMER_UNKNOWN(400, 9002, "UNKNOWN_CUSTOMER", "This customer is unknown"),
+
+    FEES_SCHEDULE_NOT_IMPLEMENTED(500, 10000, "FEES_SCHEDULE_NOT_IMPLEMENTED", "Fees schedule is not implemented for this amount %s"),
+
+    REFERENCE_ALREADY_EXISTS(400,8000, "REFERENCE_ALREADY_EXISTS", "The reference identifier %s already exists"),
+    AMBIGUOUS_TRANSACTION(400,8001, "AMBIGUOUS_TRANSACTION", "The transaction is ambiguous"),
+    TRANSACTION_EXPIRED(400,8002, "TRANSACTION_EXPIRED", "This transaction has expired"),
+    TRANSACTION_NOT_FOUND(400,8003, "TRANSACTION_NOT_FOUND", "This transaction is not found"),
+
+    NULL_TRANSACTION_TYPE_IDENTIFIER(500, 50000, "NULL_TRANSACTION_TYPE_IDENTIFIER", "Transaction type identifier is null"),
+    NULL_OPERATOR_IDENTIFIER(500, 50001, "NULL_OPERATOR_IDENTIFIER", "Operator identifier is null"),
+
+    OPERATOR_FEATURE_NOT_IMPLEMENTED(500, 500002, "OPERATOR_FEATURE_NOT_IMPLEMENTED", "This transaction type %s is not implemented for operator %s");
 
 
+    private final int httpCode;
     private final int code;
     private final String type;
     private final String message;

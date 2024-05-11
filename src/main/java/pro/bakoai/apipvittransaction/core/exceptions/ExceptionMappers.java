@@ -26,7 +26,7 @@ public class ExceptionMappers extends ResponseEntityExceptionHandler {
         log.error(errorResponse.toString());
         e.printStackTrace();
 
-        return new ResponseEntity<>(errorResponse, HttpStatusCode.valueOf(e.errorResponse.getStatusCode()));
+        return ResponseEntity.status(errorResponse.getHttpStatusCode() != 0 ? errorResponse.getHttpStatusCode() : 500).body(errorResponse);
     }
 
     @ExceptionHandler(value = ExistingTransactionReferenceException.class)
@@ -40,7 +40,6 @@ public class ExceptionMappers extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(errorResponse, HttpStatusCode.valueOf(400));
     }
 
-    /*
     @ExceptionHandler(value = Exception.class)
     protected ResponseEntity<ErrorResponse> mapException(Exception e, HttpServletRequest request) {
         ErrorEnum errorEnum = ErrorEnum.INTERNAL_SERVER_ERROR;
@@ -51,7 +50,7 @@ public class ExceptionMappers extends ResponseEntityExceptionHandler {
         ErrorResponse error = new ErrorResponse(errorEnum.getCode(), errorEnum.getType(), e.getMessage(), request.getRequestURI());
 
         return new ResponseEntity<>(error, HttpStatusCode.valueOf(error.getStatusCode()));
-    }*/
+    }
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {

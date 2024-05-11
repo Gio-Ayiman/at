@@ -12,9 +12,8 @@ public class UnprocessableOperationException extends BaseException {
     }
 
     public UnprocessableOperationException(ErrorEnum error, String message) {
-        super(error.getCode(), error.getType(), message, null);
+        super(error.getHttpCode(), error.getCode(), error.getType(), String.format(error.getMessage(), message), null);
     }
-
     public UnprocessableOperationException(ErrorResponse errorResponse) {
         super(errorResponse);
     }

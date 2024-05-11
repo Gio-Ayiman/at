@@ -29,15 +29,15 @@ public class AccountOperationService {
                 .orElseThrow(() -> new EntityNotFoundException(AccountOperation.class));
     }
 
-    public AccountOperation getOneByAccountNumber(String accountNumber) {
-        log.info("### AccountOperationService.getOneByAccountNumber({})", accountNumber);
+    public AccountOperation getOneByCode(String code) {
+        log.info("### AccountOperationService.getOneByCode({})", code);
 
-        if (accountNumber == null) {
-            log.error("### ERROR. AccountOperationService.getOneByAccountNumber: accountNumber is null");
+        if (code == null) {
+            log.error("### ERROR. AccountOperationService.getOneByAccountNumber: code is null");
             throw new NullEntityException(AccountOperation.class);
         }
 
-        return accountOperationRepository.findByAccountNumber(accountNumber)
+        return accountOperationRepository.findByCode(code)
                 .orElseThrow(() -> new EntityNotFoundException(AccountOperation.class));
     }
 
@@ -49,7 +49,7 @@ public class AccountOperationService {
             throw new NullEntityException(AccountOperation.class);
         }
 
-        AccountOperation accountOperation = accountOperationRepository.findByAccountNumber(accountNumber)
+        AccountOperation accountOperation = accountOperationRepository.findByCode(accountNumber)
                 .orElseThrow(() -> new EntityNotFoundException(AccountOperation.class));
 
         if (Sens.DEBIT.equals(sens)) {

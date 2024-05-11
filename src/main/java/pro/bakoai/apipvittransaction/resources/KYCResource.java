@@ -35,7 +35,7 @@ public class KYCResource {
     @ApiResponse(responseCode = "400", description = "Bad request", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = KYCResponse.class)))
     @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = KYCResponse.class)))
     public ResponseEntity<KYCResponse> getKYC(@PathVariable String phoneNumber, @RequestHeader("X-Country") String xCountry, @RequestHeader("X-Currency") String xCurrency) {
-        KYCResponse response = kycService.getKYC(phoneNumber, xCountry, xCurrency);
+        KYCResponse response = kycService.getAirtelKyc(phoneNumber, xCountry, xCurrency);
         return ResponseEntity.ok(response);
     }
 }

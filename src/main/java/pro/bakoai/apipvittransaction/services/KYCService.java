@@ -1,6 +1,5 @@
 package pro.bakoai.apipvittransaction.services;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -14,7 +13,7 @@ import pro.bakoai.apipvittransaction.http.services.AirtelService;
 public class KYCService {
     private final AirtelService airtelService;
 
-    public KYCResponse getKYC(String msisdn, String country, String currency) {
+    public KYCResponse getAirtelKyc(String msisdn, String country, String currency) {
         log.info("### TransactionService.getKYC({}, {}, {})", msisdn, country, currency);
 
         if (msisdn == null || country == null || currency == null) {

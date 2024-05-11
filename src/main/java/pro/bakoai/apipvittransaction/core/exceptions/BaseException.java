@@ -15,6 +15,10 @@ public class BaseException extends RuntimeException {
         super(message);
     }
 
+    public BaseException(int httpStatusCode, int code, String type, String message, String path) {
+        this.errorResponse = new ErrorResponse(httpStatusCode, code, type, message, path);
+    }
+
     public BaseException(int code, String type, String message, String path) {
         this.errorResponse = new ErrorResponse(code, type, message, path);
     }
@@ -24,6 +28,6 @@ public class BaseException extends RuntimeException {
     }
 
     public BaseException(ErrorEnum errorEnum) {
-        this.errorResponse = new ErrorResponse(errorEnum.getCode(), errorEnum.getType(), errorEnum.getMessage(), null);
+        this.errorResponse = new ErrorResponse(errorEnum.getHttpCode(), errorEnum.getCode(), errorEnum.getType(), errorEnum.getMessage(), null);
     }
 }

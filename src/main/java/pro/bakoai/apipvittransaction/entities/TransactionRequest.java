@@ -7,8 +7,11 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 import pro.bakoai.apipvittransaction.core.entities.BaseEntityIdDto;
 import pro.bakoai.apipvittransaction.enums.*;
+import pro.bakoai.apipvittransaction.validators.ValidateCustomerAccountNumberRequired;
+import pro.bakoai.apipvittransaction.validators.ValidateTransTypeRequired;
 
 import java.time.LocalDateTime;
+
 
 @Getter
 @Setter
@@ -16,6 +19,8 @@ import java.time.LocalDateTime;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@ValidateCustomerAccountNumberRequired
+@ValidateTransTypeRequired
 public class TransactionRequest extends BaseEntityIdDto {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime createdDate;
@@ -45,11 +50,6 @@ public class TransactionRequest extends BaseEntityIdDto {
     @Schema(description = "Free information for transaction", example = "Toto")
     private String transFree;
 
-    @NotNull(message = "Please provide transaction fees")
-    @Schema(description = "Transaction fees", example = "0")
-    private Double transFees;
-
-    @NotNull(message = "Please provide transaction agent")
     @Schema(description = "Transaction agent", example = "AGENT-001")
     private String transAgent;
 
@@ -58,7 +58,7 @@ public class TransactionRequest extends BaseEntityIdDto {
     private String transCurrency;
 
     @NotNull(message = "Please provide transaction operation")
-    @Schema(description = "Transaction operation", example = "PAIEMENT")
+    @Schema(description = "Transaction operation", example = "PAYMENT")
     private TransactionOperation transOperation;
 
     @NotNull(message = "Please provide transaction charge")
@@ -74,20 +74,26 @@ public class TransactionRequest extends BaseEntityIdDto {
     private String transAccountOperation;
 
     @NotNull(message = "Please provide transaction country")
-    @Schema(description = "Transaction country", example = "GA")
+    @Schema(description = "Transaction country", example = "GABON")
     private String transCountry;
 
-    @Schema(description = "Transaction callback url", example = "https://www.google.com")
-    private Long transCallbackUrl;
+    @Schema(description = "Transaction callback url code", example = "XXXCODEURL")
+    private String transCallbackUrlCode;
 
-    @Schema(description = "Transaction failed redirection url", example = "https://www.google.com")
-    private Long transFailedRedirectionUrl;
+    @Schema(description = "Transaction callback url")
+    private String transCallbackUrl;
 
-    @Schema(description = "Transaction redirection url", example = "https://www.google.com")
-    private Long transRedirectionUrl;
+    @Schema(description = "Transaction failed redirection url code", example = "XXXCODEURL")
+    private String transFailedRedirectionUrlCode;
 
-    @Schema(description = "Transaction success redirection url", examples = {"B2C", "B2B"})
+    @Schema(description = "Transaction redirection url code", example = "XXXCODEURL")
+    private String transRedirectionUrlCode;
+
+    @Schema(description = "Type of transaction", examples = {"B2C", "B2B"})
+    @JsonProperty(value = "operationType")
     private TransactionType transType;
 
-
+    @NotNull(message = "Please provide service")
+    @Schema(description = "Transaction Service", example = "RESTFUL")
+    private Service transService;
 }

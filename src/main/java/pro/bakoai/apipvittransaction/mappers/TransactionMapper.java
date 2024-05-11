@@ -5,7 +5,6 @@ import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
-import pro.bakoai.apipvittransaction.entities.request.TransactionAirtelResponse;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
@@ -26,11 +25,10 @@ public class TransactionMapper {
                 .createdBy(createdBy)
                 .updatedBy(createdBy)
                 .agent(request.getTransAgent())
-                .callbackUrl(request.getTransCallbackUrl())
-                .redirectionUrl(request.getTransRedirectionUrl())
-                .failedRedirectionUrl(request.getTransFailedRedirectionUrl())
+                .callbackUrl(request.getTransCallbackUrlCode())
+                .redirectionUrl(request.getTransRedirectionUrlCode())
+                .failedRedirectionUrl(request.getTransFailedRedirectionUrlCode())
                 .charge(request.getTransCharge())
-                .fees(request.getTransFees())
                 .freeInfo(request.getTransFree())
                 .transactionId(request.getTransRef())
                 .referenceId(request.getTransRef())
@@ -41,6 +39,7 @@ public class TransactionMapper {
                 .operationAccount(request.getTransAccountOperation())
                 .operator(request.getTransOperator())
                 .type(request.getTransType())
+                .service(request.getTransService())
                 .status(TransactionStatus.PENDING)
                 .country(request.getTransCountry())
                 .isDeleted(Boolean.FALSE)
@@ -59,29 +58,29 @@ public class TransactionMapper {
         return transaction;
     }
 
-    public CollectionAirtelRequest toCollectionAirtelRequest(Transaction transaction, String country) {
+    public CollectionAirtelRequest toCollectionAirtelRequest(Transaction transaction, String country, Double amount) {
         if (transaction == null) {
             return null;
         }
 
         return CollectionAirtelRequest.builder()
                 .msisdn(transaction.getMsisdn())
-                .reference(transaction.getReferenceId())
-                .amount(transaction.getAmount())
+                .reference(transaction.getOperatorTransactionId())
+                .amount(amount)
                 .currency(transaction.getCurrency())
                 .country(country)
                 .build();
     }
 
-    public DisbursementAirtelRequest toDisbursementAirtelRequest(Transaction transaction, String country) {
+    public DisbursementAirtelRequest toDisbursementAirtelRequest(Transaction transaction, String country, Double amount) {
         if (transaction == null) {
             return null;
         }
 
         return DisbursementAirtelRequest.builder()
                 .msisdn(transaction.getMsisdn())
-                .reference(transaction.getReferenceId())
-                .amount(transaction.getAmount())
+                .reference(transaction.getOperatorTransactionId())
+                .amount(amount)
                 .currency(transaction.getCurrency())
                 .xCountry(country)
                 .transactionId(transaction.getTransactionId())
@@ -95,8 +94,8 @@ public class TransactionMapper {
         }
 
         return TransactionInstantResponse.builder()
-                .status(type == TransactionOperation.MONNAIE ? (response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED) : TransactionStatus.PENDING)
-                .message(type == TransactionOperation.MONNAIE ? response.getStatus().getMessage() : Message.PAYMENT_PENDING)
+                .status(type == TransactionOperation.GIVE_CHANGE ? (response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED) : TransactionStatus.PENDING)
+                .message(type == TransactionOperation.GIVE_CHANGE ? response.getStatus().getMessage() : Message.PAYMENT_PENDING)
                 .referenceId(reference)
                 .operationAccount(accountOperation)
                 .operator(operator)
@@ -118,10 +117,9 @@ public class TransactionMapper {
                 .transCurrency(transactionFinal.getCurrency())
                 .transCountry(transactionFinal.getCountry())
                 .transAgent(transactionFinal.getAgent())
-                .transCallbackUrl(transactionFinal.getCallbackUrl())
-                .transFailedRedirectionUrl(transactionFinal.getFailedRedirectionUrl())
-                .transRedirectionUrl(transactionFinal.getRedirectionUrl())
-                .transFees(transactionFinal.getFees())
+                .transCallbackUrlCode(transactionFinal.getCallbackUrl())
+                .transFailedRedirectionUrlCode(transactionFinal.getFailedRedirectionUrl())
+                .transRedirectionUrlCode(transactionFinal.getRedirectionUrl())
                 .transFree(transactionFinal.getFreeInfo())
                 .transAccountOperation(transactionFinal.getOperationAccount())
                 .transStatus(transactionFinal.getStatus())
@@ -147,10 +145,9 @@ public class TransactionMapper {
                 .transCurrency(transaction.getCurrency())
                 .transCountry(transaction.getCountry())
                 .transAgent(transaction.getAgent())
-                .transCallbackUrl(transaction.getCallbackUrl())
-                .transFailedRedirectionUrl(transaction.getFailedRedirectionUrl())
-                .transRedirectionUrl(transaction.getRedirectionUrl())
-                .transFees(transaction.getFees())
+                .transCallbackUrlCode(transaction.getCallbackUrl())
+                .transFailedRedirectionUrlCode(transaction.getFailedRedirectionUrl())
+                .transRedirectionUrlCode(transaction.getRedirectionUrl())
                 .transFree(transaction.getFreeInfo())
                 .transAccountOperation(transaction.getOperationAccount())
                 .transStatus(transaction.getStatus())
@@ -176,10 +173,9 @@ public class TransactionMapper {
                 .transCurrency(transactionHistory.getCurrency())
                 .transCountry(transactionHistory.getCountry())
                 .transAgent(transactionHistory.getAgent())
-                .transCallbackUrl(transactionHistory.getCallbackUrl())
-                .transFailedRedirectionUrl(transactionHistory.getFailedRedirectionUrl())
-                .transRedirectionUrl(transactionHistory.getRedirectionUrl())
-                .transFees(transactionHistory.getFees())
+                .transCallbackUrlCode(transactionHistory.getCallbackUrl())
+                .transFailedRedirectionUrlCode(transactionHistory.getFailedRedirectionUrl())
+                .transRedirectionUrlCode(transactionHistory.getRedirectionUrl())
                 .transFree(transactionHistory.getFreeInfo())
                 .transAccountOperation(transactionHistory.getOperationAccount())
                 .transStatus(transactionHistory.getStatus())
@@ -256,20 +252,6 @@ public class TransactionMapper {
                 .build();
     }
 
-
-    /*public DisbursementAirtelRequest toDisbursementAirtelRequest(TransactionRequest request, String country) {
-        if (request == null) {
-            return null;
-        }
-
-        return DisbursementAirtelRequest.builder()
-                .msisdn(request.getTransMsisdn())
-                .reference(request.getTransRef())
-                .amount(request.getTransAmount())
-                .currency(request.getCurrency())
-                .country(country)
-                .build();
-    }*/
 
     private Operator switchOperator(Operator operator) {
         return switch (operator) {
