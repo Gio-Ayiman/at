@@ -1,61 +1,69 @@
 package pro.bakoai.apipvittransaction.core.exceptions;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 
 import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.Set;
+
 @Getter @Setter
+@JsonPropertyOrder({"timestamp", "status_code", "error", "message", "messages", "path"})
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
+@Builder
+@AllArgsConstructor
 public class ErrorResponse {
     @Schema(name = "timestamp", description = "The time the error occurred", example = "2021-09-01T12:00:00")
 //    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy hh:mm:ss")
     @JsonIgnore
-    private LocalDateTime timestamp;
-
-    @Schema(name = "statusCode", description = "Status code of the response", examples = {"200", "400", "401", "403", "404", "500"})
-    @JsonProperty(value = "status_code")
-    private int statusCode;
+    private LocalDateTime dateTime;
 
     @JsonIgnore
     private int httpStatusCode;
 
-    @Schema(name = "error", description = "Type of error", example = "Internal Server Error")
+    @JsonProperty(value = "status_code")
+    private int errorCode;
+
     private String error;
-
-    @Schema(name = "message", description = "Message", example = "Error occurred while processing request")
     private String message;
-
-    @Schema(name = "path", description = "Path of the request", example = "/aa/v1/transactions/1234567890")
     private String path;
 
-    public ErrorResponse(int httpStatusCode, int code, String error, String message, String path) {
-        this.timestamp = LocalDateTime.now();
-        this.httpStatusCode = httpStatusCode;
-        this.statusCode = code;
-        this.error = error;
-        this.message = message;
-        this.path = path;
-    }
+    @JsonProperty(value = "messages")
+    private Set<String> validationErrors;
+    private Map<String, String> errors;
 
-    public ErrorResponse(int code, String error, String message, String path) {
-        this.timestamp = LocalDateTime.now();
-        this.statusCode = code;
+    public ErrorResponse(int httpStatusCode, int code, String error, String message, String path) {
+        this.dateTime = LocalDateTime.now();
+        this.httpStatusCode = httpStatusCode;
+        this.errorCode = code;
         this.error = error;
         this.message = message;
         this.path = path;
     }
 
     public ErrorResponse() {
-        this.timestamp = LocalDateTime.now();
+        this.dateTime = LocalDateTime.now();
+    }
+
+    public ErrorResponse(int code, String type, String message, String path) {
+        this.dateTime = LocalDateTime.now();
+        this.errorCode = code;
+        this.error = type;
+        this.message = message;
+        this.path = path;
     }
 
     public ErrorResponse(ErrorEnum errorEnum) {
-        this.timestamp = LocalDateTime.now();
-        this.statusCode = errorEnum.getCode();
+        this.dateTime = LocalDateTime.now();
+        this.errorCode = errorEnum.getHttpStatusCode();
         this.error = errorEnum.getType();
         this.message = errorEnum.getMessage();
     }
@@ -63,8 +71,8 @@ public class ErrorResponse {
     @Override
     public String toString() {
         return "#### ERROR. ErrorResponse{" +
-                "timestamp=" + timestamp +
-                ", statusCode=" + statusCode +
+                "timestamp=" + dateTime +
+                ", statusCode=" + errorCode +
                 ", error='" + error + '\'' +
                 ", message='" + message + '\'' +
                 ", path='" + path + '\'' +

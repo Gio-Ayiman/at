@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @ValidateCustomerAccountNumberRequired
-@ValidateTransTypeRequired
+//@ValidateTransTypeRequired
 public class TransactionRequest extends BaseEntityIdDto {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime createdDate;
@@ -43,7 +43,6 @@ public class TransactionRequest extends BaseEntityIdDto {
     @Schema(description = "Transaction amount", example = "1000")
     private Double transAmount;
 
-    @NotNull(message = "Please provide transaction msisdn")
     @Schema(description = "Transaction msisdn", example = "074****67")
     private String transMsisdn;
 
@@ -65,9 +64,9 @@ public class TransactionRequest extends BaseEntityIdDto {
     @Schema(description = "Who is support transaction fees", example = "MERCHANT")
     private TransactionCharge transCharge;
 
-    @NotNull(message = "Please provide operator")
+//    @NotNull(message = "Please provide operator")
     @Schema(description = "Transaction operator", example = "AIRTEL_MONEY")
-    private Operator transOperator;
+    private pro.bakoai.apipvittransaction.enums.Operator transOperator;
 
     @NotNull(message = "Please provide operation account")
     @Schema(description = "Operation account", example = "OP-001XL")
@@ -96,4 +95,7 @@ public class TransactionRequest extends BaseEntityIdDto {
     @NotNull(message = "Please provide service")
     @Schema(description = "Transaction Service", example = "RESTFUL")
     private Service transService;
+
+    @Schema(description = "Transaction callback content type", example = "application/json")
+    private String transCallbackContentType;
 }

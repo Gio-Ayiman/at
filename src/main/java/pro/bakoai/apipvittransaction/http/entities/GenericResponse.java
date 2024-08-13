@@ -11,6 +11,6 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @SuperBuilder
 public abstract class GenericResponse {
-    @Schema(name = "status", description = "Status of the response", example = "SUCCESS, FAILED, PENDING")
+    @Schema(name = "status", description = "Status of the visaResponse", example = "SUCCESS, FAILED, PENDING")
     protected GenericResponseStatus status;
 }

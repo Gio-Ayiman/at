@@ -1,13 +1,12 @@
 package pro.bakoai.apipvittransaction.mappers;
 
 import org.springframework.stereotype.Component;
-import pro.bakoai.apipvittransaction.entities.Transaction;
-import pro.bakoai.apipvittransaction.entities.TransactionUrl;
-import pro.bakoai.apipvittransaction.entities.TransactionUrlResponse;
+import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 
 @Component
 public class TransactionUrlMapper {
-    public TransactionUrl toTransactionUrl(Transaction transaction) {
+    public TransactionUrl toTransactionUrl(Transaction transaction, String callbackUrl) {
         if (transaction == null) {
             return null;
         }
@@ -19,14 +18,14 @@ public class TransactionUrlMapper {
                 .updatedAt(transaction.getUpdatedAt())
                 .updatedBy(transaction.getUpdatedBy())
                 .isDeleted(transaction.getIsDeleted())
-                .referenceId(transaction.getReferenceId())
                 .amount(transaction.getAmount())
                 .msisdn(transaction.getMsisdn())
                 .transactionId(transaction.getTransactionId())
                 .currency(transaction.getCurrency())
                 .country(transaction.getCountry())
                 .agent(transaction.getAgent())
-                .callbackUrl(transaction.getCallbackUrl())
+                .callbackUrlCode(transaction.getCallbackUrl())
+                .callbackUrl(callbackUrl)
                 .failedRedirectionUrl(transaction.getFailedRedirectionUrl())
                 .redirectionUrl(transaction.getRedirectionUrl())
                 .fees(transaction.getFees())
@@ -39,6 +38,7 @@ public class TransactionUrlMapper {
                 .operation(transaction.getOperation())
                 .charge(transaction.getCharge())
                 .service(transaction.getService())
+                .callbackContentType(transaction.getCallbackContentType())
                 .build();
     }
 
@@ -55,7 +55,6 @@ public class TransactionUrlMapper {
                 .updatedAt(transactionUrl.getUpdatedAt())
                 .updatedBy(transactionUrl.getUpdatedBy())
                 .isDeleted(transactionUrl.getIsDeleted())
-                .referenceId(transactionUrl.getReferenceId())
                 .amount(transactionUrl.getAmount())
                 .msisdn(transactionUrl.getMsisdn())
                 .transactionId(transactionUrl.getTransactionId())
@@ -76,22 +75,47 @@ public class TransactionUrlMapper {
                 .charge(transactionUrl.getCharge())
                 .service(transactionUrl.getService())
                 .urlKey(transactionUrl.getUrlKey())
+                .callbackContentType(transactionUrl.getCallbackContentType())
                 .build();
     }
 
-    public TransactionUrlResponse toTransactionUrlResponse(TransactionUrl transactionUrl) {
+    public CollectionAirtelRequest toCollectionAirtelRequest(TransactionUrl transactionUrl, Double amount) {
+        if (transactionUrl == null) {
+            return null;
+        }
+
+        return CollectionAirtelRequest.builder()
+                .amount(amount)
+                .currency(transactionUrl.getCurrency())
+                .country(transactionUrl.getCountry())
+                .msisdn(transactionUrl.getMsisdn())
+                .reference(transactionUrl.getOperatorTransactionId())
+                .build();
+    }
+
+    public TransactionUrlResponse toTransactionUrlResponse(AbstractTransaction transactionUrl, boolean isUsed, boolean isOpened) {
         if (transactionUrl == null) {
             return null;
         }
 
         return TransactionUrlResponse.builder()
-                .referenceId(transactionUrl.getReferenceId())
+                .referenceId(transactionUrl.getTransactionId())
                 .urlKey(transactionUrl.getUrlKey())
-                .operator(transactionUrl.getOperator())
                 .amount(transactionUrl.getAmount())
-                .finalAmount(transactionUrl.getAmount() + transactionUrl.getFees())
                 .currency(transactionUrl.getCurrency())
-                .fees(transactionUrl.getFees())
+                .isUsed(isUsed)
+                .isOpened(isOpened)
+                .service(transactionUrl.getService())
+                .callbackUrl(transactionUrl.getCallbackUrl())
+                .customerAccountNumber(transactionUrl.getMsisdn())
+                .internalReference(transactionUrl.getOperatorTransactionId())
+                .build();
+    }
+
+    public FeesResponse toFeesResponse(Double amount, Double fees) {
+        return FeesResponse.builder()
+                .finalAmount(amount + fees)
+                .fees(fees)
                 .build();
     }
 }

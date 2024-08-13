@@ -1,0 +1,27 @@
+package pro.bakoai.apipvittransaction.http.services;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import pro.bakoai.apipvittransaction.entities.StatusResponse;
+import pro.bakoai.apipvittransaction.entities.request.VisaApiResponse;
+import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+
+@Service
+@Slf4j
+public class VisaService {
+    private final RestClient restClient;
+
+    public VisaService(RestClient.Builder restClient, ApplicationProperties properties) {
+        this.restClient = restClient
+                .baseUrl(properties.getVisaBasePath())
+                .build();
+    }
+
+    public StatusResponse getVisaStatus(String reference) {
+        return restClient.get()
+                .uri("/status?ref="+reference+"&country=ga")
+                .retrieve()
+                .body(StatusResponse.class);
+    }
+}

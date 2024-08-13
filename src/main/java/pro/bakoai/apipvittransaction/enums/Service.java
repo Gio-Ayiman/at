@@ -3,5 +3,6 @@ package pro.bakoai.apipvittransaction.enums;
 public enum Service {
     RESTFUL,
     RESTLINK,
-    WEB
+    WEB,
+    VISA
 }

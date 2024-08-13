@@ -1,0 +1,34 @@
+package pro.bakoai.apipvittransaction.resources;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import pro.bakoai.apipvittransaction.core.utils.Const;
+import pro.bakoai.apipvittransaction.entities.CallbackResponse;
+import pro.bakoai.apipvittransaction.entities.CallbackObject;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.services.TransactionService;
+
+@RequestMapping("/callback")
+@RequiredArgsConstructor
+@RestController
+@Tag(name = "Callback Resource")
+public class CallbackResource {
+    private final TransactionService transactionService;
+
+
+    @PostMapping
+    public void receiveCallback(@RequestBody CallbackObject callback) {
+        transactionService.updateTransactionStatus(callback.getReferenceId(), TransactionStatus.valueOf(callback.getStatus()), Const.CALLBACK, callback.getRealReferenceId());
+    }
+
+
+
+    @PostMapping("/response")
+    public void responseCallback(@RequestBody CallbackResponse callbackResponse) {
+        transactionService.updateMerchantCallbackResponse(callbackResponse);
+    }
+}

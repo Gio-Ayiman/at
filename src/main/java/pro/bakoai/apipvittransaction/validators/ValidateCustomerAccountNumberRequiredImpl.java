@@ -11,12 +11,9 @@ public class ValidateCustomerAccountNumberRequiredImpl implements ConstraintVali
     public boolean isValid(TransactionRequest transactionRequest, ConstraintValidatorContext constraintValidatorContext) {
         if (transactionRequest == null) return true;
 
-        if(transactionRequest.getTransService().equals(Service.RESTLINK) || transactionRequest.getTransService().equals(Service.WEB))
-            return true;
-
-        if ((transactionRequest.getTransService().equals(Service.RESTFUL) ) && transactionRequest.getTransMsisdn() == null)
+        if (transactionRequest.getTransService().equals(Service.RESTFUL)  && transactionRequest.getTransMsisdn() == null)
             return false;
 
-        return false;
+        return true;
     }
 }

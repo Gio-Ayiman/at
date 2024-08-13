@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.entities;
 
 import lombok.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.Service;
 
 @Getter
 @Setter
@@ -12,9 +13,12 @@ import pro.bakoai.apipvittransaction.enums.Operator;
 public class TransactionUrlResponse {
     private String urlKey;
     private String referenceId;
-    private Operator operator;
     private Double amount;
-    private Double finalAmount;
     private String currency;
-    private Double fees;
+    private boolean isUsed;
+    private boolean isOpened;
+    private Service service;
+    private String customerAccountNumber;
+    private String callbackUrl;
+    private String internalReference;
 }

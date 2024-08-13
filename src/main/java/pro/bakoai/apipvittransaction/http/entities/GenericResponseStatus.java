@@ -10,7 +10,7 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class GenericResponseStatus {
-    @Schema(name = "statusCode", description = "Status code of the response", examples = {"200", "400", "401", "403", "404", "500"})
+    @Schema(name = "statusCode", description = "Status code of the visaResponse", examples = {"200", "400", "401", "403", "404", "500"})
     private Integer statusCode;
 
     @Schema(name = "isSuccess", description = "Boolean value indicating if the request was successful", examples = {"true", "false"})

@@ -13,7 +13,7 @@ import lombok.*;
 @AllArgsConstructor
 public class ValidationTransactionUrlRequest {
 
-    @NotNull(message = "UrlKey is required")
+    @NotNull(message = "url_key is required")
     @JsonProperty(value = "url_key")
     private String urlKey;
 
@@ -21,4 +21,7 @@ public class ValidationTransactionUrlRequest {
     @JsonProperty(value = "client_account_number")
     @NotNull(message = "client_account_number is required")
     private String customerAccountNumber;
+
+    @NotNull(message = "operatorCode is required")
+    private String operatorCode;
 }

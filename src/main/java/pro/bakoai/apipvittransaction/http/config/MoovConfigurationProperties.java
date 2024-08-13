@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Getter
 @Setter
 @Configuration
-@ConfigurationProperties(prefix = "api.airtel")
-public class AirtelConfiguration {
+@ConfigurationProperties(prefix = "api.moov")
+public class MoovConfigurationProperties {
     private String url;
 }

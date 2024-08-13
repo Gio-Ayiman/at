@@ -1,24 +1,23 @@
 package pro.bakoai.apipvittransaction.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
-@Builder
+@SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString
-@Entity
-@Table(name= "FEE_SCHEDULES")
+@MappedSuperclass
+@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
 public class FeeSchedule {
     @Id
     private Long id;
+
     @Column(name = "MIN")
     private Double min;
 
@@ -46,19 +45,10 @@ public class FeeSchedule {
     @Column(name = "UPDATED_AT")
     private LocalDateTime updatedAt;
 
-    @Column(name = "REPATRIATION_ACCOUNT_ID")
-    private Long repatriationAccountId;
-
-    @Column(name = "OPERATION_ACCOUNT_ID")
-    private Long operationAccountId;
-
-    @Column(name = "TYPE_TRANSACTION_ID")
-    private Long typeTransactionId;
-
     @Column(name = "OPERATOR_CODE")
     private String operatorCode;
 
-    @Column(name = "TYPE_TRANSACTION_CODE")
+    @Column (name = "TYPE_TRANSACTION_CODE")
     private String typeTransactionCode;
 
 }

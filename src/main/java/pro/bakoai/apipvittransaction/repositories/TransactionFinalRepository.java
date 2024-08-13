@@ -11,7 +11,8 @@ import java.util.Optional;
 
 @Repository
 public interface TransactionFinalRepository extends JpaRepository<TransactionFinal, Long> {
-    Optional<TransactionFinal> findByReferenceId(String referenceId);
+    Optional<TransactionFinal> findByTransactionId(String transactionId);
+
     List<TransactionFinal> findAllByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
 
 }

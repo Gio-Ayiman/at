@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import pro.bakoai.apipvittransaction.entities.TransactionUrl;
 
+import javax.swing.text.html.Option;
 import java.util.Optional;
 
 public interface TransactionUrlRepo extends JpaRepository<TransactionUrl, Long> {
@@ -11,4 +12,7 @@ public interface TransactionUrlRepo extends JpaRepository<TransactionUrl, Long> 
     Long findNextTransactionUrlRefSeq();
 
     Optional<TransactionUrl> findByUrlKey(String urlKey);
+
+    Optional<TransactionUrl> findByTransactionId(String reference);
+    Optional<TransactionUrl> findByOperatorTransactionId(String reference);
 }

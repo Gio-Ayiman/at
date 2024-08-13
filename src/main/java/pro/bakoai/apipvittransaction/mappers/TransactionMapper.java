@@ -1,16 +1,22 @@
 package pro.bakoai.apipvittransaction.mappers;
 
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.GenericResponse;
+import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
+import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
+import pro.bakoai.apipvittransaction.utils.CurrencyUtil;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Component
 public class TransactionMapper {
@@ -22,6 +28,7 @@ public class TransactionMapper {
 
 
         return Transaction.builder()
+                .createdAt(LocalDateTime.now())
                 .createdBy(createdBy)
                 .updatedBy(createdBy)
                 .agent(request.getTransAgent())
@@ -31,7 +38,6 @@ public class TransactionMapper {
                 .charge(request.getTransCharge())
                 .freeInfo(request.getTransFree())
                 .transactionId(request.getTransRef())
-                .referenceId(request.getTransRef())
                 .amount(request.getTransAmount())
                 .msisdn(request.getTransMsisdn())
                 .currency(request.getTransCurrency())
@@ -43,10 +49,11 @@ public class TransactionMapper {
                 .status(TransactionStatus.PENDING)
                 .country(request.getTransCountry())
                 .isDeleted(Boolean.FALSE)
+                .callbackContentType(request.getTransCallbackContentType())
                 .build();
     }
 
-    public Transaction updateTransactionStatus(Transaction transaction, TransactionStatus status, String updatedBy) {
+    public AbstractTransaction updateTransactionStatus(AbstractTransaction transaction, TransactionStatus status, String updatedBy) {
         if (transaction == null) {
             return null;
         }
@@ -88,15 +95,16 @@ public class TransactionMapper {
                 .build();
     }
 
-    public TransactionInstantResponse toTransactionResponse(GenericResponse response, String accountOperation, String reference, Operator operator, TransactionOperation type) {
+    public TransactionInstantResponse toTransactionResponse(GenericResponse response, String accountOperation, String reference, String operatorRef, Operator operator, TransactionOperation type) {
         if (response == null) {
             return null;
         }
 
         return TransactionInstantResponse.builder()
                 .status(type == TransactionOperation.GIVE_CHANGE ? (response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED) : TransactionStatus.PENDING)
-                .message(type == TransactionOperation.GIVE_CHANGE ? response.getStatus().getMessage() : Message.PAYMENT_PENDING)
+                .message(type == TransactionOperation.GIVE_CHANGE ? response.getStatus().getMessage() : String.format(Message.PAYMENT_PENDING, reference))
                 .referenceId(reference)
+                .internalReferenceId(operatorRef)
                 .operationAccount(accountOperation)
                 .operator(operator)
                 .build();
@@ -111,7 +119,6 @@ public class TransactionMapper {
                 .createdDate(transactionFinal.getCreatedAt())
                 .createdBy(transactionFinal.getCreatedBy())
                 .updatedBy(transactionFinal.getUpdatedBy())
-                .transRef(transactionFinal.getReferenceId())
                 .transAmount(transactionFinal.getAmount())
                 .transMsisdn(transactionFinal.getMsisdn())
                 .transCurrency(transactionFinal.getCurrency())
@@ -139,7 +146,6 @@ public class TransactionMapper {
                 .createdDate(transaction.getCreatedAt())
                 .createdBy(transaction.getCreatedBy())
                 .updatedBy(transaction.getUpdatedBy())
-                .transRef(transaction.getReferenceId())
                 .transAmount(transaction.getAmount())
                 .transMsisdn(transaction.getMsisdn())
                 .transCurrency(transaction.getCurrency())
@@ -167,7 +173,6 @@ public class TransactionMapper {
                 .createdDate(transactionHistory.getCreatedAt())
                 .createdBy(transactionHistory.getCreatedBy())
                 .updatedBy(transactionHistory.getUpdatedBy())
-                .transRef(transactionHistory.getReferenceId())
                 .transAmount(transactionHistory.getAmount())
                 .transMsisdn(transactionHistory.getMsisdn())
                 .transCurrency(transactionHistory.getCurrency())
@@ -199,7 +204,6 @@ public class TransactionMapper {
                 .updatedAt(transaction.getUpdatedAt())
                 .updatedBy(transaction.getUpdatedBy())
                 .isDeleted(transaction.getIsDeleted())
-                .referenceId(transaction.getReferenceId())
                 .amount(transaction.getAmount())
                 .msisdn(transaction.getMsisdn())
                 .transactionId(transaction.getTransactionId())
@@ -210,13 +214,48 @@ public class TransactionMapper {
                 .failedRedirectionUrl(transaction.getFailedRedirectionUrl())
                 .redirectionUrl(transaction.getRedirectionUrl())
                 .fees(transaction.getFees())
+                .freeInfo(transaction.getFreeInfo())
                 .operationAccount(transaction.getOperationAccount())
                 .status(transaction.getStatus())
                 .type(transaction.getType())
                 .operator(transaction.getOperator())
+                .operatorTransactionId(transaction.getOperatorTransactionId())
                 .operation(transaction.getOperation())
                 .charge(transaction.getCharge())
+                .service(transaction.getService())
                 .build();
+
+    }
+
+    public TransactionFinal toTransactionFinal(Optional<AbstractTransaction> transaction) {
+        return transaction.map(abstractTransaction -> TransactionFinal.builder()
+                .id(abstractTransaction.getId())
+                .createdAt(abstractTransaction.getCreatedAt())
+                .createdBy(abstractTransaction.getCreatedBy())
+                .updatedAt(abstractTransaction.getUpdatedAt())
+                .updatedBy(abstractTransaction.getUpdatedBy())
+                .isDeleted(abstractTransaction.getIsDeleted())
+                .amount(abstractTransaction.getAmount())
+                .msisdn(abstractTransaction.getMsisdn())
+                .transactionId(abstractTransaction.getTransactionId())
+                .currency(abstractTransaction.getCurrency())
+                .country(abstractTransaction.getCountry())
+                .agent(abstractTransaction.getAgent())
+                .callbackUrl(abstractTransaction.getCallbackUrl())
+                .failedRedirectionUrl(abstractTransaction.getFailedRedirectionUrl())
+                .redirectionUrl(abstractTransaction.getRedirectionUrl())
+                .fees(abstractTransaction.getFees())
+                .freeInfo(abstractTransaction.getFreeInfo())
+                .operationAccount(abstractTransaction.getOperationAccount())
+                .status(transaction.get().getStatus())
+                .type(abstractTransaction.getType())
+                .operator(abstractTransaction.getOperator())
+                .operatorTransactionId(abstractTransaction.getOperatorTransactionId())
+                .operation(abstractTransaction.getOperation())
+                .charge(abstractTransaction.getCharge())
+                .service(abstractTransaction.getService())
+                .visaReference(abstractTransaction.getVisaReference())
+                .build()).orElse(null);
 
     }
 
@@ -232,7 +271,6 @@ public class TransactionMapper {
                 .updatedAt(transaction.getUpdatedAt())
                 .updatedBy(transaction.getUpdatedBy())
                 .isDeleted(transaction.getIsDeleted())
-                .referenceId(transaction.getReferenceId())
                 .amount(transaction.getAmount())
                 .msisdn(transaction.getMsisdn())
                 .transactionId(transaction.getTransactionId())
@@ -243,14 +281,57 @@ public class TransactionMapper {
                 .failedRedirectionUrl(transaction.getFailedRedirectionUrl())
                 .redirectionUrl(transaction.getRedirectionUrl())
                 .fees(transaction.getFees())
+                .freeInfo(transaction.getFreeInfo())
                 .operationAccount(transaction.getOperationAccount())
                 .status(transaction.getStatus())
                 .type(transaction.getType())
                 .operator(transaction.getOperator())
                 .operation(transaction.getOperation())
                 .charge(transaction.getCharge())
+                .operatorTransactionId(transaction.getOperatorTransactionId())
+                .service(transaction.getService())
                 .build();
     }
+
+    public TransactionMoovRequest toMoovTransactionRequest(AbstractTransaction transaction, Double amount) {
+
+        return TransactionMoovRequest.builder()
+                .transactionId(transaction.getOperatorTransactionId())
+                .customerPhoneNumber(transaction.getMsisdn())
+                .amount(amount)
+                .merchantReference(transaction.getTransactionId())
+                .currency(transaction.getCurrency())
+                .userInformation(transaction.getFreeInfo())
+                .ownerCharge(transaction.getCharge().name())
+                .transactionType(transaction.getOperation())
+                .build();
+    }
+
+    public TransactionInstantResponse toTransactionResponse(TransactionMoovResponse transactionMoovResponse, Operator operator, String accountOperation, String reference, String operatorRef, String message, TransactionOperation operation) {
+        TransactionStatus status = operation.equals(TransactionOperation.PAYMENT) ? TransactionStatus.PENDING : TransactionStatus.valueOf(transactionMoovResponse.getStatus());
+        return TransactionInstantResponse.builder()
+                .status(status)
+                .message(message)
+                .referenceId(reference)
+                .operationAccount(accountOperation)
+                .internalReferenceId(operatorRef)
+                .operator(operator)
+                .build();
+    }
+
+    public TransactionStatusResponse toTransactionStatusResponse(AbstractTransaction transaction) {
+        return TransactionStatusResponse.builder()
+                .date(transaction.getCreatedAt())
+                .transactionId(transaction.getTransactionId())
+                .customerAccountNumber(transaction.getMsisdn())
+                .amount(transaction.getAmount())
+                .fees(transaction.getFees())
+                .status(transaction.getStatus().name())
+                .accountOperation(transaction.getOperationAccount())
+                .operator(transaction.getOperator().name())
+                .build();
+    }
+
 
 
     private Operator switchOperator(Operator operator) {
@@ -259,6 +340,43 @@ public class TransactionMapper {
             case MOOV_MONEY -> Operator.MOOV_MONEY;
             case VISA -> Operator.VISA;
             case PAYPAL -> Operator.PAYPAL;
+            case UBA -> Operator.UBA;
+            case UNKNOWN -> Operator.UNKNOWN;
         };
+    }
+
+    public Transaction toTransaction(AbstractTransaction transaction) {
+
+        return Transaction.builder()
+                .id(transaction.getId())
+                .createdAt(transaction.getCreatedAt())
+                .createdBy(transaction.getCreatedBy())
+                .updatedAt(transaction.getUpdatedAt())
+                .updatedBy(transaction.getUpdatedBy())
+                .isDeleted(transaction.getIsDeleted())
+                .amount(transaction.getAmount())
+                .msisdn(transaction.getMsisdn())
+                .transactionId(transaction.getTransactionId())
+                .currency(transaction.getCurrency())
+                .country(transaction.getCountry())
+                .agent(transaction.getAgent())
+                .callbackUrl(transaction.getCallbackUrl())
+                .failedRedirectionUrl(transaction.getFailedRedirectionUrl())
+                .redirectionUrl(transaction.getRedirectionUrl())
+                .fees(transaction.getFees())
+                .freeInfo(transaction.getFreeInfo())
+                .operationAccount(transaction.getOperationAccount())
+                .status(transaction.getStatus())
+                .type(transaction.getType())
+                .operator(transaction.getOperator())
+                .operatorTransactionId(transaction.getOperatorTransactionId())
+                .operation(transaction.getOperation())
+                .charge(transaction.getCharge())
+                .service(transaction.getService())
+                .urlKey(transaction.getUrlKey())
+                .expiresAt(transaction.getExpiresAt())
+                .isOpened(transaction.isOpened())
+                .isUsed(transaction.isUsed())
+                .build();
     }
 }

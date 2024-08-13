@@ -10,11 +10,7 @@ public class NullEntityException extends BaseException {
 
 
     public NullEntityException(Class<?>... entity) {
-        super(error.getCode(), error.getType(), error.getMessage().concat(" : " + Arrays.toString(entity)), null);
-    }
-
-    public NullEntityException() {
-        super(error.getCode(), error.getType(), error.getMessage(), null);
+        super(error.getHttpStatusCode(),error.getCode(), error.getType(), error.getMessage().concat(" : " + Arrays.toString(entity)), null);
     }
 }
 

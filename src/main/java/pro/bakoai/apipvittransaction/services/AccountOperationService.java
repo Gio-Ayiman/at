@@ -6,9 +6,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.EntityNotFoundException;
 import pro.bakoai.apipvittransaction.core.exceptions.NullEntityException;
+import pro.bakoai.apipvittransaction.entities.AccountBalanceResponse;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Service
 @Slf4j
@@ -60,6 +64,24 @@ public class AccountOperationService {
 
 
         return accountOperationRepository.save(accountOperation);
+    }
+
+    public AccountBalanceResponse checkBalance(String operationAccountCode) {
+        log.info("### AccountOperationService.checkBalance({})", operationAccountCode);
+
+        if (operationAccountCode == null) {
+            log.error("### ERROR. AccountOperationService.checkBalance: operationAccountCode is null");
+            throw new NullEntityException(AccountOperation.class);
+        }
+
+        AccountOperation accountOperation = getOneByCode(operationAccountCode);
+        BigDecimal balance = BigDecimal.valueOf(accountOperation.getBalance())
+                .setScale(2, RoundingMode.HALF_UP);
+
+        return AccountBalanceResponse.builder()
+                .accountOperation(accountOperation.getCode())
+                .balance(balance)
+                .build();
     }
 
 }

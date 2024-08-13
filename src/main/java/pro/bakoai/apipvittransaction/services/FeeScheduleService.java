@@ -9,9 +9,12 @@ import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.FeeSchedule;
+import pro.bakoai.apipvittransaction.entities.OperatorFeeSchedule;
+import pro.bakoai.apipvittransaction.entities.PVitFeeSchedule;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.repositories.FeeScheduleRepository;
+import pro.bakoai.apipvittransaction.repositories.OperatorFeeScheduleRepository;
+import pro.bakoai.apipvittransaction.repositories.PvitFeeScheduleRepository;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -21,18 +24,20 @@ import java.util.concurrent.atomic.AtomicReference;
 @Transactional
 @RequiredArgsConstructor
 public class FeeScheduleService {
-    private final FeeScheduleRepository feeScheduleRepository;
-    private final Helper helper;
+    private final PvitFeeScheduleRepository feeScheduleRepository;
+    private final OperatorFeeScheduleRepository operatorFeeScheduleRepository;
 
     public Double feesCalculation(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
 
+        List<OperatorFeeSchedule> operatorFeeSchedules = operatorFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
+        List<PVitFeeSchedule> feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(operator.name(), transactionType.name(), accountOperation.getId());
 
-        List<FeeSchedule> feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(operator.name(), transactionType.name(), accountOperation.getId());
         AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
 
         if (!feeSchedules.isEmpty()) {
             feeSchedules.forEach(feeSchedule -> {
-                if (helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax())) amountIsInSchedule.updateAndGet(v -> Boolean.TRUE);
+                if (Helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax()))
+                    amountIsInSchedule.updateAndGet(v -> Boolean.TRUE);
             });
 
             log.info("amount is in schedule {}", amountIsInSchedule.get());
@@ -49,21 +54,25 @@ public class FeeScheduleService {
 
 
         feeSchedules.forEach(feeSchedule -> {
-            if (feeSchedule.getTypeTransactionCode() != null && feeSchedule.getTypeTransactionId() == null) throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
-            if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null) throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
+            if (feeSchedule.getTypeTransactionCode() != null && feeSchedule.getTypeTransactionId() == null)
+                throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
+            if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null)
+                throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
         });
 
-        return helper.feesCalculation(feeSchedules, amount);
+//        return !operatorFeeSchedules.isEmpty() ? Helper.feesCalculation(feeSchedules, amount) + Helper.feesCalculation(operatorFeeSchedules, amount) : Helper.feesCalculation(feeSchedules, amount) ;
+        return Helper.feesCalculation(feeSchedules, amount);
     }
-
-    private void throwErrorIfScheduleIsNotImplemented(List<FeeSchedule> feeSchedules, Double amount) {
+    private void throwErrorIfScheduleIsNotImplemented(List<? extends FeeSchedule> feeSchedules, Double amount) {
         AtomicReference<Boolean> isBetween = new AtomicReference<>(Boolean.FALSE);
 
         feeSchedules.forEach(feeSchedule -> {
             log.info("Amount {}, Min {}, Max {}", amount, feeSchedule.getMin(), feeSchedule.getMax());
-            if (helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax())) isBetween.updateAndGet(v -> Boolean.TRUE);
+            if (Helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax()))
+                isBetween.updateAndGet(v -> Boolean.TRUE);
         });
 
-        if (!isBetween.get()) throw new  UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
+        if (!isBetween.get())
+            throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
     }
 }

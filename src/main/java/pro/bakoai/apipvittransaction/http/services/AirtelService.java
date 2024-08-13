@@ -12,8 +12,7 @@ import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.KYCResponse;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
-import pro.bakoai.apipvittransaction.entities.request.TransactionAirtelResponse;
-import pro.bakoai.apipvittransaction.http.config.AirtelConfiguration;
+import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 
@@ -26,10 +25,10 @@ public class AirtelService {
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
 
-    public AirtelService(RestClient.Builder restClient, AirtelConfiguration properties, ObjectMapper objectMapper) {
+    public AirtelService(RestClient.Builder restClient, ApplicationProperties properties, ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
         this.restClient = restClient
-                .baseUrl(properties.getUrl())
+                .baseUrl(properties.getAirtelBasePath())
                 .build();
     }
 
@@ -80,7 +79,7 @@ public class AirtelService {
             ErrorResponse errorResponse = objectMapper.readValue(body, ErrorResponse.class);
             throw new UnprocessableOperationException(errorResponse);
         } catch (IOException exception) {
-            log.error("Error while parsing response body", exception);
+            log.error("Error while parsing visaResponse body", exception);
             throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
         }
     }

@@ -1,9 +1,6 @@
 package pro.bakoai.apipvittransaction.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -29,7 +26,10 @@ public class AccountOperation {
     @Column(name = "ACTIVE")
     private Boolean isActive;
 
-    @Column(name = "MERCHANT_ACCOUNT")
+    @Column(name = "ENVIRONMENT")
+    private String environment;
+
+    @Column(name = "MERCHANT_ACCOUNT_ID")
     private Long merchantAccount;
 
     @Column(name = "CREATED_AT")
@@ -38,10 +38,18 @@ public class AccountOperation {
     @Column(name = "UPDATED_AT")
     private LocalDateTime updatedAt;
 
-    @Column(name = "ENVIRONMENT")
-    private String environment;
-
     @Column(name = "SECRET_KEY")
     private String secretKey;
 
+    @ManyToOne
+    private RepatriationAccount repatriationAccount;
+
+    @Column(name = "REPATRIATION_THRESHOLD_AMOUNT")
+    private Double repatriationThresholdAmount;
+
+    @Column(name = "MAX_BALANCE")
+    private Double maxBalance;
+
+    @Column(name = "HAS_AUTOMATABLE_REPATRIATION")
+    private boolean autoRepatriation;
 }

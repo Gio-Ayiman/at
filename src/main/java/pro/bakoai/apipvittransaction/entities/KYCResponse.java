@@ -1,5 +1,6 @@
 package pro.bakoai.apipvittransaction.entities;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
@@ -9,6 +10,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class KYCResponse {
     @Schema(name = "firstName", description = "First name of the user", example = "John")
     private String firstName;
@@ -27,4 +29,7 @@ public class KYCResponse {
 
     @Schema(name = "message", description = "Message", example = "KYC successful")
     private String message;
+
+    @Schema(name = "Country", description = "Country of the user", example = "Nigeria, Gabon")
+    private String country;
 }
