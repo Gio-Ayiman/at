@@ -13,6 +13,8 @@ import java.util.Optional;
 public interface TransactionFinalRepository extends JpaRepository<TransactionFinal, Long> {
     Optional<TransactionFinal> findByTransactionId(String transactionId);
 
+    Optional<TransactionFinal> findByTransactionIdAndAccountOperation_Merchant_Id(String transactionId, Long merchantId);
+
     List<TransactionFinal> findAllByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
 
 }

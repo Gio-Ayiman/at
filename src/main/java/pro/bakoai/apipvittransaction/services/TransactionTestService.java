@@ -7,7 +7,11 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
-import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
+import pro.bakoai.apipvittransaction.entities.AccountOperation;
+import pro.bakoai.apipvittransaction.entities.TransactionInstantResponse;
+import pro.bakoai.apipvittransaction.entities.TransactionTest;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.mappers.TransactionTestMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
@@ -26,27 +30,24 @@ public class TransactionTestService {
     @Value("${application.transaction-test.failed-amount}")
     private Double transactionTestFailedAmount;
 
-    public TransactionInstantResponse save(AbstractTransaction transaction) {
+    public TransactionInstantResponse save(AbstractTransaction transaction, AccountOperation accountOperation) {
         log.info("### TransactionTestService.save({})", transaction);
 
-        TransactionTest transTest = transactionTestMapper.toTransactionTest(transaction);
+        TransactionTest transTest = transactionTestMapper.toTransactionTest(transaction, accountOperation);
         TransactionTest saved = transactionTestRepository.save(transTest);
 
         return toResponse(saved);
     }
 
-    public TransactionTest toTransactionTest(AbstractTransaction transaction) {
-        log.info("### TransactionTestService.toTransactionTest({})", transaction);
-
-        return transactionTestMapper.toTransactionTest(transaction);
+    public void save(TransactionTest transactionTest) {
+        log.info("### TransactionTestService.save({})", transactionTest);
+        transactionTestRepository.save(transactionTest);
     }
 
-    public TransactionTest persist(AbstractTransaction transaction) {
-        log.info("### TransactionTestService.save({})", transaction);
+    public TransactionTest toTransactionTest(AbstractTransaction transaction, AccountOperation accountOperation) {
+        log.info("### TransactionTestService.toTransactionTest({})", transaction);
 
-        TransactionTest transTest = transactionTestMapper.toTransactionTest(transaction);
-
-        return transactionTestRepository.save(transTest);
+        return transactionTestMapper.toTransactionTest(transaction, accountOperation);
     }
 
     public TransactionTest makeTransactionTest(AbstractTransaction transaction, Double finalAmount, Integer callbackCode) {
@@ -58,27 +59,33 @@ public class TransactionTestService {
 
         if (isFailed) code = ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE.getCode();
 
-        if (transaction instanceof  TransactionTest transactionTest) {
+        if (transaction instanceof TransactionTest transactionTest) {
             log.info("### Voila transaction {}", transactionTest);
             transactionTest.setResponseCode(code);
             transactionTest.setMerchantResponseCode(callbackCode);
+            return transactionTestRepository.save(transactionTest);
         }
 
-        log.info("### TransactionTestService.makeTransactionTest({})", transaction);
+        return null;
 
-
-        return persist(transaction);
     }
 
     public TransactionInstantResponse toResponse(TransactionTest transactionTest) {
         log.info("### TransactionTestService.toResponse({})", transactionTest);
 
+        String message = transactionTest.getStatus().equals(TransactionStatus.SUCCESS) ?
+                (transactionTest.getOperation().equals(TransactionOperation.GIVE_CHANGE) ?
+                        String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transactionTest.getTransactionId()) : String.format(Message.PAYMENT_PENDING, transactionTest.getTransactionId()))
+                : (transactionTest.getOperation().equals(TransactionOperation.PAYMENT) ? String.format(Message.PAYMENT_FAILED, transactionTest.getTransactionId()) : String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transactionTest.getTransactionId()));
+
+
         return TransactionInstantResponse.builder()
                 .status(transactionTest.getStatus())
-                .message(String.format(Message.PAYMENT_PENDING, transactionTest.getTransactionId()))
+                .message(message)
                 .referenceId(transactionTest.getTransactionId())
                 .operationAccount(transactionTest.getOperationAccount())
                 .operator(transactionTest.getOperator())
+                .internalReferenceId(transactionTest.getOperatorTransactionId())
                 .build();
     }
 
@@ -136,5 +143,18 @@ public class TransactionTestService {
         log.info("### TransactionTestService.update({})", saved);
 
         transactionTestRepository.save(saved);
+    }
+
+    public Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_Id(String transactionId, Long merchantId, TransactionOperation operation) {
+        log.info("### TransactionTestService.findByTransactionIdAndAccountOperation_Merchant_Id({})", transactionId);
+        Optional<TransactionTest> trans = transactionTestRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
+
+        if (trans.isPresent()) {
+            log.info("Transaction test retrieved => {}", trans.get());
+        } else {
+            log.info("Transaction non trouvee");
+        }
+
+        return trans;
     }
 }

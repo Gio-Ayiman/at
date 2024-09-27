@@ -4,5 +4,5 @@ public enum Service {
     RESTFUL,
     RESTLINK,
     WEB,
-    VISA
+    VISA_MASTERCARD
 }

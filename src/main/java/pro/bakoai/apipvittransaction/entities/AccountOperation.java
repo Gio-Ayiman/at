@@ -29,8 +29,8 @@ public class AccountOperation {
     @Column(name = "ENVIRONMENT")
     private String environment;
 
-    @Column(name = "MERCHANT_ACCOUNT_ID")
-    private Long merchantAccount;
+    /*@Column(name = "MERCHANT_ACCOUNT_ID")
+    private Long merchantAccount;*/
 
     @Column(name = "CREATED_AT")
     private LocalDateTime createdAt;
@@ -52,4 +52,8 @@ public class AccountOperation {
 
     @Column(name = "HAS_AUTOMATABLE_REPATRIATION")
     private boolean autoRepatriation;
+
+    @ManyToOne
+    @JoinColumn(name = "MERCHANT_ACCOUNT_ID", referencedColumnName = "ID")
+    private Merchant merchant;
 }

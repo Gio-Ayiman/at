@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.repositories;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import pro.bakoai.apipvittransaction.entities.TransactionTest;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
 import java.util.Optional;
 
@@ -11,4 +12,6 @@ public interface TransactionTestRepository extends JpaRepository<TransactionTest
     Optional<TransactionTest> findByTransactionId(String transactionId);
 
     Optional<TransactionTest> findByUrlKey(String urlKey);
+
+    Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 }

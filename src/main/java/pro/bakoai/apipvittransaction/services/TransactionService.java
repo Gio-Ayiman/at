@@ -90,40 +90,52 @@ public class TransactionService {
         return transactionRepository.findByOperatorTransactionId(operatorTransactionId)
                 .orElseThrow(() -> new EntityNotFoundException(Transaction.class));
     }
-
+    @Deprecated
     public void updateTransactionStatus(String referenceId, TransactionStatus status, String updatedBy, String operatorReferenceId) {
         log.info("### TransactionService.updateTransactionStatus({})", referenceId);
 
         Optional<Transaction> optionalTransaction = transactionRepository.findByOperatorTransactionId(referenceId);
+        Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionId(referenceId);
         Optional<TransactionTest> optionalTransactionTest = transactionTestService.findByOperationTransactionId(referenceId);
 
-        if (optionalTransaction.isEmpty() && optionalTransactionTest.isEmpty()) {
+        if (optionalTransaction.isEmpty() && optionalTransactionTest.isEmpty() && optionalTransactionFinal.isEmpty() ) {
             log.error("### ERROR. TransactionService.updateTransactionStatus: Transaction with reference {} not found", referenceId);
-            throw new EntityNotFoundException(Transaction.class);
+            return;
         }
 
         AbstractTransaction transaction = null;
         AccountOperation accountOperation = null;
 
         if (optionalTransaction.isPresent()) {
+            log.info("### TransactionService.updateTransactionStatus: Transaction found in Transaction table");
             transaction = optionalTransaction.get();
             Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, status, updatedBy);
 
             accountOperation = accountOperationService.getOneByCode(optionalTransaction.get().getOperationAccount());
 
-            callbackService.sendCallBack(transaction, accountOperation.getMerchantAccount(), operatorReferenceId);
+            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
 
             transactionFinalRepository.save(transactionMapper.toTransactionFinal(updated));
 
             transactionRepository.delete(optionalTransaction.get());
+        } else if (optionalTransactionFinal.isPresent()) {
+            log.info("### TransactionService.updateTransactionStatus: Transaction found in TransactionFinal table");
+            transaction = optionalTransactionFinal.get();
+            TransactionFinal updated = (TransactionFinal) transactionMapper.updateTransactionStatus(optionalTransactionFinal.get(), status, updatedBy);
+
+            accountOperation = accountOperationService.getOneByCode(optionalTransactionFinal.get().getOperationAccount());
+
+            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+            transactionFinalRepository.save(updated);
         } else {
+            log.info("### TransactionService.updateTransactionStatus: Transaction found in TransactionTest table");
             transaction = optionalTransactionTest.get();
             TransactionTest updated = (TransactionTest) transactionMapper.updateTransactionStatus(optionalTransactionTest.get(), status, updatedBy);
 
             accountOperation = accountOperationService.getOneByCode(optionalTransactionTest.get().getOperationAccount());
 
             transactionTestService.save(updated);
-            callbackService.sendCallBack(transaction, accountOperation.getMerchantAccount(), operatorReferenceId);
+            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
         }
 
 
@@ -147,10 +159,10 @@ public class TransactionService {
     }
 
     public Object createTransaction(TransactionRequest request) {
-        log.info("### TransactionService.makeAirtelTransaction({})", request);
+        log.info("### TransactionService.createTransaction({})", request);
 
         if (request == null) {
-            log.error("### ERROR. TransactionService.makeAirtelTransaction: entity passed is null : {}", TransactionRequest.class.getSimpleName());
+            log.error("### ERROR. TransactionService.createTransaction: entity passed is null : {}", TransactionRequest.class.getSimpleName());
             throw new NullEntityException(TransactionRequest.class);
         }
 
@@ -191,6 +203,7 @@ public class TransactionService {
         String reference = helper.generateOperatorReferenceId(transaction);
         transaction.setOperatorTransactionId(reference);
         transaction.setFees(fees);
+        transaction.setAccountOperation(accountOperation);
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if (transaction.getCharge().equals(TransactionCharge.CUSTOMER) && (transaction.getAmount() > accountOperation.getBalance())) {
@@ -232,14 +245,16 @@ public class TransactionService {
             return transactionMapper.toTransactionStatusResponse(transactionTest.get());
         }
 
-        throw new UnprocessableOperationException(ErrorEnum.AMBIGUOUS_TRANSACTION, "Transaction with id " + referenceId + " is ambiguous");
+        throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND, referenceId);
     }
 
 
-    public void checkTransactionReference(String transactionId) {
+    public void checkTransactionReference(String transactionId, String accountOperationCode, TransactionOperation operation) {
         log.info("### TransactionService.checkTransactionReference({})", transactionId);
         LocalDateTime dateCompare = LocalDateTime.now().minusMonths(3);
-        Optional<Transaction> optionalTransaction = transactionRepository.findByTransactionId(transactionId);
+        Long merchantId = accountOperationService.getOneByCode(accountOperationCode).getMerchant().getId();
+
+        Optional<Transaction> optionalTransaction = transactionRepository.findByTransactionIdAndAccountOperation_Merchant_Id(transactionId, merchantId);
 
         if (optionalTransaction.isPresent()) {
 
@@ -249,7 +264,7 @@ public class TransactionService {
             }
         }
 
-        Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionId(transactionId);
+        Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionIdAndAccountOperation_Merchant_Id(transactionId, merchantId);
         if (optionalTransactionFinal.isPresent()) {
             if (optionalTransactionFinal.get().getCreatedAt().isAfter(dateCompare)) {
                 log.error("### ERROR. TransactionService.checkTransactionReference: Transaction with reference {} already exists", transactionId);
@@ -257,7 +272,7 @@ public class TransactionService {
             }
         }
 
-        Optional<TransactionHistory> optionalTransactionHistory = transactionHistoryRepository.findByTransactionId(transactionId);
+        Optional<TransactionHistory> optionalTransactionHistory = transactionHistoryRepository.findByTransactionIdAndAccountOperation_Merchant_Id(transactionId, merchantId);
         if (optionalTransactionHistory.isPresent()) {
             if (optionalTransactionHistory.get().getCreatedAt().isAfter(dateCompare)) {
                 log.error("### ERROR. TransactionService.checkTransactionReference: Transaction with reference {} already exists", transactionId);
@@ -265,7 +280,7 @@ public class TransactionService {
             }
         }
 
-        Optional<TransactionTest> optionalTransactionTest = transactionTestService.findByTransactionId(transactionId);
+        Optional<TransactionTest> optionalTransactionTest = transactionTestService.findByTransactionIdAndAccountOperation_Merchant_Id(transactionId, merchantId, operation);
         if (optionalTransactionTest.isPresent()) {
             if (optionalTransactionTest.get().getCreatedAt().isAfter(dateCompare)) {
                 log.error("### ERROR. TransactionService.checkTransactionReference: Transaction with reference {} already exists", transactionId);
@@ -282,6 +297,7 @@ public class TransactionService {
 //            transactionTestService.save(transaction);
             return makeTransactionTest(transaction, amount, accountOperation);
         } else {
+            log.info("Transaction to save {}", transaction);
             transactionRepository.save(transaction);
         }
 
@@ -295,8 +311,10 @@ public class TransactionService {
         String message = String.format(Message.PAYMENT_PENDING, transaction.getTransactionId());
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            updateTransactionStatus(response.getOriginatorTransactionId(), TransactionStatus.valueOf(response.getStatus()), Const.SYSTEM, null);
-            message = String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId());
+            updateTransactionV2(response.getOriginatorTransactionId(), TransactionStatus.valueOf(response.getStatus()), Const.SYSTEM, null);
+            message = response.getStatus().equals(TransactionStatus.SUCCESS.name()) ?
+            String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId()) :
+            String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
         }
 
         return transactionMapper.toTransactionResponse(response, transaction.getOperator(), transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), message, transaction.getOperation());
@@ -312,8 +330,6 @@ public class TransactionService {
                 CollectionAirtelRequest request = transactionMapper.toCollectionAirtelRequest(transaction, transaction.getCountry(), finalAmount);
 
                 if (accountOperation.getEnvironment().equals(Environment.TEST)) {
-//                    transactionTestService.save(transaction);
-
                     return makeTransactionTest(transaction, finalAmount, accountOperation);
                 } else {
                     transactionRepository.save(transaction);
@@ -343,7 +359,7 @@ public class TransactionService {
 
                 TransactionStatus status = response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED;
 
-                updateTransactionStatus(response.getReferenceId(), status, Const.SYSTEM, null);
+                updateTransactionV2(response.getReferenceId(), status, Const.SYSTEM, null);
 
                 return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.GIVE_CHANGE);
             }
@@ -396,13 +412,13 @@ public class TransactionService {
     }
 
     private TransactionInstantResponse makeTransactionTest(AbstractTransaction transaction, Double finalAmount, AccountOperation accountOperation) {
-        TransactionTest transactionTest = transactionTestService.toTransactionTest(transaction);
+        TransactionTest transactionTest = transactionTestService.toTransactionTest(transaction, accountOperation);
 
 
         TransactionTest saved = transactionTestService.makeTransactionTest(transactionTest, finalAmount, null);
-        CallbackResponse callbackBackResponse = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchantAccount());
+        CallbackResponse callbackBackResponse = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchant().getId());
 
-        saved.setMerchantResponseCode(callbackBackResponse.getResponseCode());
+        saved.setMerchantResponseCode(callbackBackResponse == null ? 0 : callbackBackResponse.getResponseCode());
         transactionTestService.update(saved);
 
         updateAccountBalance(transactionTest, transactionTest.getStatus());
@@ -418,6 +434,111 @@ public class TransactionService {
         transactionTest.ifPresent(test -> transactionTestService.updateMerchantCallbackResponseCode(test, callbackResponse.getResponseCode()));
         if (transactionTest.isEmpty())
             log.info("### TransactionService.updateMerchantCallbackResponse: TransactionTest not found");
+    }
+
+    public boolean proceedIfCallbackHasAlreadySent(AbstractTransaction transaction, TransactionStatus status) {
+        if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.equals(TransactionStatus.SUCCESS) && transaction.getOperator().equals(Operator.MOOV_MONEY)) {
+            transaction.setStatus(status);
+            AbstractTransaction transToSendCallback = null;
+
+            if (transaction instanceof TransactionFinal trans)
+                transToSendCallback = transactionFinalRepository.save(trans);
+
+            if (transaction instanceof Transaction trans)
+                 transToSendCallback = transactionRepository.save(trans);
+
+            if (transToSendCallback != null)
+                callbackService.sendCallBack(transToSendCallback, transToSendCallback.getAccountOperation().getMerchant().getId(), transToSendCallback.getOperatorTransactionId());
+
+            return true;
+        }
+
+        if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && status.equals(TransactionStatus.FAILED) && transaction.getOperator().equals(Operator.MOOV_MONEY)) {
+            // TODO : Implement send alert by email or WhatsApp
+            return true;
+        }
+
+        return false;
+    }
+
+    public void updateTransactionV2(String referenceId, TransactionStatus status, String updatedBy, String operatorReferenceId) {
+        AbstractTransaction transaction = null;
+        AccountOperation accountOperation;
+
+
+        Optional<Transaction> optionalTransaction = transactionRepository.findByOperatorTransactionId(referenceId);
+        if (optionalTransaction.isPresent()) {
+            log.info("### TransactionService.updateTransactionV2: Transaction found in Transaction table");
+            transaction = optionalTransaction.get();
+
+            if (proceedIfCallbackHasAlreadySent(transaction, status)) return;
+
+            Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, status, updatedBy);
+
+            accountOperation = accountOperationService.getOneByCode(optionalTransaction.get().getOperationAccount());
+
+            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+
+            transactionFinalRepository.save(transactionMapper.toTransactionFinal(updated));
+
+            transactionRepository.delete(optionalTransaction.get());
+            updateBalanceFromTransaction(transaction, status);
+            return;
+        }
+
+        Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionId(referenceId);
+        if (optionalTransactionFinal.isPresent()) {
+            log.info("### TransactionService.updateTransactionV2: Transaction found in TransactionFinal table");
+            transaction = optionalTransactionFinal.get();
+            TransactionFinal updated = (TransactionFinal) transactionMapper.updateTransactionStatus(optionalTransactionFinal.get(), status, updatedBy);
+
+            accountOperation = accountOperationService.getOneByCode(optionalTransactionFinal.get().getOperationAccount());
+
+            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+            transactionFinalRepository.save(updated);
+            updateBalanceFromTransaction(transaction, status);
+            proceedIfCallbackHasAlreadySent(transaction, status);
+            return;
+        }
+
+
+        Optional<TransactionTest> optionalTransactionTest = transactionTestService.findByOperationTransactionId(referenceId);
+        if (optionalTransactionTest.isPresent()) {
+            log.info("### TransactionService.updateTransactionV2: Transaction found in TransactionTest table");
+            transaction = optionalTransactionTest.get();
+
+            if (proceedIfCallbackHasAlreadySent(transaction, status)) return;
+
+            TransactionTest updated = (TransactionTest) transactionMapper.updateTransactionStatus(optionalTransactionTest.get(), status, updatedBy);
+
+            accountOperation = accountOperationService.getOneByCode(optionalTransactionTest.get().getOperationAccount());
+
+            transactionTestService.save(updated);
+            updateBalanceFromTransaction(transaction, status);
+            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+        }
+
+        log.error("### TransactionService.updateTransactionV2() ### ERROR : Transaction {} not found ####", referenceId);
+    }
+
+    private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
+        Double totalAmount = transaction.getAmount();
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE))
+            if (transaction.getCharge().equals(TransactionCharge.MERCHANT))
+                totalAmount = transaction.getAmount() - transaction.getFees();
+
+        if (status.equals(TransactionStatus.SUCCESS)) {
+            Sens sens = null;
+
+            if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+                sens = Sens.CREDIT;
+            } else if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+                sens = Sens.DEBIT;
+            }
+
+            accountOperationService.updateBalance(transaction.getOperationAccount(), totalAmount, sens);
+        }
     }
 
 }

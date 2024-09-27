@@ -22,7 +22,7 @@ public class CallbackResource {
 
     @PostMapping
     public void receiveCallback(@RequestBody CallbackObject callback) {
-        transactionService.updateTransactionStatus(callback.getReferenceId(), TransactionStatus.valueOf(callback.getStatus()), Const.CALLBACK, callback.getRealReferenceId());
+        transactionService.updateTransactionV2(callback.getReferenceId(), TransactionStatus.valueOf(callback.getStatus()), Const.CALLBACK, callback.getReferenceId());
     }
 
 

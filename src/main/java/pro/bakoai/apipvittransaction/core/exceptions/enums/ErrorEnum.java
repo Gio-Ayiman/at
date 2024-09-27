@@ -28,7 +28,7 @@ public enum ErrorEnum {
     REFERENCE_ALREADY_EXISTS(400,8000, "REFERENCE_ALREADY_EXISTS", "The reference identifier %s already exists"),
     AMBIGUOUS_TRANSACTION(400,8001, "AMBIGUOUS_TRANSACTION", "The transaction is ambiguous"),
     TRANSACTION_EXPIRED(400,8002, "TRANSACTION_EXPIRED", "This transaction has expired"),
-    TRANSACTION_NOT_FOUND(400,8003, "TRANSACTION_NOT_FOUND", "This transaction is not found"),
+    TRANSACTION_NOT_FOUND(400,8003, "TRANSACTION_NOT_FOUND", "This transaction %s is not found"),
     TRANSACTION_LINK_USED(422, 8004, "TRANSACTION_LINK_USED", "This transaction link has been used"),
 
     NULL_TRANSACTION_TYPE_IDENTIFIER(500, 50000, "NULL_TRANSACTION_TYPE_IDENTIFIER", "Transaction type identifier is null"),

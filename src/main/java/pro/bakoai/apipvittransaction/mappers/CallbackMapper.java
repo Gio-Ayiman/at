@@ -8,7 +8,7 @@ import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 @Component
 public class CallbackMapper {
 
-    public CallbackRequest toCallBackRequest(String operatorTransactionId, AbstractTransaction transaction, String url, String callbackMediatype) {
+    public CallbackRequest toCallBackRequest(String operatorTransactionId, AbstractTransaction transaction, String callbackMediatype, String url) {
 
         int code = 0;
         if (transaction.getStatus().equals(TransactionStatus.SUCCESS)) code = 200;

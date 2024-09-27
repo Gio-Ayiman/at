@@ -8,7 +8,7 @@ import lombok.experimental.SuperBuilder;
 @Getter
 @Setter
 @Entity
-@ToString
+@ToString(callSuper = true)
 @SuperBuilder
 @AllArgsConstructor
 @Table(name = "TRANSACTION_EVENT")

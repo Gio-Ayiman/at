@@ -38,6 +38,9 @@ public class RepatriationTransaction {
     @Column(name = "REPATRIATION_REQUEST_REFERENCE")
     private String repatriationRequestReference;
 
+    @Column(name = "AMOUNT")
+    private Double amount;
+
     @Column(name = "DONE", columnDefinition = "boolean default null")
     private Boolean done;
 
@@ -46,4 +49,11 @@ public class RepatriationTransaction {
 
     @Column(name = "UPDATED_AT")
     private LocalDateTime updatedAt;
+
+    @Column(name = "PHONE_NUMBER")
+    private String phoneNumber;
+
+    @ManyToOne
+    @JoinColumn(name = "REPATRIATION_ACCOUNT_ID", referencedColumnName = "ID")
+    private RepatriationAccount account;
 }

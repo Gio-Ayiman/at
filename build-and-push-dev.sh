@@ -1,9 +1,9 @@
 #!/bin/bash
 
 DOCKERFILE_PATH="."
-DOCKER_IMAGE_NAME="api-pvit-transaction"
+DOCKER_IMAGE_NAME="api-transaction"
 DOCKER_IMAGE_TAG="dev"
-DOCKER_REGISTRY="dev-registry.monectyslab.com"
+DOCKER_REGISTRY="registry.gitlab.com/my-pvit-v2"
 
 DOCKER_IMAGE="$DOCKER_REGISTRY/$DOCKER_IMAGE_NAME:$DOCKER_IMAGE_TAG"
 

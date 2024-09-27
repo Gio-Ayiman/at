@@ -35,11 +35,11 @@ public class TransactionResource {
     @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Object> transaction(@Valid @RequestBody TransactionRequest request) {
         Object response = null;
-        transactionService.checkTransactionReference(request.getTransRef());
+        transactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
 
         log.info("Transaction received {} ==> ", request);
 
-        if  (request.getTransService().equals(Service.WEB) || request.getTransService().equals(Service.RESTLINK) || request.getTransService().equals(Service.VISA)) {
+        if  (request.getTransService().equals(Service.WEB) || request.getTransService().equals(Service.RESTLINK) || request.getTransService().equals(Service.VISA_MASTERCARD)) {
             response = transactionWebService.createWebTransaction(request);
         } else {
             response = transactionService.createTransaction(request);

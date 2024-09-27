@@ -2,13 +2,14 @@ package pro.bakoai.apipvittransaction.mappers;
 
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
+import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.TransactionTest;
 import pro.bakoai.apipvittransaction.entities.TransactionUrl;
 
 @Component
 public class TransactionTestMapper {
 
-    public TransactionTest toTransactionTest(AbstractTransaction transaction) {
+    public TransactionTest toTransactionTest(AbstractTransaction transaction, AccountOperation accountOperation) {
         boolean isUsed = false;
         boolean isOpened = false;
 
@@ -42,6 +43,7 @@ public class TransactionTestMapper {
                 .fees(transaction.getFees())
                 .freeInfo(transaction.getFreeInfo())
                 .operationAccount(transaction.getOperationAccount())
+                .accountOperation(accountOperation)
                 .status(transaction.getStatus())
                 .type(transaction.getType())
                 .operator(transaction.getOperator())

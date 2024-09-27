@@ -34,7 +34,7 @@ public class CallbackService {
         String url = urlService.getUrlValue(transaction.getCallbackUrl(), merchantAccountId);
         String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
 
-        CallbackRequest request = callbackMapper.toCallBackRequest(operatorReferenceId, transaction, url, callbackMediaType);
+        CallbackRequest request = callbackMapper.toCallBackRequest(operatorReferenceId, transaction, callbackMediaType, url);
 
         if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && transaction.getOperation().equals(TransactionOperation.PAYMENT))
             repatriationService.autoRepatriation(transaction.getOperationAccount(), transaction.getAmount(), transaction.getTransactionId());

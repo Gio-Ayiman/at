@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
     Optional<Transaction> findByTransactionId(String transactionId);
+    Optional<Transaction> findByTransactionIdAndAccountOperation_Merchant_Id(String transactionId, Long merchantId);
 
     Optional<Transaction> findByOperatorTransactionId(String transactionRef);
 

@@ -207,7 +207,7 @@ public class TransactionWebService {
 
         if (accountOperation.getEnvironment().equals(Environment.TEST)) {
 
-            TransactionTest transactionTest = transactionTestService.toTransactionTest(transactionUrl);
+            TransactionTest transactionTest = transactionTestService.toTransactionTest(transactionUrl, accountOperation);
 
             TransactionTest saved =  transactionTestService.makeTransactionTest(transactionTest, finalAmount, null);
 
@@ -215,8 +215,8 @@ public class TransactionWebService {
                 transactionUrlRepo.delete(transaction);
             }
 
-            CallbackResponse callbackResponse = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchantAccount());
-            saved.setMerchantResponseCode(callbackResponse.getResponseCode());
+            CallbackResponse callbackResponse = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchant().getId());
+            saved.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
             transactionTestService.update(saved);
 
             updateAccountBalance(transactionTest, transactionTest.getStatus());
@@ -363,7 +363,7 @@ public class TransactionWebService {
                 saveFinalTransaction(transaction, TransactionStatus.AMBIGUOUS, request.getReferenceOperator());
         }
 
-        String url = transaction.getStatus().equals(TransactionStatus.SUCCESS) ? transaction.getRedirectionUrl() : transaction.getFailedRedirectionUrl();
+        String url = transaction.getStatus().equals(TransactionStatus.SUCCESS) ? urlService.getUrlValue(transaction.getRedirectionUrl()) : urlService.getUrlValue(transaction.getFailedRedirectionUrl());
 
         return UpdateVisaStatusResponse.builder()
                 .url(url)

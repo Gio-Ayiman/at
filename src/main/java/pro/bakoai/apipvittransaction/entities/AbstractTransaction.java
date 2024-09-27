@@ -1,10 +1,7 @@
 package pro.bakoai.apipvittransaction.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -18,6 +15,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @SuperBuilder
+@ToString
 public abstract class AbstractTransaction {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -39,6 +37,7 @@ public abstract class AbstractTransaction {
 
     protected String msisdn;
 
+    @Column(name = "TRANSACTION_ID")
     protected String transactionId;
 
     protected String operatorTransactionId;
@@ -50,10 +49,14 @@ public abstract class AbstractTransaction {
     protected String agent;
 
     protected String callbackUrlCode;
+
+    @Column(name = "CALLBACK_URL")
     protected String callbackUrl;
 
+    @Column(name = "FAILED_REDIRECTION_URL")
     protected String failedRedirectionUrl;
 
+    @Column(name = "REDIRECTION_URL")
     protected String redirectionUrl;
 
     protected Double fees;
@@ -88,6 +91,13 @@ public abstract class AbstractTransaction {
 
     protected boolean isOpened;
 
+    @Column(name = "CALLBACK_CONTENT_TYPE")
     protected String callbackContentType;
+
+    @Column(name = "VISA_REFERENCE")
     private String visaReference;
+
+    @ManyToOne
+    @JoinColumn(name = "ACCOUNT_OPERATION_ID", referencedColumnName = "ID")
+    private AccountOperation accountOperation;
 }

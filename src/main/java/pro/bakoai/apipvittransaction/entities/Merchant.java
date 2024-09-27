@@ -1,0 +1,32 @@
+package pro.bakoai.apipvittransaction.entities;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.*;
+
+@Entity
+@Getter
+@Setter
+@ToString
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "MERCHANT_ACCOUNTS")
+public class Merchant {
+    @Id
+    private Long id;
+
+    @Column(name = "EMAIL")
+    private String email;
+
+    @Column(name = "PHONE")
+    private String phone;
+
+    @Column(name = "SLUG")
+    private String slug;
+
+    @Column(name = "ACTIVE")
+    private boolean active;
+}

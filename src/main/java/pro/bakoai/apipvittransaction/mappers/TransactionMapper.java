@@ -223,6 +223,7 @@ public class TransactionMapper {
                 .operation(transaction.getOperation())
                 .charge(transaction.getCharge())
                 .service(transaction.getService())
+                .accountOperation(transaction.getAccountOperation())
                 .build();
 
     }
@@ -255,6 +256,7 @@ public class TransactionMapper {
                 .charge(abstractTransaction.getCharge())
                 .service(abstractTransaction.getService())
                 .visaReference(abstractTransaction.getVisaReference())
+                .accountOperation(abstractTransaction.getAccountOperation())
                 .build()).orElse(null);
 
     }
@@ -290,6 +292,7 @@ public class TransactionMapper {
                 .charge(transaction.getCharge())
                 .operatorTransactionId(transaction.getOperatorTransactionId())
                 .service(transaction.getService())
+                .accountOperation(transaction.getAccountOperation())
                 .build();
     }
 
