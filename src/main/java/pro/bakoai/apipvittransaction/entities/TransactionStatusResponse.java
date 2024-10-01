@@ -26,4 +26,6 @@ public class TransactionStatusResponse {
     private String status;
     private String operator;
     private String accountOperation;
+    private String failedRedirectionUrl;
+    private String successRedirectionUrl;
 }

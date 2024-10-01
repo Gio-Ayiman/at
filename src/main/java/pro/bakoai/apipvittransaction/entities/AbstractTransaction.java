@@ -48,7 +48,14 @@ public abstract class AbstractTransaction {
 
     protected String agent;
 
+    @Column(name = "CALLBACK_URL_CODE")
     protected String callbackUrlCode;
+
+    @Column(name = "FAILED_REDIRECTION_URL_CODE")
+    protected String failedRedirectionUrlCode;
+
+    @Column(name = "REDIRECTION_URL_CODE")
+    protected String redirectionUrlCode;
 
     @Column(name = "CALLBACK_URL")
     protected String callbackUrl;

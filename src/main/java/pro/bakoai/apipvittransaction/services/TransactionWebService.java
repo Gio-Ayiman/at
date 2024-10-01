@@ -110,10 +110,11 @@ public class TransactionWebService {
         LocalDateTime expirationDate = LocalDateTime.now().plusMinutes(transactionUrlExpirationTime);
         String operatorReferenceId = Helper.generateOperatorReferenceId(transaction, nextSeqValue);
 
-        String url = urlService.getUrlValue(transaction.getCallbackUrl());
+        String failedRedirectionUrl = urlService.getUrlValue(transaction.getFailedRedirectionUrlCode());
+        String redirectionUrl = urlService.getUrlValue(transaction.getRedirectionUrlCode());
         transaction.setOperatorTransactionId(operatorReferenceId);
 
-        TransactionUrl transactionUrl = transactionUrlMapper.toTransactionUrl(transaction, url);
+        TransactionUrl transactionUrl = transactionUrlMapper.toTransactionUrl(transaction, failedRedirectionUrl, redirectionUrl, account);
         transactionUrl.setUrlKey(encodedUrlKey);
         transactionUrl.setExpiresAt(expirationDate);
         transactionUrl.setUsed(Boolean.FALSE);

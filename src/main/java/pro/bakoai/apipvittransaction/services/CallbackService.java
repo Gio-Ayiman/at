@@ -31,10 +31,9 @@ public class CallbackService {
     public void sendCallBack(AbstractTransaction transaction, Long merchantAccountId, String operatorReferenceId) {
         log.info("### CallbackService.sendCallBack({}, {}, {})", transaction, merchantAccountId, operatorReferenceId);
 
-        String url = urlService.getUrlValue(transaction.getCallbackUrl(), merchantAccountId);
         String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
 
-        CallbackRequest request = callbackMapper.toCallBackRequest(operatorReferenceId, transaction, callbackMediaType, url);
+        CallbackRequest request = callbackMapper.toCallBackRequest(operatorReferenceId, transaction, callbackMediaType);
 
         if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && transaction.getOperation().equals(TransactionOperation.PAYMENT))
             repatriationService.autoRepatriation(transaction.getOperationAccount(), transaction.getAmount(), transaction.getTransactionId());

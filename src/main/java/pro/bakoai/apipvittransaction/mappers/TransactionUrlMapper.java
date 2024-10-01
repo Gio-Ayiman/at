@@ -6,7 +6,7 @@ import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 
 @Component
 public class TransactionUrlMapper {
-    public TransactionUrl toTransactionUrl(Transaction transaction, String callbackUrl) {
+    public TransactionUrl toTransactionUrl(Transaction transaction, String failedRedirectionUrl, String redirectionUrl, AccountOperation accountOperation) {
         if (transaction == null) {
             return null;
         }
@@ -24,10 +24,12 @@ public class TransactionUrlMapper {
                 .currency(transaction.getCurrency())
                 .country(transaction.getCountry())
                 .agent(transaction.getAgent())
-                .callbackUrlCode(transaction.getCallbackUrl())
-                .callbackUrl(callbackUrl)
-                .failedRedirectionUrl(transaction.getFailedRedirectionUrl())
-                .redirectionUrl(transaction.getRedirectionUrl())
+                .callbackUrlCode(transaction.getCallbackUrlCode())
+                .callbackUrl(transaction.getCallbackUrl())
+                .failedRedirectionUrlCode(transaction.getFailedRedirectionUrlCode())
+                .redirectionUrlCode(transaction.getRedirectionUrlCode())
+                .failedRedirectionUrl(failedRedirectionUrl)
+                .redirectionUrl(redirectionUrl)
                 .fees(transaction.getFees())
                 .freeInfo(transaction.getFreeInfo())
                 .operationAccount(transaction.getOperationAccount())
@@ -39,6 +41,7 @@ public class TransactionUrlMapper {
                 .charge(transaction.getCharge())
                 .service(transaction.getService())
                 .callbackContentType(transaction.getCallbackContentType())
+                .accountOperation(accountOperation)
                 .build();
     }
 
