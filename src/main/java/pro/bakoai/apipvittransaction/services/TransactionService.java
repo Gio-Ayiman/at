@@ -166,10 +166,10 @@ public class TransactionService {
             throw new NullEntityException(TransactionRequest.class);
         }
 
+        AccountOperation accountOperation = accountOperationService.getOneByCode(request.getTransAccountOperation());
+        Transaction transaction = transactionMapper.createTransaction(request, accountOperation.getCode(), accountOperation);
 
-        Transaction transaction = transactionMapper.createTransaction(request, request.getTransAccountOperation());
-
-        return switchOperationAndSave(transaction);
+        return switchOperationAndSave(transaction, accountOperation);
     }
 
 
@@ -186,11 +186,7 @@ public class TransactionService {
         });
     }
 
-    private Object switchOperationAndSave(Transaction transaction) {
-
-
-        AccountOperation accountOperation = accountOperationService.getOneByCode(transaction.getOperationAccount());
-
+    private Object switchOperationAndSave(Transaction transaction, AccountOperation accountOperation) {
 
         Double fees = BigDecimal.valueOf(helper.calculateFees(transaction, accountOperation))
                 .setScale(2, RoundingMode.HALF_UP)

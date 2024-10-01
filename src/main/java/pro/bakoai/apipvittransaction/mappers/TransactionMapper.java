@@ -21,7 +21,7 @@ import java.util.Optional;
 @Component
 public class TransactionMapper {
 
-    public Transaction createTransaction(TransactionRequest request, String createdBy) {
+    public Transaction createTransaction(TransactionRequest request, String createdBy, AccountOperation accountOperation) {
         if (request == null) {
             return null;
         }
@@ -50,6 +50,7 @@ public class TransactionMapper {
                 .country(request.getTransCountry())
                 .isDeleted(Boolean.FALSE)
                 .callbackContentType(request.getTransCallbackContentType())
+                .accountOperation(accountOperation)
                 .build();
     }
 

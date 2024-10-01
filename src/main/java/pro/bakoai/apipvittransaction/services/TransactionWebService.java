@@ -102,7 +102,7 @@ public class TransactionWebService {
         log.info("### TransactionWebService.createWebTransaction({})", request);
 
         AccountOperation account = accountOperationService.getOneByCode(request.getTransAccountOperation());
-        Transaction transaction = transactionMapper.createTransaction(request, account.getCode());
+        Transaction transaction = transactionMapper.createTransaction(request, account.getCode(), account);
 
         Long nextSeqValue = transactionUrlRepo.findNextTransactionUrlRefSeq();
         String urlKey = Helper.generateUniqueTransUrlRef(account.getCode(), nextSeqValue);
