@@ -206,12 +206,12 @@ public class TransactionService {
                 .doubleValue();
 
         Double amountReversed = 0.0;
-        Double amountSentToOperator = 0.0;
+        Double amountSentToOperator = transaction.getAmount();
         Double amount = transaction.getAmount();
 
         Double amountToDebitAccountOperation = 0.0;
 
-        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+        /*if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
 
             // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
             if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
@@ -292,7 +292,7 @@ public class TransactionService {
                 amountReversed = transaction.getAmount() - opFees;
                 amountSentToOperator = transaction.getAmount() + (fees - opFees);
             }
-        }
+        }*/
 
         String reference = helper.generateOperatorReferenceId(transaction);
         transaction.setOperatorTransactionId(reference);
