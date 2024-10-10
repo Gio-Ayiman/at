@@ -29,6 +29,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
 
+import javax.swing.text.html.Option;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -350,17 +351,24 @@ public class TransactionWebService {
 
         Optional<TransactionUrl> transactionUrl = findByReference(request.getReference());
 
+
+
         AbstractTransaction transaction;
 
         if (transactionUrl.isPresent()) {
             transaction = transactionUrl.get();
         } else {
-            Optional<TransactionTest> transactionTest = transactionTestService.findByReference(request.getReference());
-
-            if (transactionTest.isPresent()) {
-                transaction = transactionTest.get();
+            Optional<Transaction> transactionEvent = transactionRepository.findByTransactionId(request.getReference());
+            if (transactionEvent.isPresent()) {
+                transaction = transactionEvent.get();
             } else {
-                throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
+                Optional<TransactionTest> transactionTest = transactionTestService.findByReference(request.getReference());
+
+                if (transactionTest.isPresent()) {
+                    transaction = transactionTest.get();
+                } else {
+                    throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
+                }
             }
         }
 
@@ -390,6 +398,18 @@ public class TransactionWebService {
 
         if (status.equals(TransactionStatus.SUCCESS)) {
             updateAccountBalance(transaction, TransactionStatus.SUCCESS);
+        }
+    }
+
+    public void initiateTransaction(String urlKey) {
+        log.info("#### TransactionWebService.initiateTransaction({})", urlKey);
+
+        Optional<TransactionUrl> transactionUrl = transactionUrlRepo.findByUrlKey(urlKey);
+
+        if (transactionUrl.isPresent()) {
+            Transaction transaction = transactionUrlMapper.toTransaction(transactionUrl.get());
+            transactionRepository.save(transaction);
+            transactionUrlRepo.delete(transactionUrl.get());
         }
     }
 }
