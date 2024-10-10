@@ -28,9 +28,9 @@ public class RepatriationFeeSchedules {
     @Column(name = "VARIABLE_PART")
     private Double variablePart;
     @Column(name = "VARIABLE_PART_CAP")
-    private Double variablePartCap;
+    private Double cap;
     @Column(name = "ACTIVE")
-    private boolean active;
+    private Boolean active;
     @Column(name = "REPATRIATION_ACCOUNT_TYPE_ID")
     private Long repatriationAccountTypeId;
     @Column(name = "CREATED_AT")

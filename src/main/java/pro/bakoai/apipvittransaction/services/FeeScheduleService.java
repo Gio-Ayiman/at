@@ -7,10 +7,8 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
-import pro.bakoai.apipvittransaction.entities.AccountOperation;
-import pro.bakoai.apipvittransaction.entities.FeeSchedule;
-import pro.bakoai.apipvittransaction.entities.OperatorFeeSchedule;
-import pro.bakoai.apipvittransaction.entities.PVitFeeSchedule;
+import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.request.RepatriationAccountType;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.repositories.OperatorFeeScheduleRepository;
@@ -26,6 +24,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class FeeScheduleService {
     private final PvitFeeScheduleRepository feeScheduleRepository;
     private final OperatorFeeScheduleRepository operatorFeeScheduleRepository;
+    private final RepatriationFeeScheduleService repatriationFeeScheduleService;
 
     public Double feesCalculation(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
 
@@ -57,6 +56,10 @@ public class FeeScheduleService {
                 throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
             if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null)
                 throw new UnprocessableOperationException(ErrorEnum.NULL_OPERATOR_IDENTIFIER);
+
+            if (!feeSchedule.getActive()) {
+                throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_ACTIVE);
+            }
         });
 
         return Helper.feesCalculation(feeSchedules, amount);
@@ -83,13 +86,56 @@ public class FeeScheduleService {
         feeSchedules.forEach(feeSchedule -> {
             if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null)
                 throw new UnprocessableOperationException(ErrorEnum.NULL_OPERATOR_IDENTIFIER);
+
+            if (!feeSchedule.getActive()) {
+                throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_ACTIVE);
+            }
         });
 
         return Helper.feesCalculation(feeSchedules, amount);
 
     }
 
+    public Double repatriationFessScheduleCalculation(RepatriationAccountType repatriationAccountType, Double amount) {
+        List<RepatriationFeeSchedules> feeSchedules = repatriationFeeScheduleService.findAllByRepatriationAccountType(repatriationAccountType);
+        AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
+
+        if (!feeSchedules.isEmpty()) {
+            feeSchedules.forEach(feeSchedule -> {
+                if (Helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax()))
+                    amountIsInSchedule.updateAndGet(v -> Boolean.TRUE);
+            });
+
+            log.info("amount is in schedule {}", amountIsInSchedule.get());
+
+            if (!amountIsInSchedule.get()) {
+                throwErrorIfRepatriationScheduleIsNotImplemented(feeSchedules, amount);
+            }
+        }
+
+        feeSchedules.forEach(feeSchedule -> {
+            if (!feeSchedule.getActive()) {
+                throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_ACTIVE);
+            }
+        });
+
+        return Helper.repatriationFeesCalculation(feeSchedules, amount);
+    }
+
     private void throwErrorIfScheduleIsNotImplemented(List<? extends FeeSchedule> feeSchedules, Double amount) {
+        AtomicReference<Boolean> isBetween = new AtomicReference<>(Boolean.FALSE);
+
+        feeSchedules.forEach(feeSchedule -> {
+            log.info("Amount {}, Min {}, Max {}", amount, feeSchedule.getMin(), feeSchedule.getMax());
+            if (Helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax()))
+                isBetween.updateAndGet(v -> Boolean.TRUE);
+        });
+
+        if (!isBetween.get())
+            throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
+    }
+
+    private void throwErrorIfRepatriationScheduleIsNotImplemented(List<RepatriationFeeSchedules> feeSchedules, Double amount) {
         AtomicReference<Boolean> isBetween = new AtomicReference<>(Boolean.FALSE);
 
         feeSchedules.forEach(feeSchedule -> {

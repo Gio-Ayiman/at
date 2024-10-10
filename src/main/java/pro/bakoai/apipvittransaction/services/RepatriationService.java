@@ -35,6 +35,7 @@ public class RepatriationService {
     private final RepatriationRequestRepository repatriationRequestRepository;
     private final AccountOperationRepository accountOperationRepository;
     private final RepatriationTransactionRepository repatriationTransactionRepository;
+    private final FeeScheduleService feeScheduleService;
     private final AirtelService airtelService;
     private final MoovService moovService;
     private final RepatriationMapper repatriationMapper;
@@ -89,8 +90,7 @@ public class RepatriationService {
 
             String transType = getType(repatriationAccount);
 
-            // TODO: IMPLEMENT GET FEES FOR REPATRIATION
-            Double fees = 0.0;
+            Double fees = calculateFees(repatriationAccount.getRepatriationAccountType(), transactionAmount);
 
             if(amountHasReachedThreshold) {
                 proceedRepatriation(
@@ -108,6 +108,10 @@ public class RepatriationService {
 
         }
 
+    }
+
+    private Double calculateFees(RepatriationAccountType repatriationAccountType, Double amount) {
+        return feeScheduleService.repatriationFessScheduleCalculation(repatriationAccountType, amount);
     }
 
     public void recallRepatriation() {

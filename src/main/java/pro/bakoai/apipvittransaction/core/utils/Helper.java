@@ -48,6 +48,26 @@ public class Helper {
         return fees.get();
     }
 
+    public static Double repatriationFeesCalculation(List<? extends RepatriationFeeSchedules> feeSchedules, Double amount) {
+        feeSchedules.forEach(schedule -> log.info("{}", schedule));
+
+        AtomicReference<Double> fees = new AtomicReference<>(0.0);
+
+        feeSchedules.forEach(schedule -> {
+            if (isBetween(amount, schedule.getMin(), schedule.getMax())) {
+                double fee = rateCalculation(amount, schedule.getVariablePart()) + schedule.getFixedPart();
+
+                if (fee > schedule.getCap()) {
+                    fees.updateAndGet(v -> v + schedule.getCap());
+                } else {
+                    fees.updateAndGet(v -> v + fee);
+                }
+            }
+        });
+
+        return fees.get();
+    }
+
     public static boolean isBetween(Double amount, Double min, Double max) {
         return (amount >= min && amount <= max);
     }

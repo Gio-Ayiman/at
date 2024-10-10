@@ -8,6 +8,7 @@ import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.TransactionCharge;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.GenericResponse;
@@ -37,6 +38,7 @@ public class TransactionMapper {
                 .redirectionUrlCode(request.getTransRedirectionUrlCode())
                 .failedRedirectionUrlCode(request.getTransFailedRedirectionUrlCode())
                 .charge(request.getTransCharge())
+                .opCharge(request.getTransOpCharge())
                 .freeInfo(request.getTransFree())
                 .transactionId(request.getTransRef())
                 .amount(request.getTransAmount())
@@ -318,6 +320,20 @@ public class TransactionMapper {
                 .currency(transaction.getCurrency())
                 .userInformation(transaction.getFreeInfo())
                 .ownerCharge(transaction.getCharge().name())
+                .transactionType(transaction.getOperation())
+                .build();
+    }
+
+    public TransactionMoovRequest toMoovTransactionRequest(AbstractTransaction transaction, Double amount, TransactionCharge chargeOwner) {
+
+        return TransactionMoovRequest.builder()
+                .transactionId(transaction.getOperatorTransactionId())
+                .customerPhoneNumber(transaction.getMsisdn())
+                .amount(amount)
+                .merchantReference(transaction.getTransactionId())
+                .currency(transaction.getCurrency())
+                .userInformation(transaction.getFreeInfo())
+                .ownerCharge(chargeOwner.name())
                 .transactionType(transaction.getOperation())
                 .build();
     }

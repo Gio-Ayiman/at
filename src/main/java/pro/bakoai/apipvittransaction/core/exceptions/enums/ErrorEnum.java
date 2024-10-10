@@ -28,6 +28,7 @@ public enum ErrorEnum {
 
     // FESS SCHEDULE
     FEES_SCHEDULE_NOT_IMPLEMENTED(500, 10000, "FEES_SCHEDULE_NOT_IMPLEMENTED", "Fees schedule is not implemented for this amount %s"),
+    FEES_SCHEDULE_NOT_ACTIVE(500, 10001, "FEES_SCHEDULE_NOT_ACTIVE", "Fees schedule is not active"),
 
 
     // TRANSACTION

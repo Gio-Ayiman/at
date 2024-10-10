@@ -209,105 +209,156 @@ public class TransactionService {
         Double amountSentToOperator = transaction.getAmount();
         Double amount = transaction.getAmount();
 
-        Double amountToDebitAccountOperation = 0.0;
 
-        /*if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
 
             // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
             if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
                 amountReversed = transaction.getAmount() - (fees + opFees);
-                amountSentToOperator = transaction.getAmount() - opFees;
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> amountSentToOperator = transaction.getAmount() - opFees;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                    // TODO a definir
+                    case VISA_MASTERCARD -> amountSentToOperator += 0;
+                }
             }
 
 
             // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS PVIT
             if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
                 amountReversed = transaction.getAmount() - fees;
-                amountSentToOperator = transaction.getAmount();
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> amountSentToOperator += 0;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                    // TODO a definir
+                    case VISA_MASTERCARD -> amountSentToOperator += 0;
+                }
             }
 
             // SI LE MARCHAND NE SUPPORTE AUCUN FRAIS
             if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
                 amountReversed = transaction.getAmount();
-                amountSentToOperator = transaction.getAmount() + fees;
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> amountSentToOperator = transaction.getAmount() + fees;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                    // TODO a definir
+                    case VISA_MASTERCARD -> amountSentToOperator += 0;
+                };
             }
 
             // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS OPERATEURS
             if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount() - opFees;
-                amountSentToOperator = transaction.getAmount() + (fees - opFees);
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> {
+                        amountReversed = transaction.getAmount() - opFees;
+                        amountSentToOperator = transaction.getAmount() + (fees - opFees);
+                    }
+                    case MOOV_MONEY -> {
+                        amountReversed = transaction.getAmount();
+                        amountSentToOperator += 0;
+                    }
+                    case VISA_MASTERCARD -> {
+                        amountReversed = transaction.getAmount() - opFees;
+                        //TODO a definir
+                        amountSentToOperator += 0;
+                    }
+                }
             }
 
             // ===============
 
-            // SI LE CUSTOMER SUPPORTE TOUS LES FRAIS
-            if (ownerCharge.equals(TransactionCharge.CUSTOMER) && opCharge.equals(TransactionCharge.CUSTOMER)) {
-                amountReversed = transaction.getAmount();
-                amountSentToOperator = transaction.getAmount() + fees;
-            }
-
-
             // SI LE CUSTOMER SUPPORTE UNIQUEMENT LES FRAIS PVIT
-            if (ownerCharge.equals(TransactionCharge.CUSTOMER) && !opCharge.equals(TransactionCharge.CUSTOMER)) {
+            /*if (ownerCharge.equals(TransactionCharge.CUSTOMER) && !opCharge.equals(TransactionCharge.CUSTOMER)) {
                 amountReversed = transaction.getAmount() - opFees;
                 amountSentToOperator = transaction.getAmount() + (fees - opFees);
-            }
+            }*/
 
             // SI LE CUSTOMER NE SUPPORTE AUCUN FRAIS
-            if (!ownerCharge.equals(TransactionCharge.CUSTOMER) && !opCharge.equals(TransactionCharge.CUSTOMER)) {
+            /*if (!ownerCharge.equals(TransactionCharge.CUSTOMER) && !opCharge.equals(TransactionCharge.CUSTOMER)) {
                 amountReversed = transaction.getAmount() - (fees + opFees);
                 amountSentToOperator = transaction.getAmount() - opFees;
-            }
+            }*/
 
             // SI LE CUSTOMER SUPPORTE UNIQUEMENT LES FRAIS OPERATEURS
-            if (!ownerCharge.equals(TransactionCharge.CUSTOMER) && opCharge.equals(TransactionCharge.CUSTOMER)) {
+            /*if (!ownerCharge.equals(TransactionCharge.CUSTOMER) && opCharge.equals(TransactionCharge.CUSTOMER)) {
                 amountReversed = transaction.getAmount() - fees;
                 amountSentToOperator = transaction.getAmount() + opFees;
-            }
+            }*/
 
         }
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
             if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount();
+                amountReversed = transaction.getAmount() + fees;
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> amountSentToOperator += 0;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                    case VISA_MASTERCARD -> amountSentToOperator += 0;
+                }
 
             }
-
 
             // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS PVIT
             if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
                 amountReversed = transaction.getAmount() - fees;
-                amountSentToOperator = transaction.getAmount();
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> amountSentToOperator += 0;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                    case VISA_MASTERCARD -> amountSentToOperator += 0;
+                }
             }
 
             // SI LE MARCHAND NE SUPPORTE AUCUN FRAIS
             if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
                 amountReversed = transaction.getAmount();
-                amountSentToOperator = transaction.getAmount() + fees;
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> amountSentToOperator = transaction.getAmount() - fees;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                    case VISA_MASTERCARD -> amountSentToOperator = transaction.getAmount() - fees;
+                }
             }
 
             // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS OPERATEURS
             if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount() - opFees;
-                amountSentToOperator = transaction.getAmount() + (fees - opFees);
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY, VISA_MASTERCARD -> {
+                        amountReversed = transaction.getAmount();
+                        amountSentToOperator = transaction.getAmount() - fees;
+                    }
+                    case MOOV_MONEY ->  {
+                        amountReversed = transaction.getAmount();
+                        amountSentToOperator += 0;
+                    }
+                }
             }
-        }*/
+        }
 
         String reference = helper.generateOperatorReferenceId(transaction);
         transaction.setOperatorTransactionId(reference);
         transaction.setFees(fees);
+        transaction.setOpFees(opFees);
         transaction.setAccountOperation(accountOperation);
+        transaction.setAmountReversed(amountReversed);
+        transaction.setAmountSentToOperator(amountSentToOperator);
 
-        /*if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            if (transaction.getCharge().equals(TransactionCharge.CUSTOMER) && (transaction.getAmount() > accountOperation.getBalance())) {
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount() > accountOperation.getBalance())) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
 
-            if (transaction.getCharge().equals(TransactionCharge.MERCHANT) && (finalAmount > accountOperation.getBalance())) {
+            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + opFees) > accountOperation.getBalance())) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
-        }*/
+
+            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + fees + opFees) > accountOperation.getBalance())) {
+                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+            }
+
+            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && ((transaction.getAmount() + fees) > accountOperation.getBalance())) {
+                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+            }
+        }
 
         if (transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
             return airtelTransaction(transaction, amountSentToOperator, accountOperation, fees);
@@ -315,7 +366,26 @@ public class TransactionService {
 
 
         if (transaction.getOperator().equals(Operator.MOOV_MONEY)) {
-            return moovTransaction(transaction, amountSentToOperator, accountOperation);
+            TransactionCharge charge = null;
+
+            if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
+                charge = TransactionCharge.MERCHANT;
+            }
+
+            if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
+                charge = TransactionCharge.MERCHANT;
+            }
+
+            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
+                charge = TransactionCharge.CUSTOMER;
+            }
+
+            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
+                charge = TransactionCharge.CUSTOMER;
+            }
+
+
+            return moovTransaction(transaction, amountSentToOperator, accountOperation, charge);
         }
 
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED, String.format(ErrorEnum.UNPROCESSABLE_OPERATION.getMessage(), transaction.getOperation(), transaction.getOperator()));
@@ -384,8 +454,8 @@ public class TransactionService {
 
     }
 
-    private TransactionInstantResponse moovTransaction(Transaction transaction, Double amount, AccountOperation accountOperation) {
-        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount);
+    private TransactionInstantResponse moovTransaction(Transaction transaction, Double amount, AccountOperation accountOperation, TransactionCharge chargeOwner) {
+        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner);
 
         if (accountOperation.getEnvironment().equals(Environment.TEST)) {
 //            transactionTestService.save(transaction);
