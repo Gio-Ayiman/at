@@ -15,8 +15,10 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
-import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.Sens;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
@@ -29,7 +31,6 @@ import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
 
-import javax.swing.text.html.Option;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -63,7 +64,6 @@ public class TransactionWebService {
     private int transactionUrlExpirationTime;
 
 
-
     public TransactionUrl getEntityByUrlKey(String urlKey) {
         log.info("### TransactionWebService.findByUrlKey({})", urlKey);
 
@@ -75,17 +75,22 @@ public class TransactionWebService {
         log.info("### TransactionWebService.findByUrlKey({})", urlKey);
 
         Optional<TransactionUrl> transactionUrl = transactionUrlRepo.findByUrlKey(urlKey);
-        Optional<TransactionTest> transactionTest = transactionTestService.findByUrlKey(urlKey);
-
-        if (transactionUrl.isEmpty() && transactionTest.isEmpty()) {
-            throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
-        }
 
         if (transactionUrl.isPresent()) {
             return transactionUrlMapper.toTransactionUrlResponse(transactionUrl.get(), transactionUrl.get().isUsed(), transactionUrl.get().isOpened());
-        } else {
+        }
+
+        Optional<Transaction> transaction = transactionRepository.findByUrlKey(urlKey);
+        if (transaction.isPresent()) {
+            return transactionUrlMapper.toTransactionUrlResponse(transaction.get(), transaction.get().isUsed(), transaction.get().isOpened());
+        }
+
+        Optional<TransactionTest> transactionTest = transactionTestService.findByUrlKey(urlKey);
+        if (transactionTest.isPresent()) {
             return transactionUrlMapper.toTransactionUrlResponse(transactionTest.get(), transactionTest.get().isUsed(), transactionTest.get().isOpened());
         }
+        
+        throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
 
     }
 
@@ -215,14 +220,15 @@ public class TransactionWebService {
         transactionUrl.setOperatorTransactionId(reference);
 
         if (transactionUrl.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            if (finalAmount > accountOperation.getBalance()) throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+            if (finalAmount > accountOperation.getBalance())
+                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
         }
 
         if (accountOperation.getEnvironment().equals(Environment.TEST)) {
 
             TransactionTest transactionTest = transactionTestService.toTransactionTest(transactionUrl, accountOperation);
 
-            TransactionTest saved =  transactionTestService.makeTransactionTest(transactionTest, finalAmount, null);
+            TransactionTest saved = transactionTestService.makeTransactionTest(transactionTest, finalAmount, null);
 
             if (transactionUrl instanceof TransactionUrl transaction) {
                 transactionUrlRepo.delete(transaction);
@@ -255,7 +261,6 @@ public class TransactionWebService {
             }
 
         }
-
 
 
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
@@ -350,7 +355,6 @@ public class TransactionWebService {
         StatusResponse response = visaService.getVisaStatus(request.getReferenceOperator());
 
         Optional<TransactionUrl> transactionUrl = findByReference(request.getReference());
-
 
 
         AbstractTransaction transaction;

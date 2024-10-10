@@ -17,4 +17,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     @Query(value = "select nextval('transaction_ref_seq')", nativeQuery = true)
     Long findNextTransactionRefSeq();
+
+    Optional<Transaction> findByUrlKey(String url);
 }
