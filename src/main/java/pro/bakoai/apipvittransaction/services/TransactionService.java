@@ -207,7 +207,6 @@ public class TransactionService {
 
         Double amountReversed = 0.0;
         Double amountSentToOperator = transaction.getAmount();
-        Double amount = transaction.getAmount();
 
 
         if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
