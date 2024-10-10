@@ -130,6 +130,9 @@ public class TransactionWebService {
 
         return WebUrlResponse.builder()
                 .url(transactionUrlBasePath + encodedUrlKey + transactionUrlPaymentPath)
+                .merchantReferenceId(transactionUrl.getTransactionId())
+                .status(TransactionStatus.SUCCESS)
+                .statusCode(200)
                 .build();
     }
 
