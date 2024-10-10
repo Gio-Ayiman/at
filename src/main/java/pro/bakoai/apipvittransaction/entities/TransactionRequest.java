@@ -64,7 +64,7 @@ public class TransactionRequest extends BaseEntityIdDto {
     @Schema(description = "Who is support transaction fees", example = "MERCHANT")
     private TransactionCharge transCharge;
 
-    @NotNull(message = "Please provide transaction operator charge")
+//    @NotNull(message = "Please provide transaction operator charge")
     @Schema(description = "Who is support transaction operator fees", example = "MERCHANT")
     private TransactionCharge transOpCharge;
 
