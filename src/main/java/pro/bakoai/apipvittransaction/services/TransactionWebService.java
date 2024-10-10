@@ -89,7 +89,7 @@ public class TransactionWebService {
         if (transactionTest.isPresent()) {
             return transactionUrlMapper.toTransactionUrlResponse(transactionTest.get(), transactionTest.get().isUsed(), transactionTest.get().isOpened());
         }
-        
+
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
 
     }
@@ -172,18 +172,18 @@ public class TransactionWebService {
     public void usedLink(String urlKey, boolean isOpened) {
         log.info("### TransactionWebService.usedLink({})", urlKey);
 
-        Optional<TransactionUrl> transactionUrl = transactionUrlRepo.findByUrlKey(urlKey);
+        Optional<Transaction> transaction = transactionRepository.findByUrlKey(urlKey);
         Optional<TransactionTest> transactionTest = transactionTestService.findByUrlKey(urlKey);
 
-        if (transactionUrl.isEmpty() && transactionTest.isEmpty()) {
+        if (transaction.isEmpty() && transactionTest.isEmpty()) {
             throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
         }
 
         if (isOpened) {
-            if (transactionUrl.isPresent()) {
-                TransactionUrl trans = transactionUrl.get();
+            if (transaction.isPresent()) {
+                Transaction trans = transaction.get();
                 trans.setOpened(Boolean.TRUE);
-                transactionUrlRepo.save(trans);
+                transactionRepository.save(trans);
             } else {
                 TransactionTest trans = transactionTest.get();
                 trans.setOpened(Boolean.TRUE);
@@ -192,10 +192,10 @@ public class TransactionWebService {
         }
 
         if (!isOpened) {
-            if (transactionUrl.isPresent()) {
-                TransactionUrl trans = transactionUrl.get();
+            if (transaction.isPresent()) {
+                Transaction trans = transaction.get();
                 trans.setUsed(Boolean.TRUE);
-                transactionUrlRepo.save(trans);
+                transactionRepository.save(trans);
             } else {
                 TransactionTest trans = transactionTest.get();
                 trans.setUsed(Boolean.TRUE);
