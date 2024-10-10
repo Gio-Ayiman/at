@@ -56,4 +56,13 @@ public class AccountOperation {
     @ManyToOne
     @JoinColumn(name = "MERCHANT_ACCOUNT_ID", referencedColumnName = "ID")
     private Merchant merchant;
+
+    @Column(name = "REPATRIATION_MAX_AMOUNT_PER_DAY")
+    private Double maxAmountRepatriationPerDay;
+
+    @Column(name = "REPATRIATION_MAX_AMOUNT_PER_WEEK")
+    private Double maxAmountRepatriationPerWeek;
+
+    @Column(name = "REPATRIATION_MAX_AMOUNT_PER_MONTH")
+    private Double maxAmountRepatriationPerMonth;
 }

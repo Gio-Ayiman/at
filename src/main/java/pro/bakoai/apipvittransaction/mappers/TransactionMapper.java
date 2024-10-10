@@ -97,12 +97,13 @@ public class TransactionMapper {
                 .build();
     }
 
-    public TransactionInstantResponse toTransactionResponse(GenericResponse response, String accountOperation, String reference, String operatorRef, Operator operator, TransactionOperation type) {
+    public TransactionInstantResponse toTransactionResponse(GenericResponse response, String accountOperation, String reference, String operatorRef, Operator operator, TransactionOperation type, int code) {
         if (response == null) {
             return null;
         }
 
         return TransactionInstantResponse.builder()
+                .code(code)
                 .status(type == TransactionOperation.GIVE_CHANGE ? (response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED) : TransactionStatus.PENDING)
                 .message(type == TransactionOperation.GIVE_CHANGE ? response.getStatus().getMessage() : String.format(Message.PAYMENT_PENDING, reference))
                 .referenceId(reference)
@@ -321,9 +322,11 @@ public class TransactionMapper {
                 .build();
     }
 
-    public TransactionInstantResponse toTransactionResponse(TransactionMoovResponse transactionMoovResponse, Operator operator, String accountOperation, String reference, String operatorRef, String message, TransactionOperation operation) {
+    public TransactionInstantResponse toTransactionResponse(TransactionMoovResponse transactionMoovResponse, Operator operator, String accountOperation, String reference, String operatorRef, String message, TransactionOperation operation, int code) {
         TransactionStatus status = operation.equals(TransactionOperation.PAYMENT) ? TransactionStatus.PENDING : TransactionStatus.valueOf(transactionMoovResponse.getStatus());
+
         return TransactionInstantResponse.builder()
+                .code(code)
                 .status(status)
                 .message(message)
                 .referenceId(reference)
@@ -354,7 +357,7 @@ public class TransactionMapper {
         return switch (operator) {
             case AIRTEL_MONEY -> Operator.AIRTEL_MONEY;
             case MOOV_MONEY -> Operator.MOOV_MONEY;
-            case VISA -> Operator.VISA;
+            case VISA_MASTERCARD -> Operator.VISA_MASTERCARD;
             case PAYPAL -> Operator.PAYPAL;
             case UBA -> Operator.UBA;
             case UNKNOWN -> Operator.UNKNOWN;

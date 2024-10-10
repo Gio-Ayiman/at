@@ -32,7 +32,7 @@ public class CallbackMapper {
                 .build();
     }
 
-    public CallbackRequest toCallbackRequest(AbstractTransaction transaction, int code, String url, String callbackMediatype) {
+    public CallbackRequest toCallbackRequest(AbstractTransaction transaction, int code, String callbackMediatype) {
         return CallbackRequest.builder()
                 .amount(transaction.getAmount())
                 .totalAmount(transaction.getFees() + transaction.getAmount())
@@ -45,7 +45,7 @@ public class CallbackMapper {
                 .freeInfo(transaction.getFreeInfo())
                 .transactionOperation(transaction.getOperation())
                 .code(code)
-                .url(url)
+                .url(transaction.getCallbackUrl())
                 .callbackMediaType(callbackMediatype)
                 .build();
     }

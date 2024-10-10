@@ -56,4 +56,10 @@ public class RepatriationTransaction {
     @ManyToOne
     @JoinColumn(name = "REPATRIATION_ACCOUNT_ID", referencedColumnName = "ID")
     private RepatriationAccount account;
+
+    @Column(name = "FEES")
+    private Double fees;
+
+    @Column(name = "REPATRIATION_TRANSACTION_ID")
+    private String repatriationTransactionId;
 }

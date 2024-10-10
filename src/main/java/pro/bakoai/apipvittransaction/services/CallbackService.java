@@ -44,7 +44,6 @@ public class CallbackService {
     public CallbackResponse sendTestCallback(AbstractTransaction transaction, Long merchantAccountId) {
         log.info("### CallbackService.sendTestCallback({})", transaction);
 
-        String url = urlService.getUrlValue(transaction.getCallbackUrl(), merchantAccountId);
         int code = 0;
 
         if (transaction instanceof TransactionTest) {
@@ -54,7 +53,7 @@ public class CallbackService {
         String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
         log.info("CallbackMediaType: {}", callbackMediaType);
 
-        return apiMerchantService.sendCallback(callbackMapper.toCallbackRequest(transaction, code, url, callbackMediaType));
+        return apiMerchantService.sendCallback(callbackMapper.toCallbackRequest(transaction, code, callbackMediaType));
     }
 
 

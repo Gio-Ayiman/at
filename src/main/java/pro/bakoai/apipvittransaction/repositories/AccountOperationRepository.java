@@ -9,4 +9,6 @@ import java.util.Optional;
 @Repository
 public interface AccountOperationRepository extends JpaRepository<AccountOperation, Long> {
     Optional<AccountOperation> findByCode(String code);
+
+    Optional<AccountOperation> findByRepatriationAccount_Id(Long id);
 }

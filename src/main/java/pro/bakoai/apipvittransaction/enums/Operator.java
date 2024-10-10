@@ -4,7 +4,7 @@ public enum Operator {
     AIRTEL_MONEY,
     UBA,
     MOOV_MONEY,
-    VISA,
+    VISA_MASTERCARD,
     UNKNOWN,
     PAYPAL
 }

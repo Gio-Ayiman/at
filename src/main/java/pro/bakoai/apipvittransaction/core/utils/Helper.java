@@ -141,6 +141,10 @@ public class Helper {
         return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
     }
 
+    public Double calculateOperatorFees(AbstractTransaction transaction) {
+        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+    }
+
     public Double calculateFees(AbstractTransaction transaction, AccountOperation accountOperation, Operator operator) {
         return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), operator, transaction.getAmount());
     }

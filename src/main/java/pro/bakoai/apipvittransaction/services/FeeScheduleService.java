@@ -29,7 +29,6 @@ public class FeeScheduleService {
 
     public Double feesCalculation(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
 
-        List<OperatorFeeSchedule> operatorFeeSchedules = operatorFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
         List<PVitFeeSchedule> feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(operator.name(), transactionType.name(), accountOperation.getId());
 
         AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
@@ -57,12 +56,39 @@ public class FeeScheduleService {
             if (feeSchedule.getTypeTransactionCode() != null && feeSchedule.getTypeTransactionId() == null)
                 throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
             if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null)
-                throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
+                throw new UnprocessableOperationException(ErrorEnum.NULL_OPERATOR_IDENTIFIER);
         });
 
-//        return !operatorFeeSchedules.isEmpty() ? Helper.feesCalculation(feeSchedules, amount) + Helper.feesCalculation(operatorFeeSchedules, amount) : Helper.feesCalculation(feeSchedules, amount) ;
         return Helper.feesCalculation(feeSchedules, amount);
     }
+
+    public Double operatorFeesScheduleCalculation(TransactionOperation transactionType, Operator operator, Double amount) {
+        List<OperatorFeeSchedule> feeSchedules = operatorFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
+
+        AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
+
+        if (!feeSchedules.isEmpty()) {
+            feeSchedules.forEach(feeSchedule -> {
+                if (Helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax()))
+                    amountIsInSchedule.updateAndGet(v -> Boolean.TRUE);
+            });
+
+            log.info("amount is in schedule {}", amountIsInSchedule.get());
+
+            if (!amountIsInSchedule.get()) {
+                throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
+            }
+        }
+
+        feeSchedules.forEach(feeSchedule -> {
+            if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null)
+                throw new UnprocessableOperationException(ErrorEnum.NULL_OPERATOR_IDENTIFIER);
+        });
+
+        return Helper.feesCalculation(feeSchedules, amount);
+
+    }
+
     private void throwErrorIfScheduleIsNotImplemented(List<? extends FeeSchedule> feeSchedules, Double amount) {
         AtomicReference<Boolean> isBetween = new AtomicReference<>(Boolean.FALSE);
 

@@ -21,14 +21,19 @@ class RepatriationServiceTest {
     @Autowired
     private RepatriationAccountRepository repatriationAccountRepository;
 
+    @Autowired
+    private AccountOperationRepository accountOperationRepository;
+
     @Test
     public void testCanRepatriate_UnderDailyLimit_ShouldReturnFalse() {
         // Given
         RepatriationAccount repatriationAccount = repatriationAccountRepository.findById(1L).orElseThrow();
         double transactionAmount = 100.0;  // Montant de transaction
 
+        AccountOperation accountOperation = accountOperationRepository.findByRepatriationAccount_Id(repatriationAccount.getId()).orElseThrow();
+
         // When
-        boolean canRepatriate = repatriationService.canRepatriate(repatriationAccount, transactionAmount);
+        boolean canRepatriate = repatriationService.canRepatriate(repatriationAccount, transactionAmount, accountOperation);
 
 
         // Then

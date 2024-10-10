@@ -1,6 +1,7 @@
 package pro.bakoai.apipvittransaction.entities;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
@@ -30,4 +31,8 @@ public class TransactionInstantResponse {
     private Operator operator;
 
     private String internalReferenceId;
+
+    @JsonProperty(value = "status_code")
+    @Schema(description = "Transaction status_code", example = "200")
+    private int code;
 }

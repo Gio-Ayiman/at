@@ -80,6 +80,7 @@ public class TransactionTestService {
 
 
         return TransactionInstantResponse.builder()
+                .code(transactionTest.getStatus() == TransactionStatus.SUCCESS ? 200 : 400)
                 .status(transactionTest.getStatus())
                 .message(message)
                 .referenceId(transactionTest.getTransactionId())

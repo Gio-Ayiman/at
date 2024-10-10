@@ -68,6 +68,18 @@ public abstract class AbstractTransaction {
 
     protected Double fees;
 
+    @Column(name = "OPERATOR_FEES")
+    protected Double opFees;
+
+    @Column(name = "AMOUNT_REVERSED")
+    protected Double amountReversed;
+
+    @Column(name = "AMOUNT_SENT_TO_OPERATOR")
+    protected Double amountSentToOperator;
+
+    @Column(name = "OPERATOR_OWNER_CHARGE")
+    protected TransactionCharge opCharge;
+
     protected String freeInfo;
 
     protected String operationAccount;
@@ -107,4 +119,7 @@ public abstract class AbstractTransaction {
     @ManyToOne
     @JoinColumn(name = "ACCOUNT_OPERATION_ID", referencedColumnName = "ID")
     private AccountOperation accountOperation;
+
+    @Column(name = "SMS")
+    private String sms;
 }

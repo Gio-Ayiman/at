@@ -29,4 +29,8 @@ public class Merchant {
 
     @Column(name = "ACTIVE")
     private boolean active;
+
+    @Column(name = "NICKNAME")
+    private String nickname;
+
 }

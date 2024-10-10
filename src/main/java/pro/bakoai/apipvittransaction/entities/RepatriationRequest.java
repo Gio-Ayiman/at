@@ -46,6 +46,7 @@ public class RepatriationRequest {
     @Column(name = "UUID")
     private UUID uuid;
 
-    @Column(name = "ACTIVE")
-    private boolean active;
+    @Column(name = "STATUS")
+    private String status;
+
 }

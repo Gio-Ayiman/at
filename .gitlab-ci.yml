@@ -1,0 +1,25 @@
+image: docker:latest
+
+services:
+  - docker:dind
+
+variables:
+  DOCKER_HOST: tcp://docker:2375/
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+  IMAGE_TAG: "dev"
+
+stages:
+  - build_image_and_push
+
+before_script:
+  - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+
+build_image_and_push:
+  stage: build_image_and_push
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:$IMAGE_TAG"  .
+    - docker images
+    - docker push "$CI_REGISTRY_IMAGE:$IMAGE_TAG"
+  only:
+    - dev

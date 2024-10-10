@@ -61,5 +61,5 @@ public class RepatriationAccountType {
     private RepatriationOperator repatriationOperator;
 
     @Column(name = "IS_INSTANT")
-    private boolean instant;
+    private Boolean instant;
 }

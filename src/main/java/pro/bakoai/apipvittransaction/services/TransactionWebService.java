@@ -102,6 +102,12 @@ public class TransactionWebService {
         log.info("### TransactionWebService.createWebTransaction({})", request);
 
         AccountOperation account = accountOperationService.getOneByCode(request.getTransAccountOperation());
+
+        if (request.getTransAmount() + account.getBalance() > account.getMaxBalance()) {
+            log.error("### ERROR TransactionWebService.createWebTransaction() : Operation Account balance has been reached");
+            throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_BALANCE_REACHED);
+        }
+
         Transaction transaction = transactionMapper.createTransaction(request, account.getCode(), account);
 
         Long nextSeqValue = transactionUrlRepo.findNextTransactionUrlRefSeq();
@@ -204,7 +210,9 @@ public class TransactionWebService {
         if (customerAccountNumber != null) transactionUrl.setMsisdn(customerAccountNumber);
         transactionUrl.setOperatorTransactionId(reference);
 
-        if (finalAmount > accountOperation.getBalance()) throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+        if (transactionUrl.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (finalAmount > accountOperation.getBalance()) throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+        }
 
         if (accountOperation.getEnvironment().equals(Environment.TEST)) {
 
@@ -264,7 +272,7 @@ public class TransactionWebService {
         TransactionMoovResponse response = moovService.createTransaction(transactionMoovRequest);
         String message = String.format(Message.PAYMENT_PENDING, transactionUrl.getTransactionId());
 
-        return transactionMapper.toTransactionResponse(response, transactionUrl.getOperator(), transactionUrl.getOperationAccount(), transactionUrl.getTransactionId(), transactionUrl.getOperatorTransactionId(), message, transactionUrl.getOperation());
+        return transactionMapper.toTransactionResponse(response, transactionUrl.getOperator(), transactionUrl.getOperationAccount(), transactionUrl.getTransactionId(), transactionUrl.getOperatorTransactionId(), message, transactionUrl.getOperation(), response.getCode() == 200 ? 200 : 400);
     }
 
     public FeesResponse getFees(String urlKey, String operatorCode) {
@@ -303,7 +311,7 @@ public class TransactionWebService {
 
         CollectionResponse response = airtelService.collection(request, transactionUrl.getCountry(), transactionUrl.getCurrency());
 
-        return transactionMapper.toTransactionResponse(response, transactionUrl.getOperationAccount(), response.getReferenceId(), transactionUrl.getOperatorTransactionId(), transactionUrl.getOperator(), TransactionOperation.PAYMENT);
+        return transactionMapper.toTransactionResponse(response, transactionUrl.getOperationAccount(), response.getReferenceId(), transactionUrl.getOperatorTransactionId(), transactionUrl.getOperator(), TransactionOperation.PAYMENT, response.getStatus().getIsSuccess() ? 200 : 400);
     }
 
     public void deleteTransactionUrl(TransactionUrl transactionUrl) {
@@ -354,7 +362,7 @@ public class TransactionWebService {
         }
 
         switch (response.getStatus()) {
-            case "SUCCESS":
+            case "SUCCESSFUL":
                 saveFinalTransaction(transaction, TransactionStatus.SUCCESS, request.getReferenceOperator());
                 break;
             case "FAILED", "CANCELED":
@@ -364,7 +372,7 @@ public class TransactionWebService {
                 saveFinalTransaction(transaction, TransactionStatus.AMBIGUOUS, request.getReferenceOperator());
         }
 
-        String url = transaction.getStatus().equals(TransactionStatus.SUCCESS) ? urlService.getUrlValue(transaction.getRedirectionUrl()) : urlService.getUrlValue(transaction.getFailedRedirectionUrl());
+        String url = transaction.getStatus().equals(TransactionStatus.SUCCESS) ? transaction.getRedirectionUrl() : transaction.getFailedRedirectionUrl();
 
         return UpdateVisaStatusResponse.builder()
                 .url(url)

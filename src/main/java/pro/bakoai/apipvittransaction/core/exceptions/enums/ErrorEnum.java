@@ -17,29 +17,39 @@ public enum ErrorEnum {
     PROVIDER_EXCEPTION(500, 1006, "PROVIDER_ERROR", "An error occurred please contact support"),
     JSON_CONVERSION_EXCEPTION(500, 1007, "JSON_CONVERSION_ERROR", "Cannot convert %s into json"),
 
-    OPERATION_ACCOUNT_NOT_ACTIVE(500, 3001, "OPERATION_ACCOUNT_NOT_ACTIVE", "This operation account is not active"),
+    // OPERATION ACCOUNT
+    OPERATION_ACCOUNT_NOT_ACTIVE(403, 3001, "OPERATION_ACCOUNT_NOT_ACTIVE", "This operation account is not active"),
+    OPERATION_ACCOUNT_INSUFFICIENT_BALANCE(402, 3005, "OPERATION_ACCOUNT_INSUFFICIENT_BALANCE", "Insufficient balance for this transaction"),
+    OPERATION_ACCOUNT_BALANCE_REACHED(422, 3006, "OPERATION_ACCOUNT_BALANCE_REACHED", "The operating account balance has been reached"),
 
     CUSTOMER_BLOCKED(500, 9000, "CUSTOMER_BLOCKED", "This customer is blocked"),
     CUSTOMER_PIN_NOT_SET(500, 9001, "CUSTOMER_PIN_NOT_SET", "The pin of the customer is not set"),
     CUSTOMER_UNKNOWN(400, 9002, "UNKNOWN_CUSTOMER", "This customer is unknown"),
 
+    // FESS SCHEDULE
     FEES_SCHEDULE_NOT_IMPLEMENTED(500, 10000, "FEES_SCHEDULE_NOT_IMPLEMENTED", "Fees schedule is not implemented for this amount %s"),
 
-    REFERENCE_ALREADY_EXISTS(400,8000, "REFERENCE_ALREADY_EXISTS", "The reference identifier %s already exists"),
-    AMBIGUOUS_TRANSACTION(400,8001, "AMBIGUOUS_TRANSACTION", "The transaction is ambiguous"),
-    TRANSACTION_EXPIRED(400,8002, "TRANSACTION_EXPIRED", "This transaction has expired"),
-    TRANSACTION_NOT_FOUND(400,8003, "TRANSACTION_NOT_FOUND", "This transaction %s is not found"),
-    TRANSACTION_LINK_USED(422, 8004, "TRANSACTION_LINK_USED", "This transaction link has been used"),
 
+    // TRANSACTION
+    TRANSACTION_REFERENCE_ALREADY_EXISTS(409,8000, "TRANSACTION_REFERENCE_ALREADY_EXISTS", "The reference identifier %s already exists"),
+    AMBIGUOUS_TRANSACTION(409,8001, "AMBIGUOUS_TRANSACTION", "The transaction is ambiguous"),
+    TRANSACTION_NOT_FOUND(404,8003, "TRANSACTION_NOT_FOUND", "This transaction %s is not found"),
+    TRANSACTION_EXPIRED(410,8002, "TRANSACTION_EXPIRED", "This transaction has expired"),
+    TRANSACTION_LINK_USED(409, 8004, "TRANSACTION_LINK_USED", "This transaction link has been used"),
     NULL_TRANSACTION_TYPE_IDENTIFIER(500, 50000, "NULL_TRANSACTION_TYPE_IDENTIFIER", "Transaction type identifier is null"),
-    NULL_OPERATOR_IDENTIFIER(500, 50001, "NULL_OPERATOR_IDENTIFIER", "Operator identifier is null"),
 
+
+    //OPERATOR
+    NULL_OPERATOR_IDENTIFIER(500, 50001, "NULL_OPERATOR_IDENTIFIER", "Operator identifier is null"),
     OPERATOR_FEATURE_NOT_IMPLEMENTED(500, 500002, "OPERATOR_FEATURE_NOT_IMPLEMENTED", "This transaction type %s is not implemented for operator %s"),
-    OPERATION_ACCOUNT_INSUFFICIENT_BALANCE(422, 3005, "OPERATION_ACCOUNT_INSUFFICIENT_BALANCE", "Insufficient balance for this transaction"),
+    OPERATOR_NOT_FOUND(404, 6000, "OPERATOR_NOT_FOUND", "This operator is not found"),
+
+    // URL
     URL_NOT_ACTIVE(500, 7001, "URL_NOT_ACTIVE", "This url is not active"),
-    OPERATOR_NOT_FOUND(400, 6000, "OPERATOR_NOT_FOUND", "This operator is not found"),
-    REPATRIATION_ACCOUNT_NOT_ACTIVE(500, 11001, "REPATRIATION_ACCOUNT_NOT_ACTIVE", "This repatriation account is not active"),
-    REPATRIATION_ACCOUNT_NOT_FOUND(500, 11000, "REPATRIATION_ACCOUNT_NOT_FOUND", "This repatriation account is not found");
+
+    // REPATRIATION
+    REPATRIATION_ACCOUNT_NOT_FOUND(500, 11000, "REPATRIATION_ACCOUNT_NOT_FOUND", "This repatriation account is not found"),
+    REPATRIATION_ACCOUNT_NOT_ACTIVE(    403, 11001, "REPATRIATION_ACCOUNT_NOT_ACTIVE", "This repatriation account is not active");
 
 
     private final int httpStatusCode;
