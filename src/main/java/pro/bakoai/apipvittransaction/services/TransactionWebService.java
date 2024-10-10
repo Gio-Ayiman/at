@@ -299,6 +299,13 @@ public class TransactionWebService {
             return transactionUrlMapper.toFeesResponse(transactionUrl.get().getAmount(), fees);
         }
 
+        Optional<Transaction>  transaction = transactionRepository.findByUrlKey(urlKey);
+        if (transaction.isPresent()) {
+            accountOperation = accountOperationService.getOneByCode(transaction.get().getOperationAccount());
+            Double fees = helper.calculateFees(transaction.get(), accountOperation, operator);
+            return  transactionUrlMapper.toFeesResponse(transaction.get().getAmount(), fees);
+        }
+
         Optional<TransactionTest> transactionTest = transactionTestService.findByUrlKey(urlKey);
 
         if (transactionTest.isPresent()) {
