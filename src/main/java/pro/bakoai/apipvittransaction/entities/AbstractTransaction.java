@@ -131,7 +131,7 @@ public abstract class AbstractTransaction {
     @Column(name = "IS_USED")
     protected boolean isUsed;
 
-    @Column(name = "IS_OPENEED")
+    @Column(name = "IS_OPENED")
     protected boolean isOpened;
 
     @Column(name = "CALLBACK_CONTENT_TYPE")
