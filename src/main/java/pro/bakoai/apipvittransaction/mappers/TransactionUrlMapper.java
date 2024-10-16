@@ -39,6 +39,7 @@ public class TransactionUrlMapper {
                 .operator(transaction.getOperator())
                 .operation(transaction.getOperation())
                 .charge(transaction.getCharge())
+                .opCharge(transaction.getOpCharge())
                 .service(transaction.getService())
                 .callbackContentType(transaction.getCallbackContentType())
                 .accountOperation(accountOperation)
