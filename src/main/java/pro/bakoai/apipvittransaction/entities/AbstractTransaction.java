@@ -22,30 +22,41 @@ public abstract class AbstractTransaction {
     protected Long id;
 
     @CreationTimestamp
+    @Column(name = "CREATED_AT")
     protected LocalDateTime createdAt;
 
     @UpdateTimestamp
+    @Column(name = "UPDATED_AT")
     protected LocalDateTime updatedAt;
 
+    @Column(name = "CREATED_BY")
     protected String createdBy;
 
+    @Column(name = "UPDATED_BY")
     protected String updatedBy;
 
+    @Column(name = "IS_DELETED")
     protected Boolean isDeleted;
 
+    @Column(name = "AMOUNT")
     protected Double amount;
 
+    @Column(name = "MSISDN")
     protected String msisdn;
 
     @Column(name = "TRANSACTION_ID")
     protected String transactionId;
 
+    @Column(name = "OPERATOR_TRANSACTION_ID")
     protected String operatorTransactionId;
 
+    @Column(name = "CURRENCY")
     protected String currency;
 
+    @Column(name = "COUNTRY")
     protected String country;
 
+    @Column(name = "AGENT")
     protected String agent;
 
     @Column(name = "CALLBACK_URL_CODE")
@@ -66,6 +77,7 @@ public abstract class AbstractTransaction {
     @Column(name = "REDIRECTION_URL")
     protected String redirectionUrl;
 
+    @Column(name = "FEES")
     protected Double fees;
 
     @Column(name = "OPERATOR_FEES")
@@ -80,34 +92,46 @@ public abstract class AbstractTransaction {
     @Column(name = "OPERATOR_OWNER_CHARGE")
     protected TransactionCharge opCharge;
 
+    @Column(name = "FREE_INFO")
     protected String freeInfo;
 
+    @Column(name = "OPERATION_ACCOUNT")
     protected String operationAccount;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "STATUS")
     protected TransactionStatus status;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "TYPE")
     protected TransactionType type;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "OPERATOR")
     protected pro.bakoai.apipvittransaction.enums.Operator operator;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "OPERATION")
     protected TransactionOperation operation;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "CHARGE")
     protected TransactionCharge charge;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "SERVICE")
     protected Service service;
 
+    @Column(name = "URL_KEY")
     protected String urlKey;
 
+    @Column(name = "EXPIRES_AT")
     protected LocalDateTime expiresAt;
 
+    @Column(name = "IS_USED")
     protected boolean isUsed;
 
+    @Column(name = "IS_OPENEED")
     protected boolean isOpened;
 
     @Column(name = "CALLBACK_CONTENT_TYPE")

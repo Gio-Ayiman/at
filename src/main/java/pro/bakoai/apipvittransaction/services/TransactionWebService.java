@@ -150,7 +150,7 @@ public class TransactionWebService {
     public Object validateWebTransaction(String urlKey, String customerAccountNumber, String operatorCode) {
         log.info("### TransactionWebService.validateTransactionLink({})", urlKey);
 
-        Optional<TransactionUrl> transactionUrl = transactionUrlRepo.findByUrlKey(urlKey);
+        Optional<Transaction> transactionUrl = transactionRepository.findByUrlKey(urlKey);
 
         Operator operator = null;
 
