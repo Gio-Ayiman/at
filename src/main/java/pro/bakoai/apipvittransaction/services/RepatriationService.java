@@ -19,10 +19,7 @@ import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovRespo
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.mappers.RepatriationMapper;
-import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
-import pro.bakoai.apipvittransaction.repositories.RepatriationAccountRepository;
-import pro.bakoai.apipvittransaction.repositories.RepatriationRequestRepository;
-import pro.bakoai.apipvittransaction.repositories.RepatriationTransactionRepository;
+import pro.bakoai.apipvittransaction.repositories.*;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -35,6 +32,7 @@ public class RepatriationService {
     private final RepatriationRequestRepository repatriationRequestRepository;
     private final AccountOperationRepository accountOperationRepository;
     private final RepatriationTransactionRepository repatriationTransactionRepository;
+    private final RepatriationAccountTypeRepo repatriationAccountTypeRepository;
     private final FeeScheduleService feeScheduleService;
     private final AirtelService airtelService;
     private final MoovService moovService;
@@ -124,6 +122,14 @@ public class RepatriationService {
 
                     recallRepatriation(repatriationRequest);
                 }));
+    }
+
+    public Double getFees(Long repatriationAccountTypeId, Double amount) {
+        log.info("### RepatriationService.getFees({}, {})", repatriationAccountTypeId, amount);
+
+        RepatriationAccountType accountType = repatriationAccountTypeRepository.findById(repatriationAccountTypeId).orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
+
+        return feeScheduleService.repatriationFessScheduleCalculation(accountType, amount);
     }
 
     private void proceedRepatriation(AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Double fees, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, String transType) {

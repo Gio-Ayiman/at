@@ -96,6 +96,7 @@ public class FeeScheduleService {
 
     }
 
+
     public Double repatriationFessScheduleCalculation(RepatriationAccountType repatriationAccountType, Double amount) {
         List<RepatriationFeeSchedules> feeSchedules = repatriationFeeScheduleService.findAllByRepatriationAccountType(repatriationAccountType);
         AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
