@@ -80,6 +80,7 @@ public class TransactionUrlMapper {
                 .operator(transactionUrl.getOperator())
                 .operation(transactionUrl.getOperation())
                 .charge(transactionUrl.getCharge())
+                .opCharge(transactionUrl.getOpCharge())
                 .service(transactionUrl.getService())
                 .urlKey(transactionUrl.getUrlKey())
                 .callbackContentType(transactionUrl.getCallbackContentType())
