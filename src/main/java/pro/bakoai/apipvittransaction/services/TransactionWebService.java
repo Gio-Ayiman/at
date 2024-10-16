@@ -157,7 +157,7 @@ public class TransactionWebService {
         if (operatorCode != null) operator = Operator.valueOf(operatorCode);
 
         if (transactionUrl.isEmpty()) {
-            throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
+            throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND, transactionUrl.get().getTransactionId());
         }
 
         if (transactionUrl.get().getExpiresAt().isBefore(LocalDateTime.now()))
