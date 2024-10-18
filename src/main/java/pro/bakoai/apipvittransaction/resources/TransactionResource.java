@@ -90,8 +90,8 @@ public class TransactionResource {
         transactionWebService.usedLink(urlKey, true);
     }
 
-    @GetMapping("/check-status/{referenceId}")
-    public ResponseEntity<TransactionStatusResponse> checkTransactionStatus(@PathVariable String referenceId, @PathVariable TransactionOperation transOperation) {
+    @GetMapping("/check-status")
+    public ResponseEntity<TransactionStatusResponse> checkTransactionStatus(@RequestParam String referenceId, @RequestParam TransactionOperation transOperation) {
         TransactionStatusResponse status = transactionService.checkStatus(referenceId, transOperation);
         return ResponseEntity.ok(status);
     }
