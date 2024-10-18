@@ -158,4 +158,10 @@ public class TransactionTestService {
 
         return trans;
     }
+
+    public Optional<TransactionTest> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation) {
+        log.info("#### TransactionTestService.findByTransactionIdAndOperation({}, {})", referenceId, operation);
+
+        return transactionTestRepository.findByTransactionIdAndOperation(referenceId, operation);
+    }
 }

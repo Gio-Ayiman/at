@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
 import java.util.Optional;
 
@@ -11,7 +12,7 @@ import java.util.Optional;
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
     Optional<Transaction> findByTransactionId(String transactionId);
-    Optional<Transaction> findByTransactionIdAndAccountOperation_Merchant_Id(String transactionId, Long merchantId);
+    Optional<Transaction> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 
     Optional<Transaction> findByOperatorTransactionId(String transactionRef);
 
@@ -19,4 +20,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Long findNextTransactionRefSeq();
 
     Optional<Transaction> findByUrlKey(String url);
+
+    Optional<Transaction> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation);
 }

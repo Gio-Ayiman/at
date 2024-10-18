@@ -17,6 +17,8 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
 import pro.bakoai.apipvittransaction.enums.Service;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.services.TransactionService;
 import pro.bakoai.apipvittransaction.services.TransactionWebService;
 
@@ -89,8 +91,8 @@ public class TransactionResource {
     }
 
     @GetMapping("/check-status/{referenceId}")
-    public ResponseEntity<TransactionStatusResponse> checkTransactionStatus(@PathVariable String referenceId) {
-        TransactionStatusResponse status = transactionService.checkStatus(referenceId);
+    public ResponseEntity<TransactionStatusResponse> checkTransactionStatus(@PathVariable String referenceId, @PathVariable TransactionOperation transOperation) {
+        TransactionStatusResponse status = transactionService.checkStatus(referenceId, transOperation);
         return ResponseEntity.ok(status);
     }
 

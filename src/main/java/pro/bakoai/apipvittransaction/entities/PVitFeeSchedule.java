@@ -21,7 +21,4 @@ public class PVitFeeSchedule extends FeeSchedule {
 
     @Column(name = "OPERATION_ACCOUNT_ID")
     private Long operationAccountId;
-
-    @Column(name = "REPATRIATION_ACCOUNT_ID")
-    private Long repatriationAccountId;
 }

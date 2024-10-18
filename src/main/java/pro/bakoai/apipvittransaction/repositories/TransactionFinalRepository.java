@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,8 +14,9 @@ import java.util.Optional;
 public interface TransactionFinalRepository extends JpaRepository<TransactionFinal, Long> {
     Optional<TransactionFinal> findByTransactionId(String transactionId);
 
-    Optional<TransactionFinal> findByTransactionIdAndAccountOperation_Merchant_Id(String transactionId, Long merchantId);
+    Optional<TransactionFinal> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 
     List<TransactionFinal> findAllByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
 
+    Optional<TransactionFinal> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation);
 }
