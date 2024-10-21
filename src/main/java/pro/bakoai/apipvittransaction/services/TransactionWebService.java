@@ -29,6 +29,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
 
+import javax.swing.text.html.Option;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -150,23 +151,37 @@ public class TransactionWebService {
     public Object validateWebTransaction(String urlKey, String customerAccountNumber, String operatorCode) {
         log.info("### TransactionWebService.validateTransactionLink({})", urlKey);
 
+        AbstractTransaction transaction = null;
+
+        Optional<TransactionTest> transactionTest = Optional.empty();
         Optional<Transaction> transactionUrl = transactionRepository.findByUrlKey(urlKey);
 
-        Operator operator = Helper.getGabonRightOperator(customerAccountNumber);
+
+        if (transactionUrl.isPresent()) transaction = transactionUrl.get();
+        else {
+            transactionTest = transactionTestService.findByUrlKey(urlKey);
+            if (transactionTest.isPresent()) transaction = transactionTest.get();
+        }
+
+        Operator operator = null;
+
+        if (customerAccountNumber != null)
+            operator = Helper.getGabonRightOperator(customerAccountNumber);
 
         if (operatorCode != null) operator = Operator.valueOf(operatorCode);
 
-        if (transactionUrl.isEmpty()) {
-            throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND, transactionUrl.get().getTransactionId());
+        if (transactionUrl.isEmpty() && transactionTest.isEmpty()) {
+            throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
         }
 
-        if (transactionUrl.get().getExpiresAt().isBefore(LocalDateTime.now()))
+        if (transaction.getExpiresAt().isBefore(LocalDateTime.now()))
             throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_EXPIRED);
-        if (transactionUrl.get().isUsed())
+        if (transaction.isUsed())
             throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_LINK_USED);
-        transactionUrl.get().setUsed(Boolean.TRUE);
 
-        return validateTransactionUrl(transactionUrl.get(), customerAccountNumber, operator);
+        transaction.setUsed(Boolean.TRUE);
+
+        return validateTransactionUrl(transaction, customerAccountNumber, operator);
     }
 
     public void usedLink(String urlKey, boolean isOpened) {
@@ -213,10 +228,6 @@ public class TransactionWebService {
 
         log.info("## OPERATOR : {}", operator);
 
-//        Double fees = operator != null ? helper.calculateFees(transaction, accountOperation, operator) : helper.calculateFees(transaction, accountOperation);
-//        Double finalAmount = helper.calculateFinalAmount(transaction, fees);
-
-//        transaction.setFees(fees);
         if (operator != null) transaction.setOperator(operator);
         log.info("## Transaction operator {} ", transaction.getOperator());
 
@@ -297,53 +308,6 @@ public class TransactionWebService {
 
         }
 
-        /*if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
-            if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount() + fees;
-                switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> amountSentToOperator += 0;
-                    case MOOV_MONEY -> amountSentToOperator += 0;
-                    case VISA_MASTERCARD -> amountSentToOperator += 0;
-                }
-
-            }
-
-            // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS PVIT
-            if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount() - fees;
-                switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> amountSentToOperator += 0;
-                    case MOOV_MONEY -> amountSentToOperator += 0;
-                    case VISA_MASTERCARD -> amountSentToOperator += 0;
-                }
-            }
-
-            // SI LE MARCHAND NE SUPPORTE AUCUN FRAIS
-            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount();
-                switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> amountSentToOperator = transaction.getAmount() - fees;
-                    case MOOV_MONEY -> amountSentToOperator += 0;
-                    case VISA_MASTERCARD -> amountSentToOperator = transaction.getAmount() - fees;
-                }
-            }
-
-            // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS OPERATEURS
-            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY, VISA_MASTERCARD -> {
-                        amountReversed = transaction.getAmount();
-                        amountSentToOperator = transaction.getAmount() - fees;
-                    }
-                    case MOOV_MONEY -> {
-                        amountReversed = transaction.getAmount();
-                        amountSentToOperator += 0;
-                    }
-                }
-            }
-        }
-*/
         transaction.setFees(fees);
         transaction.setOpFees(opFees);
         transaction.setAccountOperation(accountOperation);
