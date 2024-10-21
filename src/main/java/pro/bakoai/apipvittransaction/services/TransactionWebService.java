@@ -211,11 +211,15 @@ public class TransactionWebService {
         AccountOperation accountOperation = accountOperationService.getOneByCode(transaction.getOperationAccount());
         String reference = helper.generateOperatorReferenceId(transaction);
 
+        log.info("## OPERATOR : {}", operator);
+
 //        Double fees = operator != null ? helper.calculateFees(transaction, accountOperation, operator) : helper.calculateFees(transaction, accountOperation);
 //        Double finalAmount = helper.calculateFinalAmount(transaction, fees);
 
 //        transaction.setFees(fees);
         if (operator != null) transaction.setOperator(operator);
+        log.info("## Transaction operator {} ", transaction.getOperator());
+
         if (customerAccountNumber != null) transaction.setMsisdn(customerAccountNumber);
         transaction.setOperatorTransactionId(reference);
 
@@ -293,7 +297,7 @@ public class TransactionWebService {
 
         }
 
-        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+        /*if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
             if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
                 amountReversed = transaction.getAmount() + fees;
@@ -339,7 +343,7 @@ public class TransactionWebService {
                 }
             }
         }
-
+*/
         transaction.setFees(fees);
         transaction.setOpFees(opFees);
         transaction.setAccountOperation(accountOperation);
@@ -382,19 +386,22 @@ public class TransactionWebService {
 
             return transactionTestService.toResponse(saved);
         } else {
-
+            log.info("## TRANSACTION OPERATOR {}", transaction.getOperator());
             if (transaction instanceof TransactionUrl transactionUrl) {
                 TransactionUrl transUrl = transactionUrlRepo.save(transactionUrl);
                 Transaction trans = transactionMapper.toTransaction(transUrl);
 
-
+                log.info("## OPERAA {}", operator);
                 if (operator == null) operator = transactionUrl.getOperator();
+                
 
                 if (operator.equals(Operator.AIRTEL_MONEY)) {
+                    log.info("AIRTEL OPER");
                     return validateAirtelTransactionUrl(transactionUrl, amountReversed);
                 }
 
                 if (operator.equals(Operator.MOOV_MONEY)) {
+                    log.info("MOOV OPER");
                     TransactionCharge charge = null;
 
                     if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
