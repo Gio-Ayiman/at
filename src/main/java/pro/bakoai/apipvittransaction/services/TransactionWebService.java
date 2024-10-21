@@ -388,13 +388,9 @@ public class TransactionWebService {
         } else {
             log.info("## TRANSACTION OPERATOR {}", transaction.getOperator());
 
-            TransactionUrl transUrl = (TransactionUrl) transaction;
-
-            Transaction trans = transactionMapper.toTransaction(transUrl);
-
 
             if (transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
-                return validateAirtelTransactionUrl(transUrl, amountReversed);
+                return validateAirtelTransactionUrl(transaction, amountReversed);
             }
 
             if (transaction.getOperator().equals(Operator.MOOV_MONEY)) {
@@ -416,8 +412,7 @@ public class TransactionWebService {
                     charge = TransactionCharge.CUSTOMER;
                 }
 
-                transactionRepository.save(trans);
-                return validateMoovTransactionUrl(transUrl, amountReversed, charge);
+                return validateMoovTransactionUrl(transaction, amountReversed, charge);
 
             }
 
@@ -428,7 +423,7 @@ public class TransactionWebService {
 
     }
 
-    private Object validateMoovTransactionUrl(TransactionUrl transactionUrl, Double finalAmount, TransactionCharge charge) {
+    private Object validateMoovTransactionUrl(AbstractTransaction transactionUrl, Double finalAmount, TransactionCharge charge) {
         log.info("### TransactionWebService.validateMoovTransactionUrl({})", transactionUrl);
 
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transactionUrl, finalAmount, charge);
@@ -479,7 +474,7 @@ public class TransactionWebService {
     }
 
 
-    private Object validateAirtelTransactionUrl(TransactionUrl transactionUrl, Double amount) {
+    private Object validateAirtelTransactionUrl(AbstractTransaction transactionUrl, Double amount) {
         log.info("### TransactionWebService.validateAirtelTransactionUrl({})", transactionUrl);
 
 

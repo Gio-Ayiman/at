@@ -90,7 +90,7 @@ public class TransactionUrlMapper {
                 .build();
     }
 
-    public CollectionAirtelRequest toCollectionAirtelRequest(TransactionUrl transactionUrl, Double amount) {
+    public CollectionAirtelRequest toCollectionAirtelRequest(AbstractTransaction transactionUrl, Double amount) {
         if (transactionUrl == null) {
             return null;
         }
