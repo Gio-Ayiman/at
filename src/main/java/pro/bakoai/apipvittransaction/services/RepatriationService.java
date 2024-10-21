@@ -51,12 +51,13 @@ public class RepatriationService {
         RepatriationAccount repatriationAccount = repatriationAccountRepository.findById(repatriationRequest.getRepatriationAccountId())
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
 
+        Double fees = getFees(repatriationAccount.getRepatriationAccountType().getId(), repatriationRequest.getFees());
 
         proceedRepatriation(
                 accountOperation,
                 repatriationAccount,
                 repatriationRequest.getAmount(),
-                repatriationRequest.getFees(),
+                fees,
                 repatriationRequest.getId(),
                 repatriationRequest.getReference(),
                 RepatriationMode.MANUAL,

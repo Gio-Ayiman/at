@@ -15,8 +15,8 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
-import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
@@ -152,7 +152,7 @@ public class TransactionWebService {
 
         Optional<Transaction> transactionUrl = transactionRepository.findByUrlKey(urlKey);
 
-        Operator operator = null;
+        Operator operator = Helper.getGabonRightOperator(customerAccountNumber);
 
         if (operatorCode != null) operator = Operator.valueOf(operatorCode);
 
@@ -219,11 +219,6 @@ public class TransactionWebService {
         if (customerAccountNumber != null) transaction.setMsisdn(customerAccountNumber);
         transaction.setOperatorTransactionId(reference);
 
-//        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-//            if (finalAmount > accountOperation.getBalance())
-//                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
-//        }
-
         TransactionCharge ownerCharge = transaction.getCharge();
         TransactionCharge opCharge = transaction.getOpCharge();
 
@@ -272,7 +267,8 @@ public class TransactionWebService {
                     case MOOV_MONEY -> amountSentToOperator += 0;
                     // TODO a definir
                     case VISA_MASTERCARD -> amountSentToOperator += 0;
-                };
+                }
+                ;
             }
 
             // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS OPERATEURS
@@ -336,7 +332,7 @@ public class TransactionWebService {
                         amountReversed = transaction.getAmount();
                         amountSentToOperator = transaction.getAmount() - fees;
                     }
-                    case MOOV_MONEY ->  {
+                    case MOOV_MONEY -> {
                         amountReversed = transaction.getAmount();
                         amountSentToOperator += 0;
                     }
@@ -391,7 +387,6 @@ public class TransactionWebService {
                 TransactionUrl transUrl = transactionUrlRepo.save(transactionUrl);
                 Transaction trans = transactionMapper.toTransaction(transUrl);
 
-                transactionRepository.save(trans);
 
                 if (operator == null) operator = transactionUrl.getOperator();
 
@@ -418,6 +413,7 @@ public class TransactionWebService {
                         charge = TransactionCharge.CUSTOMER;
                     }
 
+                    transactionRepository.save(trans);
                     return validateMoovTransactionUrl(transactionUrl, amountReversed, charge);
                 }
             }
@@ -461,11 +457,11 @@ public class TransactionWebService {
             return transactionUrlMapper.toFeesResponse(transactionUrl.get().getAmount(), fees);
         }
 
-        Optional<Transaction>  transaction = transactionRepository.findByUrlKey(urlKey);
+        Optional<Transaction> transaction = transactionRepository.findByUrlKey(urlKey);
         if (transaction.isPresent()) {
             accountOperation = accountOperationService.getOneByCode(transaction.get().getOperationAccount());
             Double fees = helper.calculateFees(transaction.get(), accountOperation, operator);
-            return  transactionUrlMapper.toFeesResponse(transaction.get().getAmount(), fees);
+            return transactionUrlMapper.toFeesResponse(transaction.get().getAmount(), fees);
         }
 
         Optional<TransactionTest> transactionTest = transactionTestService.findByUrlKey(urlKey);
