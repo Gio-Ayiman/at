@@ -34,6 +34,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 import static pro.bakoai.apipvittransaction.enums.Service.RESTFUL;
 
@@ -577,33 +578,27 @@ public class TransactionService {
     private TransactionInstantResponse makeTransactionTest(AbstractTransaction transaction, Double finalAmount, AccountOperation accountOperation) {
         TransactionTest transactionTest = transactionTestService.toTransactionTest(transaction, accountOperation);
 
-
         TransactionTest saved = transactionTestService.makeTransactionTest(transactionTest, finalAmount, null);
-        CallbackResponse callbackBackResponse = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchant().getId());
+        CompletableFuture<CallbackResponse> callbackFuture = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchant().getId());
 
-        saved.setMerchantResponseCode(callbackBackResponse == null ? 0 : callbackBackResponse.getResponseCode());
+        callbackFuture.thenAccept(callbackResponse -> {
+            saved.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
+            transactionTestService.update(saved);
 
-        String sms = null;
-        String nickname = accountOperation.getMerchant().getNickname();
-
-        if (saved.getStatus().equals(TransactionStatus.SUCCESS)) {
-            if (saved.getOperation().equals(TransactionOperation.PAYMENT)) {
-                sms = String.format(Message.SMS_PAYMENT, saved.getAmount(), saved.getTransactionId(), nickname, saved.getFees(), 0);
-            } else if (saved.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-                sms = String.format(Message.SMS_GIVE_CHANGE, saved.getAmount(), saved.getMsisdn(), accountOperation.getBalance());
-            }
-        } else {
-            sms = "Transaction échouée";
-        }
-
-        saved.setSms(sms);
-        transactionTestService.update(saved);
-
-        updateAccountBalance(transactionTest, transactionTest.getStatus());
+            handleTransactionCompletion(saved, accountOperation);
+        });
 
         return transactionTestService.toResponse(saved);
     }
 
+    private void handleTransactionCompletion(TransactionTest saved, AccountOperation accountOperation) {
+        String sms = Helper.getTransactionTestMessage(saved, accountOperation);
+
+        saved.setSms(sms);
+        transactionTestService.update(saved);
+
+        updateAccountBalance(saved, saved.getStatus());
+    }
     public void updateMerchantCallbackResponse(CallbackResponse callbackResponse) {
         log.info("### TransactionService.updateMerchantCallbackResponse({})", callbackResponse);
 

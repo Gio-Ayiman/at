@@ -4,6 +4,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -11,6 +12,8 @@ import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.services.ApiMerchantService;
 import pro.bakoai.apipvittransaction.mappers.CallbackMapper;
 import pro.bakoai.apipvittransaction.repositories.CallbackRepository;
+
+import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Service
@@ -28,6 +31,7 @@ public class CallbackService {
         callbackRepository.save(callback);
     }
 
+    @Async
     public void sendCallBack(AbstractTransaction transaction, Long merchantAccountId, String operatorReferenceId) {
         log.info("### CallbackService.sendCallBack({}, {}, {})", transaction, merchantAccountId, operatorReferenceId);
 
@@ -41,7 +45,8 @@ public class CallbackService {
         apiMerchantService.sendCallback(request);
     }
 
-    public CallbackResponse sendTestCallback(AbstractTransaction transaction, Long merchantAccountId) {
+    @Async
+    public CompletableFuture<CallbackResponse> sendTestCallback(AbstractTransaction transaction, Long merchantAccountId) {
         log.info("### CallbackService.sendTestCallback({})", transaction);
 
         int code = 0;
@@ -53,7 +58,9 @@ public class CallbackService {
         String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
         log.info("CallbackMediaType: {}", callbackMediaType);
 
-        return apiMerchantService.sendCallback(callbackMapper.toCallbackRequest(transaction, code, callbackMediaType));
+        CallbackResponse response = apiMerchantService.sendCallback(callbackMapper.toCallbackRequest(transaction, code, callbackMediaType));
+
+        return CompletableFuture.completedFuture(response);
     }
 
 

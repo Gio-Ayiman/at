@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.catalina.core.ApplicationContext;
 import org.apache.commons.codec.binary.Base64;
 import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
@@ -198,6 +199,20 @@ public class Helper {
             }
         }
         return count;
+    }
+
+    public static String getTransactionTestMessage(TransactionTest saved, AccountOperation accountOperation) {
+        String nickname = accountOperation.getMerchant().getNickname();
+
+        if (saved.getStatus().equals(TransactionStatus.SUCCESS)) {
+            if (saved.getOperation().equals(TransactionOperation.PAYMENT)) {
+                return String.format(Message.SMS_PAYMENT, saved.getAmount(), saved.getTransactionId(), nickname, saved.getFees(), 0);
+            } else {
+                return String.format(Message.SMS_GIVE_CHANGE, saved.getAmount(), saved.getMsisdn(), accountOperation.getBalance());
+            }
+        } else {
+            return  "Transaction échouée";
+        }
     }
 
 

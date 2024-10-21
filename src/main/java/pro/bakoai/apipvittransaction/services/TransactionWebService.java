@@ -34,6 +34,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 @Slf4j
@@ -342,11 +343,14 @@ public class TransactionWebService {
                 transactionUrlRepo.delete(transactionUrl);
             }
 
-            CallbackResponse callbackResponse = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchant().getId());
-            saved.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
-            transactionTestService.update(saved);
+            CompletableFuture<CallbackResponse> callbackFeature = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchant().getId());
 
-            updateAccountBalance(transactionTest, transactionTest.getStatus());
+            callbackFeature.thenAccept(callbackResponse -> {
+                saved.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
+                transactionTestService.update(saved);
+
+                updateAccountBalance(transactionTest, transactionTest.getStatus());
+            });
 
             return transactionTestService.toResponse(saved);
         } else {
@@ -548,5 +552,14 @@ public class TransactionWebService {
 
             transactionUrlRepo.delete(transactionUrl.get());
         }
+    }
+
+    private void handleTransactionCompletion(TransactionTest saved, AccountOperation accountOperation) {
+        String sms = Helper.getTransactionTestMessage(saved, accountOperation);
+
+        saved.setSms(sms);
+        transactionTestService.update(saved);
+
+        updateAccountBalance(saved, saved.getStatus());
     }
 }
