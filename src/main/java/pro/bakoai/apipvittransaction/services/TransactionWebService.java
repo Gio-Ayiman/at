@@ -574,8 +574,14 @@ public class TransactionWebService {
         Optional<TransactionUrl> transactionUrl = transactionUrlRepo.findByUrlKey(urlKey);
 
         if (transactionUrl.isPresent()) {
-            Transaction transaction = transactionUrlMapper.toTransaction(transactionUrl.get());
-            transactionRepository.save(transaction);
+            if (transactionUrl.get().getAccountOperation().getEnvironment().equals(Environment.TEST)) {
+                TransactionTest transactionTest = transactionUrlMapper.toTransactionTest(transactionUrl.get());
+                transactionTestService.save(transactionTest);
+            } else {
+                Transaction transaction = transactionUrlMapper.toTransaction(transactionUrl.get());
+                transactionRepository.save(transaction);
+            }
+
             transactionUrlRepo.delete(transactionUrl.get());
         }
     }

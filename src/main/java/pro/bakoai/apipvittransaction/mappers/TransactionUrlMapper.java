@@ -90,6 +90,50 @@ public class TransactionUrlMapper {
                 .build();
     }
 
+    public TransactionTest toTransactionTest(TransactionUrl transactionUrl) {
+        if (transactionUrl == null) {
+            return null;
+        }
+
+        return TransactionTest.builder()
+                .id(transactionUrl.getId())
+                .createdAt(transactionUrl.getCreatedAt())
+                .createdBy(transactionUrl.getCreatedBy())
+                .expiresAt(transactionUrl.getExpiresAt())
+                .updatedAt(transactionUrl.getUpdatedAt())
+                .updatedBy(transactionUrl.getUpdatedBy())
+                .isDeleted(transactionUrl.getIsDeleted())
+                .amount(transactionUrl.getAmount())
+                .msisdn(transactionUrl.getMsisdn())
+                .transactionId(transactionUrl.getTransactionId())
+                .currency(transactionUrl.getCurrency())
+                .country(transactionUrl.getCountry())
+                .agent(transactionUrl.getAgent())
+                .callbackUrl(transactionUrl.getCallbackUrl())
+                .failedRedirectionUrl(transactionUrl.getFailedRedirectionUrl())
+                .redirectionUrl(transactionUrl.getRedirectionUrl())
+                .callbackUrlCode(transactionUrl.getCallbackUrlCode())
+                .failedRedirectionUrlCode(transactionUrl.getFailedRedirectionUrlCode())
+                .redirectionUrlCode(transactionUrl.getRedirectionUrlCode())
+                .fees(transactionUrl.getFees())
+                .freeInfo(transactionUrl.getFreeInfo())
+                .operationAccount(transactionUrl.getOperationAccount())
+                .accountOperation(transactionUrl.getAccountOperation())
+                .operatorTransactionId(transactionUrl.getOperatorTransactionId())
+                .status(transactionUrl.getStatus())
+                .type(transactionUrl.getType())
+                .operator(transactionUrl.getOperator())
+                .operation(transactionUrl.getOperation())
+                .charge(transactionUrl.getCharge())
+                .opCharge(transactionUrl.getOpCharge())
+                .service(transactionUrl.getService())
+                .urlKey(transactionUrl.getUrlKey())
+                .callbackContentType(transactionUrl.getCallbackContentType())
+                .isUsed(transactionUrl.isUsed())
+                .isOpened(transactionUrl.isOpened())
+                .build();
+    }
+
     public CollectionAirtelRequest toCollectionAirtelRequest(AbstractTransaction transactionUrl, Double amount) {
         if (transactionUrl == null) {
             return null;
