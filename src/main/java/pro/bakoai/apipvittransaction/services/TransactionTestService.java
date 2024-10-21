@@ -72,32 +72,28 @@ public class TransactionTestService {
 
     public TransactionInstantResponse toResponse(TransactionTest transactionTest) {
         log.info("### TransactionTestService.toResponse({})", transactionTest);
-//
-//        String message = transactionTest.getStatus().equals(TransactionStatus.SUCCESS) ?
-//                (transactionTest.getOperation().equals(TransactionOperation.GIVE_CHANGE) ?
-//                        String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transactionTest.getTransactionId()) : String.format(Message.PAYMENT_PENDING, transactionTest.getTransactionId()))
-//                : (transactionTest.getOperation().equals(TransactionOperation.PAYMENT) ? String.format(Message.PAYMENT_FAILED, transactionTest.getTransactionId()) : String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transactionTest.getTransactionId()));
 
 
         String mess = null;
-        int status = 0;
+        int statusCode = 0;
+        TransactionStatus status = transactionTest.getOperation().equals(TransactionOperation.PAYMENT) ? TransactionStatus.PENDING : transactionTest.getStatus();
 
         if (transactionTest.getOperation().equals(TransactionOperation.PAYMENT)) {
             mess = String.format(Message.PAYMENT_PENDING, transactionTest.getTransactionId());
-            status = 200;
+            statusCode = 200;
         } else if (transactionTest.getOperation().equals(TransactionOperation.GIVE_CHANGE) && transactionTest.getStatus().equals(TransactionStatus.SUCCESS)) {
             mess = String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transactionTest.getTransactionId());
-            status = 200;
+            statusCode = 200;
         } else if (transactionTest.getOperation().equals(TransactionOperation.GIVE_CHANGE) && transactionTest.getStatus().equals(TransactionStatus.FAILED)) {
             mess = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transactionTest.getTransactionId());
-            status = 400;
+            statusCode = 400;
         }
 
 
 
         return TransactionInstantResponse.builder()
-                .code(status)
-                .status(transactionTest.getStatus())
+                .code(statusCode)
+                .status(status)
                 .message(mess)
                 .referenceId(transactionTest.getTransactionId())
                 .operationAccount(transactionTest.getOperationAccount())
