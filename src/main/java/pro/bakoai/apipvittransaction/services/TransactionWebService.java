@@ -387,42 +387,38 @@ public class TransactionWebService {
             return transactionTestService.toResponse(saved);
         } else {
             log.info("## TRANSACTION OPERATOR {}", transaction.getOperator());
-            if (transaction instanceof TransactionUrl transactionUrl) {
-                TransactionUrl transUrl = transactionUrlRepo.save(transactionUrl);
-                Transaction trans = transactionMapper.toTransaction(transUrl);
 
-                log.info("## OPERAA {}", operator);
-                if (operator == null) operator = transactionUrl.getOperator();
-                
+            TransactionUrl transUrl = (TransactionUrl) transaction;
 
-                if (operator.equals(Operator.AIRTEL_MONEY)) {
-                    log.info("AIRTEL OPER");
-                    return validateAirtelTransactionUrl(transactionUrl, amountReversed);
+            Transaction trans = transactionMapper.toTransaction(transUrl);
+
+
+            if (transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
+                return validateAirtelTransactionUrl(transUrl, amountReversed);
+            }
+
+            if (transaction.getOperator().equals(Operator.MOOV_MONEY)) {
+                TransactionCharge charge = null;
+
+                if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
+                    charge = TransactionCharge.MERCHANT;
                 }
 
-                if (operator.equals(Operator.MOOV_MONEY)) {
-                    log.info("MOOV OPER");
-                    TransactionCharge charge = null;
-
-                    if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                        charge = TransactionCharge.MERCHANT;
-                    }
-
-                    if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
-                        charge = TransactionCharge.MERCHANT;
-                    }
-
-                    if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
-                        charge = TransactionCharge.CUSTOMER;
-                    }
-
-                    if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                        charge = TransactionCharge.CUSTOMER;
-                    }
-
-                    transactionRepository.save(trans);
-                    return validateMoovTransactionUrl(transactionUrl, amountReversed, charge);
+                if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
+                    charge = TransactionCharge.MERCHANT;
                 }
+
+                if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
+                    charge = TransactionCharge.CUSTOMER;
+                }
+
+                if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
+                    charge = TransactionCharge.CUSTOMER;
+                }
+
+                transactionRepository.save(trans);
+                return validateMoovTransactionUrl(transUrl, amountReversed, charge);
+
             }
 
         }
