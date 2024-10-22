@@ -46,7 +46,7 @@ public class CallbackService {
     }
 
     @Async
-    public CompletableFuture<CallbackResponse> sendTestCallback(AbstractTransaction transaction, Long merchantAccountId) {
+    public CompletableFuture<CallbackResponse> sendTestCallback(AbstractTransaction transaction) {
         log.info("### CallbackService.sendTestCallback({})", transaction);
 
         int code = 0;

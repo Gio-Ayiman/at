@@ -29,7 +29,6 @@ import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
 
-import javax.swing.text.html.Option;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -96,13 +95,10 @@ public class TransactionWebService {
 
     }
 
-    public Optional<TransactionUrl> findByReference(String reference) {
+    public Optional<Transaction> findByReference(String reference) {
         log.info("### TransactionWebService.findByReference({})", reference);
 
-        Optional<TransactionUrl> transactionUrl = transactionUrlRepo.findByTransactionId(reference);
-        if (transactionUrl.isPresent()) return transactionUrl;
-
-        return transactionUrlRepo.findByOperatorTransactionId(reference);
+        return transactionRepository.findByTransactionIdAndOperation(reference, TransactionOperation.PAYMENT);
     }
 
 
@@ -343,7 +339,7 @@ public class TransactionWebService {
                 transactionUrlRepo.delete(transactionUrl);
             }
 
-            CompletableFuture<CallbackResponse> callbackFeature = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchant().getId());
+            CompletableFuture<CallbackResponse> callbackFeature = callbackService.sendTestCallback(transactionTest);
 
             callbackFeature.thenAccept(callbackResponse -> {
                 saved.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
@@ -485,25 +481,19 @@ public class TransactionWebService {
 
         StatusResponse response = visaService.getVisaStatus(request.getReferenceOperator());
 
-        Optional<TransactionUrl> transactionUrl = findByReference(request.getReference());
-
-
         AbstractTransaction transaction;
 
-        if (transactionUrl.isPresent()) {
-            transaction = transactionUrl.get();
-        } else {
-            Optional<Transaction> transactionEvent = transactionRepository.findByTransactionId(request.getReference());
-            if (transactionEvent.isPresent()) {
-                transaction = transactionEvent.get();
-            } else {
-                Optional<TransactionTest> transactionTest = transactionTestService.findByReference(request.getReference());
+        Optional<Transaction> transactionEvent = transactionRepository.findByTransactionIdAndOperation(request.getReference(), TransactionOperation.PAYMENT);
 
-                if (transactionTest.isPresent()) {
-                    transaction = transactionTest.get();
-                } else {
-                    throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
-                }
+        if (transactionEvent.isPresent()) {
+            transaction = transactionEvent.get();
+        } else {
+            Optional<TransactionTest> transactionTest = transactionTestService.findByReference(request.getReference());
+
+            if (transactionTest.isPresent()) {
+                transaction = transactionTest.get();
+            } else {
+                throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
             }
         }
 
