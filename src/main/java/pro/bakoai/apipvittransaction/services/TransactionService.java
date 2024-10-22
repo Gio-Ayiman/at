@@ -524,19 +524,6 @@ public class TransactionService {
     }
 
     private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
-        Double totalAmount = transaction.getAmount();
-
-
-        /*if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
-            if (ownerCharge.equals(TransactionCharge.MERCHANT)) {
-
-            }
-        }*/
-
-        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE))
-            if (transaction.getCharge().equals(TransactionCharge.MERCHANT))
-                totalAmount = transaction.getAmount() - transaction.getFees();
-
         if (status.equals(TransactionStatus.SUCCESS)) {
             Sens sens = null;
 
@@ -546,7 +533,7 @@ public class TransactionService {
                 sens = Sens.DEBIT;
             }
 
-            accountOperationService.updateBalance(transaction.getOperationAccount(), totalAmount, sens);
+            accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
         }
     }
 

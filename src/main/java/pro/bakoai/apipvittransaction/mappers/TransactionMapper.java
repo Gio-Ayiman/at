@@ -232,6 +232,10 @@ public class TransactionMapper {
                 .charge(transaction.getCharge())
                 .service(transaction.getService())
                 .accountOperation(transaction.getAccountOperation())
+                .opFees(transaction.getOpFees())
+                .amountReversed(transaction.getAmountReversed())
+                .amountSentToOperator(transaction.getAmountSentToOperator())
+                .opCharge(transaction.getOpCharge())
                 .build();
 
     }
@@ -268,6 +272,10 @@ public class TransactionMapper {
                 .service(abstractTransaction.getService())
                 .visaReference(abstractTransaction.getVisaReference())
                 .accountOperation(abstractTransaction.getAccountOperation())
+                .opFees(abstractTransaction.getOpFees())
+                .amountReversed(abstractTransaction.getAmountReversed())
+                .amountSentToOperator(abstractTransaction.getAmountSentToOperator())
+                .opCharge(abstractTransaction.getOpCharge())
                 .build()).orElse(null);
 
     }
@@ -306,7 +314,12 @@ public class TransactionMapper {
                 .charge(transaction.getCharge())
                 .operatorTransactionId(transaction.getOperatorTransactionId())
                 .service(transaction.getService())
+                .visaReference(transaction.getVisaReference())
                 .accountOperation(transaction.getAccountOperation())
+                .opFees(transaction.getOpFees())
+                .amountReversed(transaction.getAmountReversed())
+                .amountSentToOperator(transaction.getAmountSentToOperator())
+                .opCharge(transaction.getOpCharge())
                 .build();
     }
 
