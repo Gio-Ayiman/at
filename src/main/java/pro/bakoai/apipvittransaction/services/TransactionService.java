@@ -579,7 +579,7 @@ public class TransactionService {
         TransactionTest transactionTest = transactionTestService.toTransactionTest(transaction, accountOperation);
 
         TransactionTest saved = transactionTestService.makeTransactionTest(transactionTest, finalAmount, null);
-        CompletableFuture<CallbackResponse> callbackFuture = callbackService.sendTestCallback(transactionTest, accountOperation.getMerchant().getId());
+        CompletableFuture<CallbackResponse> callbackFuture = callbackService.sendTestCallback(transactionTest);
 
         callbackFuture.thenAccept(callbackResponse -> {
             saved.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());

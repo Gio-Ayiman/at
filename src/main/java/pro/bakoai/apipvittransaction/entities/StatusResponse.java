@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
 @Data
@@ -8,6 +10,7 @@ import lombok.*;
 @Setter
 @Getter
 @Builder
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class StatusResponse {
     private String status;
     private int statusCode;

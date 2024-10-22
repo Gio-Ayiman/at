@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
+import pro.bakoai.apipvittransaction.entities.StatusResponse;
 import pro.bakoai.apipvittransaction.http.config.MoovConfigurationProperties;
 import pro.bakoai.apipvittransaction.http.entities.KYCMoovResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
@@ -48,10 +49,25 @@ public class MoovService {
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
                     // TODO Implement error handling
-                    log.error("Error == RestCLientKYC ");
+                    log.error("Error == Transaction ");
                     String body = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
                     log.info("Error => {} ", body);
                 })
                 .body(TransactionMoovResponse.class);
+    }
+
+    public StatusResponse getStatus(String transactionId, String originatorTransactionID) {
+        log.info("Request moov status {}", transactionId);
+
+        return restClient.get()
+                .uri("/transactions/status?transactionID={transactionId}&originatorConversation={originatorTransactionId}", transactionId, originatorTransactionID)
+                .retrieve()
+                .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
+                    // TODO Implement error handling
+                    log.error("Error == GetStatus ");
+                    String resp = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
+                    log.info("Error => {} ", resp);
+                })
+                .body(StatusResponse.class);
     }
 }
