@@ -3,6 +3,7 @@ package pro.bakoai.apipvittransaction.mappers;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
+import pro.bakoai.apipvittransaction.enums.Operator;
 
 @Component
 public class TransactionUrlMapper {
@@ -157,6 +158,25 @@ public class TransactionUrlMapper {
                 .referenceId(transactionUrl.getTransactionId())
                 .urlKey(transactionUrl.getUrlKey())
                 .amount(transactionUrl.getAmount())
+                .currency(transactionUrl.getCurrency())
+                .isUsed(isUsed)
+                .isOpened(isOpened)
+                .service(transactionUrl.getService())
+                .callbackUrl(transactionUrl.getCallbackUrl())
+                .customerAccountNumber(transactionUrl.getMsisdn())
+                .internalReference(transactionUrl.getOperatorTransactionId())
+                .build();
+    }
+
+    public TransactionUrlResponse toTransactionUrlResponseForVisa(AbstractTransaction transactionUrl, Double finalAmount,boolean isUsed, boolean isOpened) {
+        if (transactionUrl == null) {
+            return null;
+        }
+
+        return TransactionUrlResponse.builder()
+                .referenceId(transactionUrl.getTransactionId())
+                .urlKey(transactionUrl.getUrlKey())
+                .amount(finalAmount)
                 .currency(transactionUrl.getCurrency())
                 .isUsed(isUsed)
                 .isOpened(isOpened)
