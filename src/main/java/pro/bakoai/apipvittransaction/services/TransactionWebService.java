@@ -411,8 +411,8 @@ public class TransactionWebService {
         Optional<Transaction> transactionEvent = transactionRepository.findByOperatorTransactionId(request.getReference());
 
         if (transactionEvent.isPresent()) {
-            log.info("Transaction founded", transactionEvent.get());
             transaction = transactionEvent.get();
+            transactionRepository.delete(transactionEvent.get());
         } else {
             Optional<TransactionTest> transactionTest = transactionTestService.findByReference(request.getReference());
 
@@ -428,7 +428,7 @@ public class TransactionWebService {
                 saveFinalTransaction(transaction, TransactionStatus.SUCCESS, request.getReferenceOperator());
                 break;
             case "FAILED", "CANCELED":
-                saveFinalTransaction(transaction, TransactionStatus.FAILED, transaction.getVisaReference());
+                saveFinalTransaction(transaction, TransactionStatus.FAILED, request.getReferenceOperator());
                 break;
             default:
                 saveFinalTransaction(transaction, TransactionStatus.AMBIGUOUS, request.getReferenceOperator());
