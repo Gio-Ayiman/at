@@ -486,6 +486,7 @@ public class TransactionWebService {
         Optional<Transaction> transactionEvent = transactionRepository.findByOperatorTransactionId(request.getReference());
 
         if (transactionEvent.isPresent()) {
+            log.info("Transaction founded", transactionEvent.get());
             transaction = transactionEvent.get();
         } else {
             Optional<TransactionTest> transactionTest = transactionTestService.findByReference(request.getReference());
