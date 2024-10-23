@@ -101,4 +101,9 @@ public class TransactionResource {
         UpdateVisaStatusResponse response = transactionWebService.updateStatusVisaTransaction(request);
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/visa/refresh-status")
+    public void refreshVisaStatus() {
+        transactionWebService.requestStatusVisaForPendingTransaction();
+    }
 }

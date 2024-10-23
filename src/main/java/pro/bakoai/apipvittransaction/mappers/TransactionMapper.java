@@ -236,6 +236,7 @@ public class TransactionMapper {
                 .amountReversed(transaction.getAmountReversed())
                 .amountSentToOperator(transaction.getAmountSentToOperator())
                 .opCharge(transaction.getOpCharge())
+                .visaReference(transaction.getVisaReference())
                 .build();
 
     }

@@ -32,6 +32,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
@@ -443,13 +444,7 @@ public class TransactionWebService {
     }
 
     private void saveFinalTransaction(AbstractTransaction transaction, String status, String visaRef) {
-        TransactionStatus finalStatus;
-
-        switch (status) {
-            case "SUCCESSFUL" ->  finalStatus = TransactionStatus.SUCCESS;
-            case "FAILED", "CANCELED" -> finalStatus = TransactionStatus.FAILED;
-            default -> finalStatus = TransactionStatus.AMBIGUOUS;
-        }
+        TransactionStatus finalStatus = Helper.getStatusFromVisaResponseStatus(status);
 
         transaction.setStatus(finalStatus);
         transaction.setVisaReference(visaRef);
@@ -483,4 +478,25 @@ public class TransactionWebService {
 
         updateAccountBalance(saved, saved.getStatus());
     }
+
+    public void requestStatusVisaForPendingTransaction() {
+        log.info("### TransactionWebService.requestStatusVisaForPendingTransaction()");
+
+        List<Transaction> transactions = transactionRepository.findAllByStatusAndOperator(TransactionStatus.PENDING, Operator.VISA_MASTERCARD);
+
+        transactions.forEach(transaction -> {
+            if (transaction.getVisaReference() == null) {
+                return;
+            }
+
+            StatusResponse response = visaService.getVisaStatus(transaction.getVisaReference());
+            TransactionStatus finalStatus = Helper.getStatusFromVisaResponseStatus(response.getStatus());
+            transaction.setStatus(finalStatus);
+
+            transactionFinalRepository.save(transactionMapper.toTransactionFinal(transaction));
+            transactionRepository.delete(transaction);
+        });
+    }
+
+
 }

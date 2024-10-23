@@ -371,5 +371,19 @@ public class Helper {
         }
     }
 
+    public static TransactionStatus getStatusFromVisaResponseStatus(String status) {
+        switch (status) {
+            case "SUCCESSFUL" -> {
+                return TransactionStatus.SUCCESS;
+            }
+            case "FAILED", "CANCELED" -> {
+                return TransactionStatus.FAILED;
+            }
+            default -> {
+                return TransactionStatus.AMBIGUOUS;
+            }
+        }
+    }
+
 
 }
