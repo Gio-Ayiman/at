@@ -239,13 +239,11 @@ public class TransactionWebService {
         log.info("### TransactionWebService.validateTransactionUrl({})", transaction);
 
         AccountOperation accountOperation = accountOperationService.getOneByCode(transaction.getOperationAccount());
-        String reference = helper.generateOperatorReferenceId(transaction);
 
 
         if (operator != null) transaction.setOperator(operator);
 
         if (customerAccountNumber != null) transaction.setMsisdn(customerAccountNumber);
-        transaction.setOperatorTransactionId(reference);
 
 
         Double fees = Helper.calculateRoundedFees(helper.calculateFees(transaction, accountOperation));
