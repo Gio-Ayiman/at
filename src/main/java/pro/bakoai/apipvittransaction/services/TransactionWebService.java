@@ -412,6 +412,7 @@ public class TransactionWebService {
 
         if (transactionEvent.isPresent()) {
             transaction = transactionEvent.get();
+            saveFinalTransaction(transaction, response.getStatus(), request.getReferenceOperator());
             transactionRepository.delete(transactionEvent.get());
         } else {
             Optional<TransactionTest> transactionTest = transactionTestService.findByReference(request.getReference());
@@ -425,13 +426,13 @@ public class TransactionWebService {
 
         switch (response.getStatus()) {
             case "SUCCESSFUL":
-                saveFinalTransaction(transaction, TransactionStatus.SUCCESS, request.getReferenceOperator());
+                updateBalanceFromVisaTransaction(transaction, TransactionStatus.SUCCESS);
                 break;
             case "FAILED", "CANCELED":
-                saveFinalTransaction(transaction, TransactionStatus.FAILED, request.getReferenceOperator());
+                updateBalanceFromVisaTransaction(transaction, TransactionStatus.FAILED);
                 break;
             default:
-                saveFinalTransaction(transaction, TransactionStatus.AMBIGUOUS, request.getReferenceOperator());
+                updateBalanceFromVisaTransaction(transaction, TransactionStatus.AMBIGUOUS);
         }
 
         String url = transaction.getStatus().equals(TransactionStatus.SUCCESS) ? transaction.getRedirectionUrl() : transaction.getFailedRedirectionUrl();
@@ -441,15 +442,19 @@ public class TransactionWebService {
                 .build();
     }
 
-    private void saveFinalTransaction(AbstractTransaction transaction, TransactionStatus status, String visaRef) {
-        transaction.setStatus(status);
+    private void saveFinalTransaction(AbstractTransaction transaction, String status, String visaRef) {
+        TransactionStatus finalStatus;
+
+        switch (status) {
+            case "SUCCESSFUL" ->  finalStatus = TransactionStatus.SUCCESS;
+            case "FAILED", "CANCELED" -> finalStatus = TransactionStatus.FAILED;
+            default -> finalStatus = TransactionStatus.AMBIGUOUS;
+        }
+
+        transaction.setStatus(finalStatus);
         transaction.setVisaReference(visaRef);
         TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(Optional.of(transaction));
         transactionFinalRepository.save(transactionFinal);
-
-        if (status.equals(TransactionStatus.SUCCESS)) {
-            updateBalanceFromVisaTransaction(transaction, TransactionStatus.SUCCESS);
-        }
     }
 
     public void initiateTransaction(String urlKey) {
