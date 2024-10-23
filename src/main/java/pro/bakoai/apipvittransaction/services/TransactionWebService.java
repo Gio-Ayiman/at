@@ -79,10 +79,13 @@ public class TransactionWebService {
         Optional<TransactionUrl> transactionUrl = transactionUrlRepo.findByUrlKey(urlKey);
 
         if (transactionUrl.isPresent()) {
-            if (transactionUrl.get().getOperator().equals(Operator.VISA_MASTERCARD)) {
 
-                return transactionUrlMapper.toTransactionUrlResponseForVisa(transactionUrl.get(), transactionUrl.get().getAmount(), transactionUrl.get().isUsed(), transactionUrl.get().isOpened());
+            if (transactionUrl.get().getOperator() != null) {
+                if (transactionUrl.get().getOperator().equals(Operator.VISA_MASTERCARD)) {
 
+                    return transactionUrlMapper.toTransactionUrlResponseForVisa(transactionUrl.get(), transactionUrl.get().getAmount(), transactionUrl.get().isUsed(), transactionUrl.get().isOpened());
+
+                }
             }
 
             return transactionUrlMapper.toTransactionUrlResponse(transactionUrl.get(), transactionUrl.get().isUsed(), transactionUrl.get().isOpened());
