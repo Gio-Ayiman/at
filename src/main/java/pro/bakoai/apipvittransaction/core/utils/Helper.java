@@ -377,5 +377,17 @@ public class Helper {
         }
     }
 
+    public static String formatCountryForAirtelRequest(String country) {
+        if (country.equals("GABON")) return "GA";
+
+        return country;
+    }
+
+    public static String formatCurrencyForAirtelRequest(String currency) {
+        if (currency.equals("XAF")) return "CFA";
+
+        return currency;
+    }
+
 
 }
