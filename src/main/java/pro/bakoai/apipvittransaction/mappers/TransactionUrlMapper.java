@@ -149,7 +149,7 @@ public class TransactionUrlMapper {
                 .build();
     }
 
-    public TransactionUrlResponse toTransactionUrlResponse(AbstractTransaction transactionUrl, boolean isUsed, boolean isOpened) {
+    public TransactionUrlResponse toTransactionUrlResponse(AbstractTransaction transactionUrl,boolean isUsed, boolean isOpened) {
         if (transactionUrl == null) {
             return null;
         }
@@ -165,6 +165,7 @@ public class TransactionUrlMapper {
                 .callbackUrl(transactionUrl.getCallbackUrl())
                 .customerAccountNumber(transactionUrl.getMsisdn())
                 .internalReference(transactionUrl.getOperatorTransactionId())
+                .merchantNickname(transactionUrl.getAccountOperation().getMerchant().getNickname())
                 .build();
     }
 

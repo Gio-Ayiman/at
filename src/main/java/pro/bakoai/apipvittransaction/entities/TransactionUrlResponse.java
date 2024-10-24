@@ -21,4 +21,5 @@ public class TransactionUrlResponse {
     private String customerAccountNumber;
     private String callbackUrl;
     private String internalReference;
+    private String merchantNickname;
 }
