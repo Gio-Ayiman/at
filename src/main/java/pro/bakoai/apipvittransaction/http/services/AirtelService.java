@@ -15,6 +15,7 @@ import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
+import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,10 +26,11 @@ public class AirtelService {
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
 
-    public AirtelService(RestClient.Builder restClient, ApplicationProperties properties, ObjectMapper objectMapper) {
+    public AirtelService(RestClient.Builder restClient, ApplicationProperties properties, ObjectMapper objectMapper, RequestInterceptor requestInterceptor) {
         this.objectMapper = objectMapper;
         this.restClient = restClient
                 .baseUrl(properties.getAirtelBasePath())
+                .requestInterceptor(requestInterceptor)
                 .build();
     }
 
