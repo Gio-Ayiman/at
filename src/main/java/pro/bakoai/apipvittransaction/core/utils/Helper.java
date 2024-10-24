@@ -298,22 +298,15 @@ public class Helper {
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
             if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount() + fees;
-                switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> amountSentToOperator += 0;
-                    case MOOV_MONEY -> amountSentToOperator += 0;
-                    case VISA_MASTERCARD -> amountSentToOperator += 0;
-                }
-
+                amountReversed = transaction.getAmount() + (fees + opFees);
             }
 
             // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS PVIT
             if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount() - fees;
+                amountReversed = transaction.getAmount() + fees;
                 switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> amountSentToOperator += 0;
+                    case AIRTEL_MONEY, VISA_MASTERCARD -> amountSentToOperator = transaction.getAmount() - opFees;
                     case MOOV_MONEY -> amountSentToOperator += 0;
-                    case VISA_MASTERCARD -> amountSentToOperator += 0;
                 }
             }
 
@@ -321,9 +314,8 @@ public class Helper {
             if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
                 amountReversed = transaction.getAmount();
                 switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> amountSentToOperator = transaction.getAmount() - fees;
+                    case AIRTEL_MONEY, VISA_MASTERCARD -> amountSentToOperator = transaction.getAmount() - (fees + opFees);
                     case MOOV_MONEY -> amountSentToOperator += 0;
-                    case VISA_MASTERCARD -> amountSentToOperator = transaction.getAmount() - fees;
                 }
             }
 
@@ -331,7 +323,7 @@ public class Helper {
             if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
                 switch (transaction.getOperator()) {
                     case AIRTEL_MONEY, VISA_MASTERCARD -> {
-                        amountReversed = transaction.getAmount();
+                        amountReversed = transaction.getAmount() + opFees;
                         amountSentToOperator = transaction.getAmount() - fees;
                     }
                     case MOOV_MONEY ->  {

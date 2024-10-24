@@ -217,7 +217,7 @@ public class TransactionService {
         }
 
         if (transaction.getOperator().equals(Operator.MOOV_MONEY)) {
-            return moovTransaction(transaction, transactionAmounts.getAmountSentToOperator(), accountOperation, transaction.getOpCharge());
+            return moovTransaction(transaction, transactionAmounts.getAmountSentToOperator(), accountOperation, transaction.getCharge());
         }
 
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED, String.format(ErrorEnum.UNPROCESSABLE_OPERATION.getMessage(), transaction.getOperation(), transaction.getOperator()));
