@@ -10,4 +10,6 @@ public interface RepatriationTransactionRepository extends JpaRepository<Repatri
     List<RepatriationTransaction> findAllByDone(boolean done);
 
     List<RepatriationTransaction> findByAccount_IdAndTransactionDateBetween(Long id, LocalDateTime startOfDay, LocalDateTime now);
+
+    List<RepatriationTransaction> repatriationRequestReference(String reference);
 }

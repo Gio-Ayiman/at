@@ -54,6 +54,7 @@ public class TransactionMapper {
                 .isDeleted(Boolean.FALSE)
                 .callbackContentType(request.getTransCallbackContentType())
                 .accountOperation(accountOperation)
+                .transactionDate(LocalDateTime.now())
                 .build();
     }
 
@@ -237,6 +238,7 @@ public class TransactionMapper {
                 .amountSentToOperator(transaction.getAmountSentToOperator())
                 .opCharge(transaction.getOpCharge())
                 .visaReference(transaction.getVisaReference())
+                .transactionDate(transaction.getTransactionDate())
                 .build();
 
     }
@@ -277,6 +279,7 @@ public class TransactionMapper {
                 .amountReversed(abstractTransaction.getAmountReversed())
                 .amountSentToOperator(abstractTransaction.getAmountSentToOperator())
                 .opCharge(abstractTransaction.getOpCharge())
+                .transactionDate(abstractTransaction.getTransactionDate())
                 .build()).orElse(null);
 
     }
@@ -321,6 +324,7 @@ public class TransactionMapper {
                 .amountReversed(transaction.getAmountReversed())
                 .amountSentToOperator(transaction.getAmountSentToOperator())
                 .opCharge(transaction.getOpCharge())
+                .transactionDate(transaction.getTransactionDate())
                 .build();
     }
 
@@ -392,44 +396,5 @@ public class TransactionMapper {
             case UBA -> Operator.UBA;
             case UNKNOWN -> Operator.UNKNOWN;
         };
-    }
-
-    public Transaction toTransaction(AbstractTransaction transaction) {
-
-        return Transaction.builder()
-                .id(transaction.getId())
-                .createdAt(transaction.getCreatedAt())
-                .createdBy(transaction.getCreatedBy())
-                .updatedAt(transaction.getUpdatedAt())
-                .updatedBy(transaction.getUpdatedBy())
-                .isDeleted(transaction.getIsDeleted())
-                .amount(transaction.getAmount())
-                .msisdn(transaction.getMsisdn())
-                .transactionId(transaction.getTransactionId())
-                .currency(transaction.getCurrency())
-                .country(transaction.getCountry())
-                .agent(transaction.getAgent())
-                .callbackUrl(transaction.getCallbackUrl())
-                .failedRedirectionUrl(transaction.getFailedRedirectionUrl())
-                .redirectionUrl(transaction.getRedirectionUrl())
-                .callbackUrlCode(transaction.getCallbackUrlCode())
-                .failedRedirectionUrlCode(transaction.getFailedRedirectionUrlCode())
-                .redirectionUrlCode(transaction.getRedirectionUrlCode())
-                .fees(transaction.getFees())
-                .freeInfo(transaction.getFreeInfo())
-                .operationAccount(transaction.getOperationAccount())
-                .accountOperation(transaction.getAccountOperation())
-                .status(transaction.getStatus())
-                .type(transaction.getType())
-                .operator(transaction.getOperator())
-                .operatorTransactionId(transaction.getOperatorTransactionId())
-                .operation(transaction.getOperation())
-                .charge(transaction.getCharge())
-                .service(transaction.getService())
-                .urlKey(transaction.getUrlKey())
-                .expiresAt(transaction.getExpiresAt())
-                .isOpened(transaction.isOpened())
-                .isUsed(transaction.isUsed())
-                .build();
     }
 }

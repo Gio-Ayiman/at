@@ -55,6 +55,7 @@ public class TransactionTestMapper {
                 .isUsed(isUsed)
                 .isOpened(isOpened)
                 .callbackContentType(transaction.getCallbackContentType())
+                .transactionDate(transaction.getTransactionDate())
                 .build();
     }
 }

@@ -19,6 +19,7 @@ import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
 import pro.bakoai.apipvittransaction.enums.Service;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.services.StatusService;
 import pro.bakoai.apipvittransaction.services.TransactionService;
 import pro.bakoai.apipvittransaction.services.TransactionWebService;
 
@@ -30,6 +31,7 @@ import pro.bakoai.apipvittransaction.services.TransactionWebService;
 public class TransactionResource {
     private final TransactionService transactionService;
     private final TransactionWebService transactionWebService;
+    private final StatusService statusService;
 
     @PostMapping(produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     @Operation(operationId = "transaction", summary = "Make transaction", description = "This API is used for make transaction - Last modified date = 28-03-2024", requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Transaction request", required = true, content = @Content(schema = @Schema(implementation = TransactionRequest.class))))
@@ -102,8 +104,8 @@ public class TransactionResource {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/visa/refresh-status")
-    public void refreshVisaStatus() {
-        transactionWebService.requestStatusVisaForPendingTransaction();
+    @GetMapping("/refresh-status")
+    public void refreshVisaStatus(@RequestParam String operatorTransactionId) {
+        statusService.refreshStatus(operatorTransactionId);
     }
 }

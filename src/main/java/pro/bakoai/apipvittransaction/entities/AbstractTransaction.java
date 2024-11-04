@@ -146,4 +146,10 @@ public abstract class AbstractTransaction {
 
     @Column(name = "SMS")
     private String sms;
+
+    @Column(name = "TRANSACTION_DATE")
+    private LocalDateTime transactionDate;
+
+    @Column(name = "REPATRIATION_IS_DONE")
+    private Boolean repatriationIsDone;
 }

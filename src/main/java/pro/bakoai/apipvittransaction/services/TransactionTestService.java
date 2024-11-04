@@ -67,7 +67,6 @@ public class TransactionTestService {
         }
 
         return null;
-
     }
 
     public TransactionInstantResponse toResponse(TransactionTest transactionTest) {

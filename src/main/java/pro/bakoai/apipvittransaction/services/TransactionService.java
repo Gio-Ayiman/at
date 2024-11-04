@@ -37,6 +37,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import static pro.bakoai.apipvittransaction.enums.Service.RESTFUL;
+import static pro.bakoai.apipvittransaction.enums.Service.RESTLINK;
 
 @Service
 @Slf4j
@@ -320,13 +321,14 @@ public class TransactionService {
 
             // IF TRANSACTION IS RESTFUL
             if (transaction.getService().equals(RESTFUL)) {
-                CollectionAirtelRequest request = transactionMapper.toCollectionAirtelRequest(transaction, transaction.getCountry(), finalAmount);
 
                 if (accountOperation.getEnvironment().equals(Environment.TEST)) {
                     return makeTransactionTest(transaction, finalAmount, accountOperation);
                 } else {
                     transactionRepository.save(transaction);
                 }
+
+                CollectionAirtelRequest request = transactionMapper.toCollectionAirtelRequest(transaction, transaction.getCountry(), finalAmount);
 
                 CollectionResponse response = airtelService.collection(request, transaction.getCountry(), transaction.getCurrency());
                 return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.PAYMENT, 200);
@@ -339,14 +341,13 @@ public class TransactionService {
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if (canProceedTransactionForCustomer(Operator.AIRTEL_MONEY, transaction.getCountry(), transaction.getCurrency(), transaction.getMsisdn())) {
 
-                DisbursementAirtelRequest request = transactionMapper.toDisbursementAirtelRequest(transaction, transaction.getCountry(), finalAmount);
-
                 if (accountOperation.getEnvironment().equals(Environment.TEST)) {
-//                    transactionTestService.save(transaction);
                     return makeTransactionTest(transaction, finalAmount, accountOperation);
                 } else {
                     transactionRepository.save(transaction);
                 }
+
+                DisbursementAirtelRequest request = transactionMapper.toDisbursementAirtelRequest(transaction, transaction.getCountry(), finalAmount);
 
                 DisbursementResponse response = airtelService.disbursement(request, transaction.getCountry(), transaction.getCurrency());
 
@@ -536,5 +537,6 @@ public class TransactionService {
             accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
         }
     }
+
 
 }

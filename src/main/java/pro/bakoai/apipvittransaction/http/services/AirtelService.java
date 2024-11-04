@@ -13,7 +13,10 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.KYCResponse;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionType;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
@@ -62,6 +65,15 @@ public class AirtelService {
                     throwRightError(response);
                 })
                 .body(DisbursementResponse.class);
+    }
+
+    public AirtelStatusResponse getAirtelStatus(String transactionId, String xCountry, String xCurrency, TransactionOperation operation) {
+        return restClient.get()
+                .uri((operation.equals(TransactionOperation.PAYMENT) ? "/collection/" : "/disbursements/") +"{transactionId}" , transactionId)
+                .header("X-Country", Helper.formatCountryForAirtelRequest(xCountry))
+                .header("X-Currency", Helper.formatCurrencyForAirtelRequest(xCurrency))
+                .retrieve()
+                .body(AirtelStatusResponse.class);
     }
 
     public KYCResponse kyc(String phoneNumber, String xCountry, String xCurrency) {

@@ -19,4 +19,9 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
     List<TransactionFinal> findAllByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
 
     Optional<TransactionFinal> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation);
+
+    List<TransactionFinal> findAllByRepatriationIsDone(Boolean status);
+
+    Optional<TransactionFinal> findByOperatorTransactionId(String transactionReference);
+
 }
