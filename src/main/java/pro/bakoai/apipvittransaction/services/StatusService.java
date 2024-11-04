@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
@@ -30,7 +31,8 @@ public class StatusService {
 
         if (transaction.isPresent()) {
             String status = getStatusFromOperatorStatus(transaction.get());
-
+            transaction.get().setStatus(TransactionStatus.valueOf(status));
+            transactionRepository.save(transaction.get());
         }
     }
 
