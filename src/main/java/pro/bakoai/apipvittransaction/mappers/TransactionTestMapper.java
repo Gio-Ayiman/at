@@ -55,6 +55,11 @@ public class TransactionTestMapper {
                 .isUsed(isUsed)
                 .isOpened(isOpened)
                 .callbackContentType(transaction.getCallbackContentType())
+                .opFees(transaction.getOpFees())
+                .amountReversed(transaction.getAmountReversed())
+                .amountSentToOperator(transaction.getAmountSentToOperator())
+                .opCharge(transaction.getOpCharge())
+                .visaReference(transaction.getVisaReference())
                 .transactionDate(transaction.getTransactionDate())
                 .build();
     }

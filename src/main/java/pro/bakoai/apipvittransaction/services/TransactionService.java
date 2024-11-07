@@ -201,6 +201,7 @@ public class TransactionService {
         Double opFees = Helper.calculateRoundedFees(helper.calculateOperatorFees(transaction));
 
         TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
+        log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
 
 
         String reference = helper.generateOperatorReferenceId(transaction);
