@@ -414,7 +414,7 @@ public class TransactionService {
 
         callbackFuture.thenAccept(callbackResponse -> {
             String sms = Helper.getTransactionTestMessage(saved, accountOperation);
-            transactionTestService.updateSmsAndMerchantResponseCode(saved.getId(), sms, callbackResponse == null ? 0 : callbackResponse.getResponseCode()))
+            transactionTestService.updateSmsAndMerchantResponseCode(saved.getId(), sms, callbackResponse == null ? 0 : callbackResponse.getResponseCode());
         });
 
         return transactionTestService.toResponse(saved);
