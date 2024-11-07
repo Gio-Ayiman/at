@@ -275,8 +275,6 @@ public class TransactionWebService {
 
             callbackFeature.thenAccept(callbackResponse -> {
                 saved.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
-                transactionTestService.update(saved);
-
                 handleTransactionCompletion(saved, accountOperation);
             });
 
