@@ -2,10 +2,11 @@ package pro.bakoai.apipvittransaction.repositories;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.RepatriationRequest;
 
 import java.util.Optional;
-
+@Repository
 public interface RepatriationRequestRepository extends JpaRepository<RepatriationRequest, Long> {
     Optional<RepatriationRequest> findByReference(String reference);
 

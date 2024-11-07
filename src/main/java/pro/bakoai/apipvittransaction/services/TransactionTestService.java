@@ -63,6 +63,7 @@ public class TransactionTestService {
             log.info("### Voila transaction {}", transactionTest);
             transactionTest.setResponseCode(code);
             transactionTest.setMerchantResponseCode(callbackCode);
+
             return transactionTestRepository.save(transactionTest);
         }
 
@@ -153,7 +154,6 @@ public class TransactionTestService {
 
     public void update(TransactionTest saved) {
         log.info("### TransactionTestService.update({})", saved);
-
         transactionTestRepository.save(saved);
     }
 
