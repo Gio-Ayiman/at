@@ -1,6 +1,10 @@
 package pro.bakoai.apipvittransaction.repositories;
 
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.TransactionTest;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -18,4 +22,11 @@ public interface TransactionTestRepository extends JpaRepository<TransactionTest
     Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 
     Optional<TransactionTest> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE TransactionTest tt SET tt.sms = :sms, tt.merchantResponseCode = :merchantResponseCode WHERE tt.id = :id")
+    int updateSmsAndMerchantResponseCode(@Param("id") Long id,
+                                         @Param("sms") String sms,
+                                         @Param("merchantResponseCode") int merchantResponseCode);
 }

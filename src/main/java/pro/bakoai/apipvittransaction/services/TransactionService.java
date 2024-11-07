@@ -29,15 +29,12 @@ import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionHistoryRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import static pro.bakoai.apipvittransaction.enums.Service.RESTFUL;
-import static pro.bakoai.apipvittransaction.enums.Service.RESTLINK;
 
 @Service
 @Slf4j
@@ -415,18 +412,14 @@ public class TransactionService {
         CompletableFuture<CallbackResponse> callbackFuture = callbackService.sendTestCallback(transactionTest);
 
 
-        callbackFuture.thenAccept(callbackResponse ->
-                handleTransactionCompletion(saved, accountOperation, callbackResponse == null ? 0 : callbackResponse.getResponseCode()));
+        callbackFuture.thenAccept(callbackResponse -> {
+            String sms = Helper.getTransactionTestMessage(saved, accountOperation);
+            transactionTestService.updateSmsAndMerchantResponseCode(saved.getId(), sms, callbackResponse == null ? 0 : callbackResponse.getResponseCode()))
+        });
 
         return transactionTestService.toResponse(saved);
     }
 
-    private void handleTransactionCompletion(TransactionTest saved, AccountOperation accountOperation, int code) {
-        String sms = Helper.getTransactionTestMessage(saved, accountOperation);
-        saved.setSms(sms);
-        saved.setMerchantResponseCode(code);
-        transactionTestService.update(saved);
-    }
     public void updateMerchantCallbackResponse(CallbackResponse callbackResponse) {
         log.info("### TransactionService.updateMerchantCallbackResponse({})", callbackResponse);
 

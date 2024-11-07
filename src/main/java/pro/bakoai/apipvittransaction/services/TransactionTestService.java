@@ -175,4 +175,14 @@ public class TransactionTestService {
 
         return transactionTestRepository.findByTransactionIdAndOperation(referenceId, operation);
     }
+
+    public void updateSmsAndMerchantResponseCode(Long id, String sms, int code) {
+        int rowsUpdated = transactionTestRepository.updateSmsAndMerchantResponseCode(id, sms, code);
+
+        if (rowsUpdated > 0) {
+            log.info("TransactionTest mise à jour avec succès.");
+        } else {
+            log.info("Aucune mise à jour effectuée.");
+        }
+    }
 }
