@@ -280,6 +280,8 @@ public class TransactionWebService {
                 handleTransactionCompletion(saved, accountOperation);
             });
 
+            updateAccountBalance(saved, saved.getStatus());
+
             return transactionTestService.toResponse(saved);
         } else {
 
@@ -477,7 +479,7 @@ public class TransactionWebService {
         saved.setSms(sms);
         transactionTestService.update(saved);
 
-        updateAccountBalance(saved, saved.getStatus());
+
     }
 
     public void requestStatusVisaForPendingTransaction() {

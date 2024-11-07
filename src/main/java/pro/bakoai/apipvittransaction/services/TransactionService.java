@@ -418,6 +418,7 @@ public class TransactionService {
             handleTransactionCompletion(saved, accountOperation);
         });
 
+        updateBalanceFromTransaction(saved, saved.getStatus());
         return transactionTestService.toResponse(saved);
     }
 
@@ -426,8 +427,6 @@ public class TransactionService {
 
         saved.setSms(sms);
         transactionTestService.update(saved);
-
-        updateBalanceFromTransaction(saved, saved.getStatus());
     }
     public void updateMerchantCallbackResponse(CallbackResponse callbackResponse) {
         log.info("### TransactionService.updateMerchantCallbackResponse({})", callbackResponse);
