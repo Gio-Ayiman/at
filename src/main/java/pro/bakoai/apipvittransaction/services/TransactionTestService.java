@@ -159,15 +159,20 @@ public class TransactionTestService {
 
     public Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_Id(String transactionId, Long merchantId, TransactionOperation operation) {
         log.info("### TransactionTestService.findByTransactionIdAndAccountOperation_Merchant_Id({})", transactionId);
-        Optional<TransactionTest> trans = transactionTestRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
+//        Optional<TransactionTest> trans = transactionTestRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
+
+        Optional<TransactionTest> trans = transactionTestRepository
+                .findByTransactionId(transactionId);
 
         if (trans.isPresent()) {
-            log.info("Transaction test retrieved => {}", trans.get());
-        } else {
-            log.info("Transaction non trouvee");
+            AccountOperation accountOperation = trans.get().getAccountOperation();
+            if (accountOperation.getMerchant().getId().equals(merchantId) &&
+                    trans.get().getOperation().equals(operation)) {
+                return trans;
+            }
         }
 
-        return trans;
+        return Optional.empty();
     }
 
     public Optional<TransactionTest> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation) {

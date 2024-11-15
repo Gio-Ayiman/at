@@ -11,8 +11,8 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.RepatriationAccountType;
 import pro.bakoai.apipvittransaction.entities.request.ValidateRepatriationRequest;
-import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
@@ -24,6 +24,7 @@ import pro.bakoai.apipvittransaction.repositories.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -54,7 +55,6 @@ public class RepatriationService {
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
 
 
-
         proceedRepatriation(
                 accountOperation,
                 repatriationAccount,
@@ -68,12 +68,7 @@ public class RepatriationService {
     public void autoRepatriation(String accountOperationCode, Double transactionAmount, String transactionReference) {
         log.info("### RepatriationService.autoRepatriation({}, {}, {}) ###", accountOperationCode, transactionAmount, transactionReference);
 
-        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(transactionReference);
-
-        transactionFinal.ifPresent(aFinal -> {
-            aFinal.setRepatriationIsDone(Boolean.FALSE);
-            transactionFinalRepository.save(aFinal);
-        });
+        updateTransactionRepatriationStatus(Boolean.FALSE, transactionReference);
 
         AccountOperation accountOperation = accountOperationRepository.findByCode(accountOperationCode)
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
@@ -93,6 +88,7 @@ public class RepatriationService {
 
 
     }
+
 
     private void proceedRepatriation(AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Long repatriationRequestId, String reference, RepatriationMode repatriationMode) {
         log.info("### RepatriationService.proceedRepatriation({}, {}, {}, {}) ####", reference, repatriationAccount.getAccountNumber(), accountOperation.getCode(), repatriationAccount.getAccountNumber());
@@ -124,7 +120,7 @@ public class RepatriationService {
         switchOperator(operator, accountOperation, repatriationAccount, amount, fees, repatriationRequestId, reference, repatriationMode, transType);
     }
 
-    private void switchOperator(Operator operator, AccountOperation accountOperation,RepatriationAccount repatriationAccount, Double amount, Double fees, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, String transType) {
+    private void switchOperator(Operator operator, AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Double fees, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, String transType) {
         String repatriationTransactionId = generateRef();
 
         switch (operator) {
@@ -173,14 +169,15 @@ public class RepatriationService {
     }
 
 
-
-    private void recallRepatriation(RepatriationTransaction repatriationTransaction) {
+    /*private void recallRepatriation(RepatriationTransaction repatriationTransaction) {
         log.info("### RepatriationService.recallRepatriation({}) ###", repatriationTransaction);
 
         List<TransactionFinal> transactions = transactionFinalRepository.findAllByRepatriationIsDone(Boolean.FALSE);
 
         transactions.forEach(transaction -> {
-            List<RepatriationTransaction> repatriations = repatriationTransactionRepository.repatriationRequestReference(transaction.getOperatorTransactionId());
+            List<RepatriationTransaction> repatriations = repatriationTransactionRepository.findByRepatriationRequestReference(transaction.getOperatorTransactionId())
+                    .stream()
+                    .collect(Collectors.groupingBy(RepatriationTransaction::getRepatriationRequestId));
 
             repatriations.forEach(repatriation -> {
                 if (canRelance(repatriation.getRepatriationTransactionId())) {
@@ -190,8 +187,7 @@ public class RepatriationService {
 
         });
 
-    }
-
+    }*/
 
 
     private DisbursementResponse airtelRepatriation(String accountNumber, Double amount, String transType, String repatriationReference) {
@@ -223,6 +219,8 @@ public class RepatriationService {
         return moovService.createTransaction(transactionMoovRequest);
     }
 
+
+
     private void updateBalanceAndSaveRepatriation(boolean statusRequest, Double amount, Double fees, Long repatriationId, AccountOperation accountOperation, String repatriationRequestReference, RepatriationMode repatriationMode, String phoneNumber, RepatriationAccount repatriationAccount, String repatriationTransactionId) {
         log.info("####  RepatriationService.updateBalanceAndSaveRepatriation: {} ", amount);
 
@@ -235,15 +233,23 @@ public class RepatriationService {
     }
 
     private void saveRepatriationTransaction(String repatriationRequestReference, Long repatriationRequestId, String status, RepatriationMode repatriationMode, Double amount, String phoneNumber, RepatriationAccount repatriationAccount, Double fees, String repatriationTransactionId) {
-        RepatriationTransaction repatriationTransaction = repatriationMapper.toRepatriationTransaction(repatriationRequestId, status, repatriationRequestReference, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
-        repatriationTransactionRepository.save(repatriationTransaction);
-
         // Mise a jour du statut de la requete de rapatriement
-        if  (repatriationMode.equals(RepatriationMode.MANUAL)) {
+        if (repatriationMode.equals(RepatriationMode.MANUAL)) {
             RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(repatriationRequestReference).orElseThrow();
-            repatriationRequest.setStatus(TransactionStatus.SUCCESS.name());
+            repatriationRequest.setStatus(status);
             repatriationRequestRepository.save(repatriationRequest);
+            return;
         }
+
+        if (repatriationMode.equals(RepatriationMode.AUTO)) {
+            if (status.equals(TransactionStatus.SUCCESS.name())) {
+                updateTransactionRepatriationStatus(Boolean.TRUE, repatriationTransactionId);
+            }
+
+            RepatriationTransaction repatriationTransaction = repatriationMapper.toRepatriationTransaction(repatriationRequestId, status, repatriationRequestReference, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
+            repatriationTransactionRepository.save(repatriationTransaction);
+        }
+
     }
 
     private void updateOperationAccountBalance(AccountOperation accountOperation, Double amount) {
@@ -277,7 +283,7 @@ public class RepatriationService {
 
         // Calculer le montant rapatrié aujourd'hui
         LocalDateTime startOfDay = now.toLocalDate().atStartOfDay();
-        
+
         double totalDailyRepatriation = repatriationTransactionRepository
                 .findByAccount_IdAndTransactionDateBetween(repatriationAccount.getId(), startOfDay, now)
                 .stream()
@@ -324,5 +330,13 @@ public class RepatriationService {
         return countR <= 6;
     }
 
+    private void updateTransactionRepatriationStatus(Boolean status, String transactionReference) {
+        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(transactionReference);
+
+        transactionFinal.ifPresent(aFinal -> {
+            aFinal.setRepatriationIsDone(status);
+            transactionFinalRepository.save(aFinal);
+        });
+    }
 
 }

@@ -10,5 +10,5 @@ import java.util.List;
 public interface RepatriationTransactionRepository extends JpaRepository<RepatriationTransaction, Long> {
     List<RepatriationTransaction> findByAccount_IdAndTransactionDateBetween(Long id, LocalDateTime startOfDay, LocalDateTime now);
 
-    List<RepatriationTransaction> repatriationRequestReference(String reference);
+    List<RepatriationTransaction> findByRepatriationRequestReference(String reference);
 }

@@ -42,6 +42,7 @@ public class AccountOperation {
     private String secretKey;
 
     @ManyToOne
+    @JoinColumn(name = "REPATRIATION_ACCOUNT_ID", referencedColumnName = "ID")
     private RepatriationAccount repatriationAccount;
 
     @Column(name = "REPATRIATION_THRESHOLD_AMOUNT")
