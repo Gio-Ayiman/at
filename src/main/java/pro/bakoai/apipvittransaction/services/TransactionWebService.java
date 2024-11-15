@@ -399,7 +399,7 @@ public class TransactionWebService {
                 sens = Sens.DEBIT;
             }
 
-            accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmount(), sens);
+            accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
         }
     }
 
@@ -476,7 +476,6 @@ public class TransactionWebService {
 
         saved.setSms(sms);
         transactionTestService.update(saved);
-
 
     }
 

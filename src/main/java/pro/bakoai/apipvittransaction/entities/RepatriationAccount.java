@@ -41,7 +41,7 @@ public class RepatriationAccount {
 
     @Column(name = "UPDATED_AT")
     private LocalDateTime updatedAt;
-    
+
     @ManyToOne
     @JoinColumn(name = "REPATRIATION_ACCOUNT_TYPE_ID", referencedColumnName = "ID")
     private RepatriationAccountType repatriationAccountType;

@@ -277,6 +277,8 @@ CREATE TABLE transaction_url (
     url_key character varying(255),
     visa_reference character varying(255),
     account_operation_id bigint,
+    repatriation_is_done boolean,
+    transaction_date timestamp(5),
     CONSTRAINT transaction_url_charge_check CHECK (((charge)::text = ANY ((ARRAY['MERCHANT'::character varying, 'CUSTOMER'::character varying])::text[]))),
     CONSTRAINT transaction_url_operation_check CHECK (((operation)::text = ANY ((ARRAY['PAYMENT'::character varying, 'GIVE_CHANGE'::character varying, 'MTS'::character varying])::text[]))),
     CONSTRAINT transaction_url_operator_check CHECK (((operator)::text = ANY ((ARRAY['AIRTEL_MONEY'::character varying, 'UBA'::character varying, 'MOOV_MONEY'::character varying, 'VISA_MASTERCARD'::character varying, 'UNKNOWN'::character varying, 'PAYPAL'::character varying])::text[]))),
