@@ -60,7 +60,7 @@ public class MoovService {
         log.info("Request moov status {}", transactionId);
 
         return restClient.get()
-                .uri("/transactions/status?transactionID={transactionId}&originatorConversation={originatorTransactionId}", transactionId, originatorTransactionID)
+                .uri("/transactions/status?transactionID={transactionId}&originatorConversationID={originatorTransactionId}", transactionId, originatorTransactionID)
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
                     // TODO Implement error handling
