@@ -6,10 +6,15 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.enums.Sens;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
+import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
+import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
 import java.util.Optional;
@@ -23,17 +28,27 @@ public class StatusService {
     private final VisaService visaService;
     private final Helper helper;
     private final TransactionRepository transactionRepository;
+    private final AccountOperationService accountOperationService;
+    private final TransactionFinalRepository transactionFinalRepository;
+    private final TransactionMapper transactionMapper;
 
     public void refreshStatus(String operatorTransactionId) {
         log.info("### TransactionService.refreshStatus({})", operatorTransactionId);
 
         Optional<Transaction> transaction = transactionRepository.findByOperatorTransactionId(operatorTransactionId);
+        TransactionStatus status;
+
 
         if (transaction.isPresent()) {
-            String status = getStatusFromOperatorStatus(transaction.get());
-            transaction.get().setStatus(TransactionStatus.valueOf(status));
-            transactionRepository.save(transaction.get());
+            status = TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction.get()));
+            transaction.get().setStatus(status);
+
+            TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction.get());
+            transactionFinalRepository.save(transactionFinal);
+            transactionRepository.delete(transaction.get());
+            updateBalanceFromTransaction(transactionFinal, status);
         }
+
     }
 
     private String getStatusFromOperatorStatus(AbstractTransaction transaction) {
@@ -56,6 +71,20 @@ public class StatusService {
             default -> {
                 return null;
             }
+        }
+    }
+
+    private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
+        if (status.equals(TransactionStatus.SUCCESS)) {
+            Sens sens = null;
+
+            if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+                sens = Sens.CREDIT;
+            } else if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+                sens = Sens.DEBIT;
+            }
+
+            accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
         }
     }
 }
