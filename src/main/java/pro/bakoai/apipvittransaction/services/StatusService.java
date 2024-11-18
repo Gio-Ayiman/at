@@ -17,6 +17,8 @@ import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -36,20 +38,19 @@ public class StatusService {
         log.info("### TransactionService.refreshStatus({})", operatorTransactionId);
 
         Optional<Transaction> transaction = transactionRepository.findByOperatorTransactionId(operatorTransactionId);
-        TransactionStatus status;
-
-
-        if (transaction.isPresent()) {
-            status = TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction.get()));
-            transaction.get().setStatus(status);
-
-            TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction.get());
-            transactionFinalRepository.save(transactionFinal);
-            transactionRepository.delete(transaction.get());
-            updateBalanceFromTransaction(transactionFinal, status);
-        }
-
+        transaction.ifPresent(value -> proceedStatus(value, getStatusFromOperatorStatus(value)));
     }
+
+
+    public void cronRefreshStatus() {
+        log.info("#### StatusService.cronGetStatus() ##########");
+
+        List<Transaction> transactions = transactionRepository.findPendingTransactionsOlderThanTenMinutes(TransactionStatus.PENDING, LocalDateTime.now().minusMinutes(10));
+
+        transactions.forEach(transaction ->
+            proceedStatus(transaction, getStatusFromOperatorStatus(transaction)));
+    }
+
 
     private String getStatusFromOperatorStatus(AbstractTransaction transaction) {
         switch (transaction.getOperator()) {
@@ -86,5 +87,14 @@ public class StatusService {
 
             accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
         }
+    }
+
+    private void proceedStatus(Transaction transaction, String status) {
+        transaction.setStatus(TransactionStatus.valueOf(status));
+
+        TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
+        transactionFinalRepository.save(transactionFinal);
+        transactionRepository.delete(transaction);
+        updateBalanceFromTransaction(transactionFinal, TransactionStatus.valueOf(status));
     }
 }

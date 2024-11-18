@@ -12,13 +12,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
-import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
 import pro.bakoai.apipvittransaction.enums.Service;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.services.StatusService;
 import pro.bakoai.apipvittransaction.services.TransactionService;
 import pro.bakoai.apipvittransaction.services.TransactionWebService;
@@ -105,7 +103,12 @@ public class TransactionResource {
     }
 
     @GetMapping("/refresh-status")
-    public void refreshVisaStatus(@RequestParam String operatorTransactionId) {
+    public void refreshStatus(@RequestParam String operatorTransactionId) {
         statusService.refreshStatus(operatorTransactionId);
+    }
+
+    @GetMapping("/cron-refresh-status")
+    public void cronRefreshStatus(){
+        statusService.cronRefreshStatus();
     }
 }

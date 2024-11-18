@@ -2,12 +2,14 @@ package pro.bakoai.apipvittransaction.repositories;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,4 +30,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation);
 
     List<Transaction> findAllByStatusAndOperator(TransactionStatus transactionStatus, Operator operator);
+    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.createdAt <= :timeLimit")
+    List<Transaction> findPendingTransactionsOlderThanTenMinutes(@Param("status") TransactionStatus status, @Param("timeLimit") LocalDateTime timeLimit);
 }
