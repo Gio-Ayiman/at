@@ -433,7 +433,7 @@ public class TransactionService {
     }
 
     public boolean proceedIfCallbackHasAlreadySent(AbstractTransaction transaction, TransactionStatus status) {
-        if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.equals(TransactionStatus.SUCCESS) && transaction.getOperator().equals(Operator.MOOV_MONEY)) {
+        if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.equals(TransactionStatus.SUCCESS)) {
             transaction.setStatus(status);
             AbstractTransaction transToSendCallback = null;
 
@@ -443,13 +443,15 @@ public class TransactionService {
             if (transaction instanceof Transaction trans)
                 transToSendCallback = transactionRepository.save(trans);
 
-            if (transToSendCallback != null)
+            if (transToSendCallback != null) {
+                updateBalanceFromTransaction(transToSendCallback, status);
                 callbackService.sendCallBack(transToSendCallback, transToSendCallback.getAccountOperation().getMerchant().getId(), transToSendCallback.getOperatorTransactionId());
+            }
 
             return true;
         }
 
-        if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && status.equals(TransactionStatus.FAILED) && transaction.getOperator().equals(Operator.MOOV_MONEY)) {
+        if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && status.equals(TransactionStatus.FAILED)) {
             // TODO : Implement send alert by email or WhatsApp
             return true;
         }
@@ -475,9 +477,11 @@ public class TransactionService {
 
             callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
 
-            transactionFinalRepository.save(transactionMapper.toTransactionFinal(updated));
+            if (status.equals(TransactionStatus.SUCCESS)) {
+                transactionFinalRepository.save(transactionMapper.toTransactionFinal(updated));
+                transactionRepository.delete(optionalTransaction.get());
+            }
 
-            transactionRepository.delete(optionalTransaction.get());
             updateBalanceFromTransaction(transaction, status);
             return;
         }
@@ -485,6 +489,8 @@ public class TransactionService {
         Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionId(referenceId);
         if (optionalTransactionFinal.isPresent()) {
             log.info("### TransactionService.updateTransactionV2: Transaction found in TransactionFinal table");
+
+            if (proceedIfCallbackHasAlreadySent(transaction, status)) return;
             transaction = optionalTransactionFinal.get();
             TransactionFinal updated = (TransactionFinal) transactionMapper.updateTransactionStatus(optionalTransactionFinal.get(), status, updatedBy);
 
@@ -493,7 +499,6 @@ public class TransactionService {
             callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
             transactionFinalRepository.save(updated);
             updateBalanceFromTransaction(transaction, status);
-            proceedIfCallbackHasAlreadySent(transaction, status);
             return;
         }
 

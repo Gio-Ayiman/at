@@ -2,6 +2,8 @@ package pro.bakoai.apipvittransaction.services;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
@@ -37,18 +39,38 @@ public class StatusService {
     public void refreshStatus(String operatorTransactionId) {
         log.info("### TransactionService.refreshStatus({})", operatorTransactionId);
 
+
         Optional<Transaction> transaction = transactionRepository.findByOperatorTransactionId(operatorTransactionId);
-        transaction.ifPresent(value -> proceedStatus(value, getStatusFromOperatorStatus(value)));
+
+        if (transaction.isPresent()) {
+            if (transaction.get().getStatus().equals(TransactionStatus.FAILED) || transaction.get().getStatus().equals(TransactionStatus.AMBIGUOUS) || transaction.get().getStatus().equals(TransactionStatus.PENDING)) {
+                proceedStatus(transaction.get(), TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction.get())));
+            }
+            return;
+        }
+
+        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(operatorTransactionId);
+        transactionFinal.ifPresent(value -> {
+            if (value.getStatus().equals(TransactionStatus.FAILED) || value.getStatus().equals(TransactionStatus.AMBIGUOUS) || value.getStatus().equals(TransactionStatus.PENDING))
+                proceedStatus(value, TransactionStatus.valueOf(getStatusFromOperatorStatus(value)));
+        });
     }
 
 
-    public void cronRefreshStatus() {
+    public void cronRefreshPendingStatus(int transactionLimit, long startMinutes, long endMinutes, TransactionStatus status) {
         log.info("#### StatusService.cronGetStatus() ##########");
+        Pageable pageable = PageRequest.of(0, transactionLimit);
 
-        List<Transaction> transactions = transactionRepository.findPendingTransactionsOlderThanTenMinutes(TransactionStatus.PENDING, LocalDateTime.now().minusMinutes(10));
 
-        transactions.forEach(transaction ->
-            proceedStatus(transaction, getStatusFromOperatorStatus(transaction)));
+        if (status.equals(TransactionStatus.PENDING) || status.equals(TransactionStatus.AMBIGUOUS)) {
+            List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(status,
+                    LocalDateTime.now().minusMinutes(startMinutes),
+                    LocalDateTime.now().minusMinutes(endMinutes),
+                    pageable);
+
+            transactions.forEach(transaction ->
+                    proceedStatus(transaction, TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction))));
+        }
     }
 
 
@@ -89,12 +111,43 @@ public class StatusService {
         }
     }
 
-    private void proceedStatus(Transaction transaction, String status) {
-        transaction.setStatus(TransactionStatus.valueOf(status));
+    private void proceedStatus(AbstractTransaction transaction, TransactionStatus status) {
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.equals(TransactionStatus.SUCCESS)) {
+                //TODO send notification email and whatsapp
+            }
 
-        TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
-        transactionFinalRepository.save(transactionFinal);
-        transactionRepository.delete(transaction);
-        updateBalanceFromTransaction(transactionFinal, TransactionStatus.valueOf(status));
+            if ((transaction.getStatus().equals(TransactionStatus.PENDING) || transaction.getStatus().equals(TransactionStatus.AMBIGUOUS) || transaction.getStatus().equals(TransactionStatus.FAILED)) && status.equals(TransactionStatus.FAILED)) {
+                transaction.setStatus(status);
+
+                if (transaction instanceof Transaction transaction1) {
+                    TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction1);
+                    transactionFinalRepository.save(transactionFinal);
+                    transactionRepository.delete(transaction1);
+                }
+
+                if (transaction instanceof TransactionFinal transactionFinal) {
+                    transactionFinal.setStatus(status);
+                    transactionFinalRepository.save(transactionFinal);
+                }
+            }
+        }
+
+        if ((transaction.getOperation().equals(TransactionOperation.PAYMENT) && !transaction.getStatus().equals(TransactionStatus.SUCCESS))) {
+            transaction.setStatus(status);
+
+            if (transaction instanceof Transaction transaction1) {
+                TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction1);
+                transactionFinalRepository.save(transactionFinal);
+                transactionRepository.delete(transaction1);
+                updateBalanceFromTransaction(transactionFinal, status);
+            }
+
+            if (transaction instanceof TransactionFinal transactionFinal) {
+                transactionFinal.setStatus(status);
+                transactionFinalRepository.save(transactionFinal);
+                updateBalanceFromTransaction(transactionFinal, transactionFinal.getStatus());
+            }
+        }
     }
 }

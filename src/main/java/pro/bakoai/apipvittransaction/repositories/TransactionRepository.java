@@ -1,5 +1,6 @@
 package pro.bakoai.apipvittransaction.repositories;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,5 +32,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     List<Transaction> findAllByStatusAndOperator(TransactionStatus transactionStatus, Operator operator);
     @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.createdAt <= :timeLimit")
-    List<Transaction> findPendingTransactionsOlderThanTenMinutes(@Param("status") TransactionStatus status, @Param("timeLimit") LocalDateTime timeLimit);
+    List<Transaction> findPendingTransactionsOlderThanTenMinutes(@Param("status") TransactionStatus status, @Param("timeLimit") LocalDateTime timeLimit, Pageable pageable);
+
+    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.transactionDate BETWEEN :startTime AND :timeLimit ORDER BY t.transactionDate ASC")
+    List<Transaction> findTransactionsWithinDateRange(@Param("status") TransactionStatus status,
+                                                      @Param("startTime") LocalDateTime startTime,
+                                                      @Param("timeLimit") LocalDateTime timeLimit,
+                                                      Pageable pageable);
 }

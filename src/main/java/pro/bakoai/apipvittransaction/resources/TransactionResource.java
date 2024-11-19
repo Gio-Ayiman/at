@@ -17,6 +17,7 @@ import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
 import pro.bakoai.apipvittransaction.enums.Service;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.services.StatusService;
 import pro.bakoai.apipvittransaction.services.TransactionService;
 import pro.bakoai.apipvittransaction.services.TransactionWebService;
@@ -108,7 +109,9 @@ public class TransactionResource {
     }
 
     @GetMapping("/cron-refresh-status")
-    public void cronRefreshStatus(){
-        statusService.cronRefreshStatus();
+    public void cronRefreshPendingStatus(@RequestParam(name = "transactionLimit") int transLimit, @RequestParam(name = "startMinutes") long startMinutes,
+                                         @RequestParam(name = "endMinutes") long endMinutes,
+                                         @RequestParam(name = "status") TransactionStatus status){
+        statusService.cronRefreshPendingStatus(transLimit, startMinutes, endMinutes, status);
     }
 }
