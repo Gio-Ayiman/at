@@ -14,7 +14,9 @@ import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.repositories.OperatorFeeScheduleRepository;
 import pro.bakoai.apipvittransaction.repositories.PvitFeeScheduleRepository;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
@@ -63,6 +65,14 @@ public class FeeScheduleService {
         });
 
         return Helper.feesCalculation(feeSchedules, amount);
+    }
+
+    public Double getMin(String operatorCode) {
+        Optional<PVitFeeSchedule> feeSchedule = feeScheduleRepository.findAllByOperatorCode(operatorCode).stream().min(Comparator.comparingDouble(PVitFeeSchedule::getMin));
+
+        if (feeSchedule.isPresent()) return feeSchedule.get().getMin();
+
+        throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED);
     }
 
     public Double operatorFeesScheduleCalculation(TransactionOperation transactionType, Operator operator, Double amount) {

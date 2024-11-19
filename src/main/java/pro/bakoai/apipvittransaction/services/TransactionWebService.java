@@ -260,6 +260,7 @@ public class TransactionWebService {
         transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
 
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+        Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
 
         if (accountOperation.getEnvironment().equals(Environment.TEST)) {
 

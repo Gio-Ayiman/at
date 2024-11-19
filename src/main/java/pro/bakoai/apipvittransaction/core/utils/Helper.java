@@ -186,6 +186,10 @@ public class Helper {
                 : transaction.getAmount();
     }
 
+    public Double getMinAmount(Operator operatorCode) {
+        return feeScheduleService.getMin(operatorCode.name());
+    }
+
 
     public static Operator getGabonRightOperator(String customerAccountNumber) {
         if (customerAccountNumber.startsWith("077") || customerAccountNumber.startsWith("076") ||
@@ -387,6 +391,11 @@ public class Helper {
         if (currency.equals("XAF")) return "CFA";
 
         return currency;
+    }
+
+    public static void checkMinAmount(Double amount, Double min) {
+        log.info("### Helper.checkMinAmount({}, {})", amount, min);
+        if (amount < min) throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_AMOUNT_TOO_LOW);
     }
 
 

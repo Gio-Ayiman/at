@@ -210,6 +210,8 @@ public class TransactionService {
         transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
 
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+        Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
+
 
         if (transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
             return airtelTransaction(transaction, transactionAmounts.getAmountSentToOperator(), accountOperation, fees);

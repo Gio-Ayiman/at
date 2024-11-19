@@ -35,6 +35,7 @@ public enum ErrorEnum {
 
     // TRANSACTION
     TRANSACTION_REFERENCE_ALREADY_EXISTS(409,5000, "TRANSACTION_REFERENCE_ALREADY_EXISTS", "The reference identifier %s already exists"),
+    TRANSACTION_AMOUNT_TOO_LOW(403, 3018, "TRANSACTION_AMOUNT_TOO_LOW", "The transaction amount is below the minimum allowed threshold"),
     AMBIGUOUS_TRANSACTION(409,5001, "AMBIGUOUS_TRANSACTION", "The transaction is ambiguous"),
     TRANSACTION_NOT_FOUND(404,4007, "TRANSACTION_NOT_FOUND", "This transaction %s is not found"),
     TRANSACTION_EXPIRED(410,6000, "TRANSACTION_EXPIRED", "This transaction has expired"),

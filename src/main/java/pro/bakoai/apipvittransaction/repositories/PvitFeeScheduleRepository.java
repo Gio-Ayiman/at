@@ -7,4 +7,6 @@ import java.util.List;
 @Repository
 public interface PvitFeeScheduleRepository extends FeeScheduleRepository<PVitFeeSchedule> {
     List<PVitFeeSchedule> findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(String operatorCode, String typeTransactionCode, Long operationAccountId);
+
+    List<PVitFeeSchedule> findAllByOperatorId(Long id);
 }
