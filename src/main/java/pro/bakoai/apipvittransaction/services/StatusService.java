@@ -73,6 +73,14 @@ public class StatusService {
         }
     }
 
+    public void cronCheckSuccessTransactionOnEventTable() {
+        log.info("### cronCheckSuccessTransactionOnEventTable() ###");
+
+        List<Transaction> transactions = transactionRepository.findAllByStatus(TransactionStatus.SUCCESS);
+
+        transactions.forEach(this::moveAndDeleteTransaction);
+    }
+
 
     private String getStatusFromOperatorStatus(AbstractTransaction transaction) {
         switch (transaction.getOperator()) {
@@ -121,9 +129,7 @@ public class StatusService {
                 transaction.setStatus(status);
 
                 if (transaction instanceof Transaction transaction1) {
-                    TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction1);
-                    transactionFinalRepository.save(transactionFinal);
-                    transactionRepository.delete(transaction1);
+                    moveAndDeleteTransaction(transaction1);
                 }
 
                 if (transaction instanceof TransactionFinal transactionFinal) {
@@ -149,5 +155,11 @@ public class StatusService {
                 updateBalanceFromTransaction(transactionFinal, transactionFinal.getStatus());
             }
         }
+    }
+
+    private void moveAndDeleteTransaction(Transaction transaction) {
+        TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
+        transactionFinalRepository.save(transactionFinal);
+        transactionRepository.delete(transaction);
     }
 }

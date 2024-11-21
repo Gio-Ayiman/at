@@ -39,4 +39,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
                                                       @Param("startTime") LocalDateTime startTime,
                                                       @Param("timeLimit") LocalDateTime timeLimit,
                                                       Pageable pageable);
+
+    List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
 }

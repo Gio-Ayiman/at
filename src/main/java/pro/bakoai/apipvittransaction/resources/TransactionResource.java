@@ -114,4 +114,9 @@ public class TransactionResource {
                                          @RequestParam(name = "status") TransactionStatus status){
         statusService.cronRefreshPendingStatus(transLimit, startMinutes, endMinutes, status);
     }
+
+    @GetMapping("/cron-check-success-status")
+    public void cronCheckSuccessStatus() {
+        statusService.cronCheckSuccessTransactionOnEventTable();
+    }
 }
