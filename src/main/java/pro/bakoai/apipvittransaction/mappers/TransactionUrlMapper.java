@@ -45,7 +45,7 @@ public class TransactionUrlMapper {
                 .callbackContentType(transaction.getCallbackContentType())
                 .accountOperation(accountOperation)
                 .transactionDate(transaction.getTransactionDate())
-                .isMerchantFinalTransaction(transaction.getIsMerchantFinalTransaction())
+                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .build();
     }
 
@@ -91,7 +91,7 @@ public class TransactionUrlMapper {
                 .isUsed(transactionUrl.isUsed())
                 .isOpened(transactionUrl.isOpened())
                 .transactionDate(transactionUrl.getTransactionDate())
-                .isMerchantFinalTransaction(transactionUrl.getIsMerchantFinalTransaction())
+                .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
                 .build();
     }
 
@@ -137,7 +137,7 @@ public class TransactionUrlMapper {
                 .isUsed(transactionUrl.isUsed())
                 .isOpened(transactionUrl.isOpened())
                 .transactionDate(transactionUrl.getTransactionDate())
-                .isMerchantFinalTransaction(transactionUrl.getIsMerchantFinalTransaction())
+                .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
                 .build();
     }
 

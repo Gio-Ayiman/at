@@ -213,6 +213,7 @@ public class TransactionService {
         transaction.setAccountOperation(accountOperation);
         transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
         transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
+        transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
@@ -298,7 +299,7 @@ public class TransactionService {
         if(Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner, phoneNumber);
-            transaction.setIsMerchantFinalTransaction(Boolean.TRUE);
+            transaction.setMerchantFinalTransaction(Boolean.TRUE);
         }
 
 
@@ -557,7 +558,7 @@ public class TransactionService {
     }
 
     private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
-        if (transaction.getIsMerchantFinalTransaction()) return;
+        if (transaction.isMerchantFinalTransaction()) return;
 
         if (status.equals(TransactionStatus.SUCCESS)) {
             Sens sens = null;

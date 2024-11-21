@@ -12,7 +12,6 @@ import lombok.experimental.SuperBuilder;
 @ToString
 @SuperBuilder
 @AllArgsConstructor
-@NoArgsConstructor
 @Table(name = "TRANSACTION_TEST")
 public class TransactionTest extends AbstractTransaction{
 

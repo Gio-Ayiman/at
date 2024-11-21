@@ -239,7 +239,7 @@ public class TransactionMapper {
                 .opCharge(transaction.getOpCharge())
                 .visaReference(transaction.getVisaReference())
                 .transactionDate(transaction.getTransactionDate())
-                .isMerchantFinalTransaction(transaction.getIsMerchantFinalTransaction())
+                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .build();
 
     }
@@ -281,7 +281,7 @@ public class TransactionMapper {
                 .amountSentToOperator(abstractTransaction.getAmountSentToOperator())
                 .opCharge(abstractTransaction.getOpCharge())
                 .transactionDate(abstractTransaction.getTransactionDate())
-                .isMerchantFinalTransaction(abstractTransaction.getIsMerchantFinalTransaction())
+                .isMerchantFinalTransaction(abstractTransaction.isMerchantFinalTransaction())
                 .build()).orElse(null);
 
     }
@@ -327,7 +327,7 @@ public class TransactionMapper {
                 .amountSentToOperator(transaction.getAmountSentToOperator())
                 .opCharge(transaction.getOpCharge())
                 .transactionDate(transaction.getTransactionDate())
-                .isMerchantFinalTransaction(transaction.getIsMerchantFinalTransaction())
+                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .build();
     }
 
