@@ -290,6 +290,13 @@ public class TransactionService {
     private TransactionInstantResponse moovTransaction(Transaction transaction, Double amount, AccountOperation accountOperation, TransactionCharge chargeOwner) {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner);
 
+        if(Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
+            String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
+            transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner, phoneNumber);
+            transaction.setIsMerchantFinalTransaction(Boolean.TRUE);
+        }
+
+
         if (accountOperation.getEnvironment().equals(Environment.TEST)) {
             return makeTransactionTest(transaction, amount, accountOperation);
         } else {
@@ -523,6 +530,8 @@ public class TransactionService {
     }
 
     private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
+        if (transaction.getIsMerchantFinalTransaction()) return;
+
         if (status.equals(TransactionStatus.SUCCESS)) {
             Sens sens = null;
 

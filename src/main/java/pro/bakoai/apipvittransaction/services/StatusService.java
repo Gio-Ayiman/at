@@ -106,6 +106,8 @@ public class StatusService {
     }
 
     private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
+        if (transaction.getIsMerchantFinalTransaction()) return;
+
         if (status.equals(TransactionStatus.SUCCESS)) {
             Sens sens = null;
 

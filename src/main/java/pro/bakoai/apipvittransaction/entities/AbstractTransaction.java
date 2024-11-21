@@ -152,4 +152,7 @@ public abstract class AbstractTransaction {
 
     @Column(name = "REPATRIATION_IS_DONE")
     private Boolean repatriationIsDone;
+
+    @Column(name = "IS_MERCHANT_FINAL_TRANSACTION")
+    private Boolean isMerchantFinalTransaction;
 }

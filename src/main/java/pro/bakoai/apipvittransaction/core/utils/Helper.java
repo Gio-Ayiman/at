@@ -1,17 +1,15 @@
 package pro.bakoai.apipvittransaction.core.utils;
 
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.catalina.core.ApplicationContext;
 import org.apache.commons.codec.binary.Base64;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.*;
-import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 
@@ -120,7 +118,6 @@ public class Helper {
     }
 
 
-
     public static String encodeBase64UrlSafe(String value) {
         return Base64.encodeBase64URLSafeString(value.getBytes());
     }
@@ -137,6 +134,24 @@ public class Helper {
         }
 
         return phoneNumber;
+    }
+
+    public static Boolean isRepatriationAccountIsMoovMerchant(AccountOperation accountOperation) {
+        if (accountOperation.getRepatriationAccount() != null)
+            return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
+
+        return false;
+    }
+
+    public static String getPhoneNumberOfRepatriationAccountFromOperationAccount(AccountOperation accountOperation) {
+        return accountOperation.getRepatriationAccount().getAccountNumber();
+    }
+
+    public static String getTypeByRepatriationAccount(RepatriationAccount repatriationAccount) {
+        if (repatriationAccount.getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue()) ||
+                repatriationAccount.getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue()))
+            return "B2B";
+        return "B2C";
     }
 
 
@@ -196,7 +211,7 @@ public class Helper {
                 customerAccountNumber.startsWith("074")) {
             return Operator.AIRTEL_MONEY;
         } else if (customerAccountNumber.startsWith("065") || customerAccountNumber.startsWith("060")
-                || customerAccountNumber.startsWith("062")|| customerAccountNumber.startsWith("066")) {
+                || customerAccountNumber.startsWith("062") || customerAccountNumber.startsWith("066")) {
             return Operator.MOOV_MONEY;
         }
 
@@ -225,7 +240,7 @@ public class Helper {
                 return String.format(Message.SMS_GIVE_CHANGE, saved.getAmount(), saved.getMsisdn(), accountOperation.getBalance());
             }
         } else {
-            return  "Transaction échouée";
+            return "Transaction échouée";
         }
     }
 
@@ -318,7 +333,8 @@ public class Helper {
             if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
                 amountReversed = transaction.getAmount();
                 switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY, VISA_MASTERCARD -> amountSentToOperator = transaction.getAmount() - (fees + opFees);
+                    case AIRTEL_MONEY, VISA_MASTERCARD ->
+                            amountSentToOperator = transaction.getAmount() - (fees + opFees);
                     case MOOV_MONEY -> amountSentToOperator += 0;
                 }
             }
@@ -330,7 +346,7 @@ public class Helper {
                         amountReversed = transaction.getAmount() + opFees;
                         amountSentToOperator = transaction.getAmount() - fees;
                     }
-                    case MOOV_MONEY ->  {
+                    case MOOV_MONEY -> {
                         amountReversed = transaction.getAmount();
                         amountSentToOperator += 0;
                     }
@@ -348,6 +364,8 @@ public class Helper {
     }
 
     public static void checkAccountBalance(AbstractTransaction transaction, AccountOperation accountOperation, Double fees, Double opFees) {
+        if (isRepatriationAccountIsMoovMerchant(accountOperation)) return;
+
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount() > accountOperation.getBalance())) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);

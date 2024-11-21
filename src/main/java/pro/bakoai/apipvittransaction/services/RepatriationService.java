@@ -74,16 +74,17 @@ public class RepatriationService {
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
 
         if (accountOperation.isAutoRepatriation()) {
-            RepatriationAccount repatriationAccount = accountOperation.getRepatriationAccount();
-
-            proceedRepatriation(
-                    accountOperation,
-                    repatriationAccount,
-                    transactionAmount,
-                    null,
-                    transactionReference,
-                    RepatriationMode.AUTO
-            );
+            if (!Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
+                RepatriationAccount repatriationAccount = accountOperation.getRepatriationAccount();
+                proceedRepatriation(
+                        accountOperation,
+                        repatriationAccount,
+                        transactionAmount,
+                        null,
+                        transactionReference,
+                        RepatriationMode.AUTO
+                );
+            }
         }
 
 
@@ -264,9 +265,10 @@ public class RepatriationService {
     private String getType(RepatriationAccount repatriationAccount) {
         log.info("#### RepatriationAccountService.getType({}) : Get type ###", repatriationAccount.getId());
 
-        RepatriationOperator operator = repatriationAccount.getRepatriationAccountType().getRepatriationOperator();
+//        RepatriationOperator operator = repatriationAccount.getRepatriationAccountType().getRepatriationOperator();
 
-        return getTransTypeByOperator(operator, repatriationAccount.getRepatriationAccountType().getRepatriationOperation().getCode());
+//        return getTransTypeByOperator(operator, repatriationAccount.getRepatriationAccountType().getRepatriationOperation().getCode());
+        return Helper.getTypeByRepatriationAccount(repatriationAccount);
     }
 
 

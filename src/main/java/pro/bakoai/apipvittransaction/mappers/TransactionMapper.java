@@ -239,6 +239,7 @@ public class TransactionMapper {
                 .opCharge(transaction.getOpCharge())
                 .visaReference(transaction.getVisaReference())
                 .transactionDate(transaction.getTransactionDate())
+                .isMerchantFinalTransaction(transaction.getIsMerchantFinalTransaction())
                 .build();
 
     }
@@ -280,6 +281,7 @@ public class TransactionMapper {
                 .amountSentToOperator(abstractTransaction.getAmountSentToOperator())
                 .opCharge(abstractTransaction.getOpCharge())
                 .transactionDate(abstractTransaction.getTransactionDate())
+                .isMerchantFinalTransaction(abstractTransaction.getIsMerchantFinalTransaction())
                 .build()).orElse(null);
 
     }
@@ -325,6 +327,7 @@ public class TransactionMapper {
                 .amountSentToOperator(transaction.getAmountSentToOperator())
                 .opCharge(transaction.getOpCharge())
                 .transactionDate(transaction.getTransactionDate())
+                .isMerchantFinalTransaction(transaction.getIsMerchantFinalTransaction())
                 .build();
     }
 
@@ -347,6 +350,21 @@ public class TransactionMapper {
         return TransactionMoovRequest.builder()
                 .transactionId(transaction.getOperatorTransactionId())
                 .customerPhoneNumber(transaction.getMsisdn())
+                .amount(amount)
+                .merchantReference(transaction.getTransactionId())
+                .currency(transaction.getCurrency())
+                .userInformation(transaction.getFreeInfo())
+                .ownerCharge(chargeOwner.name())
+                .transactionType(transaction.getOperation())
+                .build();
+    }
+
+    public TransactionMoovRequest toMoovTransactionRequest(AbstractTransaction transaction, Double amount, TransactionCharge chargeOwner, String merchantAccountNumber) {
+
+        return TransactionMoovRequest.builder()
+                .transactionId(transaction.getOperatorTransactionId())
+                .customerPhoneNumber(transaction.getMsisdn())
+                .merchantPhoneNumber(merchantAccountNumber)
                 .amount(amount)
                 .merchantReference(transaction.getTransactionId())
                 .currency(transaction.getCurrency())
