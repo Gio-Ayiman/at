@@ -138,21 +138,27 @@ public abstract class AbstractTransaction {
     protected String callbackContentType;
 
     @Column(name = "VISA_REFERENCE")
-    private String visaReference;
+    protected String visaReference;
 
     @ManyToOne
     @JoinColumn(name = "ACCOUNT_OPERATION_ID", referencedColumnName = "ID")
-    private AccountOperation accountOperation;
+    protected AccountOperation accountOperation;
 
     @Column(name = "SMS")
-    private String sms;
+    protected String sms;
 
     @Column(name = "TRANSACTION_DATE")
-    private LocalDateTime transactionDate;
+    protected LocalDateTime transactionDate;
 
     @Column(name = "REPATRIATION_IS_DONE")
-    private Boolean repatriationIsDone;
+    protected Boolean repatriationIsDone;
 
     @Column(name = "IS_MERCHANT_FINAL_TRANSACTION")
-    private Boolean isMerchantFinalTransaction;
+    protected Boolean isMerchantFinalTransaction;
+
+    @Column(name = "RESPONSE_CODE")
+    protected Integer responseCode;
+
+    @Column(name = "MERCHANT_RESPONSE_CODE")
+    protected Integer merchantResponseCode;
 }

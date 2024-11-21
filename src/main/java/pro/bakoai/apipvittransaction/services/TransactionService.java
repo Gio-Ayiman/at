@@ -113,11 +113,16 @@ public class TransactionService {
 
             accountOperation = accountOperationService.getOneByCode(optionalTransaction.get().getOperationAccount());
 
-            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+            CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
 
-            transactionFinalRepository.save(transactionMapper.toTransactionFinal(updated));
-
+            TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(updated);
+            transactionFinalRepository.save(transactionFinal);
             transactionRepository.delete(optionalTransaction.get());
+
+            completableFuture.thenAccept(callbackResponse -> {
+                transactionFinal.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
+                transactionFinalRepository.save(transactionFinal);
+            });
         } else if (optionalTransactionFinal.isPresent()) {
             log.info("### TransactionService.updateTransactionStatus: Transaction found in TransactionFinal table");
             transaction = optionalTransactionFinal.get();
@@ -452,7 +457,16 @@ public class TransactionService {
 
             if (transToSendCallback != null) {
                 updateBalanceFromTransaction(transToSendCallback, status);
-                callbackService.sendCallBack(transToSendCallback, transToSendCallback.getAccountOperation().getMerchant().getId(), transToSendCallback.getOperatorTransactionId());
+                CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transToSendCallback, transToSendCallback.getAccountOperation().getMerchant().getId(), transToSendCallback.getOperatorTransactionId());
+                completableFuture.thenAccept(callbackResponse -> {
+                    transaction.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
+                });
+
+                if (transaction instanceof TransactionFinal trans)
+                    transactionFinalRepository.save(trans);
+
+                if (transaction instanceof Transaction trans)
+                    transactionRepository.save(trans);
             }
 
             return true;
@@ -482,12 +496,19 @@ public class TransactionService {
 
             accountOperation = accountOperationService.getOneByCode(optionalTransaction.get().getOperationAccount());
 
-            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+            CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+
+            TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(updated);
 
             if (status.equals(TransactionStatus.SUCCESS)) {
-                transactionFinalRepository.save(transactionMapper.toTransactionFinal(updated));
+                transactionFinalRepository.save(transactionFinal);
                 transactionRepository.delete(optionalTransaction.get());
             }
+
+            completableFuture.thenAccept(callbackResponse -> {
+                transactionFinal.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
+                transactionFinalRepository.save(transactionFinal);
+            });
 
             updateBalanceFromTransaction(transaction, status);
             return;
@@ -503,8 +524,14 @@ public class TransactionService {
 
             accountOperation = accountOperationService.getOneByCode(optionalTransactionFinal.get().getOperationAccount());
 
-            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+            CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
             transactionFinalRepository.save(updated);
+
+            completableFuture.thenAccept(callbackResponse -> {
+                updated.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
+                transactionFinalRepository.save(updated);
+            });
+
             updateBalanceFromTransaction(transaction, status);
             return;
         }
