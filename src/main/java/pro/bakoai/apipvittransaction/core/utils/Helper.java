@@ -137,7 +137,7 @@ public class Helper {
     }
 
     public static Boolean isRepatriationAccountIsMoovMerchant(AccountOperation accountOperation) {
-        if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive())
+        if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive() && accountOperation.isAutoRepatriation())
             return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
 
         return false;
