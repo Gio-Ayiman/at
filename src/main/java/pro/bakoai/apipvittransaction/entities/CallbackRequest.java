@@ -24,4 +24,5 @@ public class CallbackRequest {
     private int code;
     private String url;
     private String callbackMediaType;
+    private pro.bakoai.apipvittransaction.enums.Operator operator;
 }

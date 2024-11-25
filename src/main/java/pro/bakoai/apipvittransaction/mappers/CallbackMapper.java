@@ -29,6 +29,7 @@ public class CallbackMapper {
                 .code(code)
                 .url(transaction.getCallbackUrl())
                 .callbackMediaType(callbackMediatype)
+                .operator(transaction.getOperator())
                 .build();
     }
 
@@ -47,6 +48,7 @@ public class CallbackMapper {
                 .code(code)
                 .url(transaction.getCallbackUrl())
                 .callbackMediaType(callbackMediatype)
+                .operator(transaction.getOperator())
                 .build();
     }
 }
