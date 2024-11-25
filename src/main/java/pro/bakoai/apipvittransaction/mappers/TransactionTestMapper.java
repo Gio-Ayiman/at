@@ -62,6 +62,8 @@ public class TransactionTestMapper {
                 .visaReference(transaction.getVisaReference())
                 .transactionDate(transaction.getTransactionDate())
                 .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantResponseCode(transaction.getMerchantResponseCode())
+                .responseCode(transaction.getResponseCode())
                 .build();
     }
 }

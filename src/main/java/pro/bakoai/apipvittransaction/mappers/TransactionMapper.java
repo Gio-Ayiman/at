@@ -240,6 +240,8 @@ public class TransactionMapper {
                 .visaReference(transaction.getVisaReference())
                 .transactionDate(transaction.getTransactionDate())
                 .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantResponseCode(transaction.getMerchantResponseCode())
+                .responseCode(transaction.getResponseCode())
                 .build();
 
     }
@@ -282,6 +284,8 @@ public class TransactionMapper {
                 .opCharge(abstractTransaction.getOpCharge())
                 .transactionDate(abstractTransaction.getTransactionDate())
                 .isMerchantFinalTransaction(abstractTransaction.isMerchantFinalTransaction())
+                .merchantResponseCode(abstractTransaction.getMerchantResponseCode())
+                .responseCode(abstractTransaction.getResponseCode())
                 .build()).orElse(null);
 
     }
@@ -328,6 +332,8 @@ public class TransactionMapper {
                 .opCharge(transaction.getOpCharge())
                 .transactionDate(transaction.getTransactionDate())
                 .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantResponseCode(transaction.getMerchantResponseCode())
+                .responseCode(transaction.getResponseCode())
                 .build();
     }
 

@@ -46,6 +46,8 @@ public class TransactionUrlMapper {
                 .accountOperation(accountOperation)
                 .transactionDate(transaction.getTransactionDate())
                 .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantResponseCode(transaction.getMerchantResponseCode())
+                .responseCode(transaction.getResponseCode())
                 .build();
     }
 
@@ -92,6 +94,8 @@ public class TransactionUrlMapper {
                 .isOpened(transactionUrl.isOpened())
                 .transactionDate(transactionUrl.getTransactionDate())
                 .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
+                .merchantResponseCode(transactionUrl.getMerchantResponseCode())
+                .responseCode(transactionUrl.getResponseCode())
                 .build();
     }
 
@@ -138,6 +142,8 @@ public class TransactionUrlMapper {
                 .isOpened(transactionUrl.isOpened())
                 .transactionDate(transactionUrl.getTransactionDate())
                 .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
+                .merchantResponseCode(transactionUrl.getMerchantResponseCode())
+                .responseCode(transactionUrl.getResponseCode())
                 .build();
     }
 

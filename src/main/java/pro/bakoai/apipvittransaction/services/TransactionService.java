@@ -296,7 +296,7 @@ public class TransactionService {
     private TransactionInstantResponse moovTransaction(Transaction transaction, Double amount, AccountOperation accountOperation, TransactionCharge chargeOwner) {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner);
 
-        if(Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
+        if (Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, transaction.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner, phoneNumber);
@@ -500,16 +500,17 @@ public class TransactionService {
 
             CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
 
-            TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(updated);
-
-            if (status.equals(TransactionStatus.SUCCESS)) {
-                transactionFinalRepository.save(transactionFinal);
-                transactionRepository.delete(optionalTransaction.get());
-            }
 
             completableFuture.thenAccept(callbackResponse -> {
-                transactionFinal.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
-                transactionFinalRepository.save(transactionFinal);
+                updated.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
+
+                if (status.equals(TransactionStatus.SUCCESS)) {
+                    TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(updated);
+                    transactionFinalRepository.save(transactionFinal);
+                    transactionRepository.delete(optionalTransaction.get());
+                } else {
+                    transactionRepository.save(updated);
+                }
             });
 
             updateBalanceFromTransaction(transaction, status);
