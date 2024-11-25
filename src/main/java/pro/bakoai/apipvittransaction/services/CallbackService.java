@@ -39,6 +39,7 @@ public class CallbackService {
 
         CallbackRequest request = callbackMapper.toCallBackRequest(operatorReferenceId, transaction, callbackMediaType);
 
+        log.info("### CallbackService.sendCallBack status ==> ({})", transaction.getStatus());
         if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && transaction.getOperation().equals(TransactionOperation.PAYMENT))
             repatriationService.autoRepatriation(transaction.getOperationAccount(), transaction.getAmountReversed(), transaction.getOperatorTransactionId());
 

@@ -447,6 +447,7 @@ public class TransactionService {
     }
 
     public boolean proceedIfCallbackHasAlreadySent(AbstractTransaction transaction, TransactionStatus status) {
+        log.info("#### TransactionService.proceedIfCallbackHasAlreadySent");
         if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.equals(TransactionStatus.SUCCESS)) {
             transaction.setStatus(status);
             AbstractTransaction transToSendCallback = null;
@@ -471,17 +472,21 @@ public class TransactionService {
                     transactionRepository.save(trans);
             }
 
+            log.info("### Callback has already sent ####");
+
             return true;
         }
 
         if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && status.equals(TransactionStatus.FAILED)) {
             // TODO : Implement send alert by email or WhatsApp
+            log.info("### Callback has already sent ####");
             return true;
         }
 
         return false;
     }
 
+    @Transactional
     public void updateTransactionV2(String referenceId, TransactionStatus status, String updatedBy, String operatorReferenceId) {
         AbstractTransaction transaction = null;
         AccountOperation accountOperation;
@@ -502,6 +507,7 @@ public class TransactionService {
 
 
             completableFuture.thenAccept(callbackResponse -> {
+                /*updateBalanceFromTransaction(updated, status);
                 updated.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
 
                 if (status.equals(TransactionStatus.SUCCESS)) {
@@ -510,10 +516,31 @@ public class TransactionService {
                     transactionRepository.delete(optionalTransaction.get());
                 } else {
                     transactionRepository.save(updated);
+                }*/
+
+                try {
+                    log.info("Updating balance for transaction: {}", updated.getOperatorTransactionId());
+
+                    updateBalanceFromTransaction(updated, status);
+
+                    updated.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
+
+                    if (status.equals(TransactionStatus.SUCCESS)) {
+                        log.info("Transaction successful, moving to TransactionFinal table for ID: {}", updated.getOperatorTransactionId());
+
+                        TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(updated);
+                        transactionFinalRepository.save(transactionFinal);
+
+                        transactionRepository.delete(optionalTransaction.get());
+                    } else {
+                        log.info("Transaction not successful, updating current record for ID: {}", updated.getId());
+                        transactionRepository.save(updated);
+                    }
+                } catch (Exception e) {
+                    log.error("Error occurred while processing the transaction: {}", updated.getId(), e);
                 }
             });
 
-            updateBalanceFromTransaction(transaction, status);
             return;
         }
 
@@ -560,6 +587,7 @@ public class TransactionService {
     }
 
     private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
+        log.info("#### TransactionService.updateBalanceFromTransaction({})", status);
         if (transaction.isMerchantFinalTransaction()) return;
 
         if (status.equals(TransactionStatus.SUCCESS)) {
@@ -571,7 +599,9 @@ public class TransactionService {
                 sens = Sens.DEBIT;
             }
 
+            log.info("TS current balance {}, {}", transaction.getAccountOperation().getBalance(), transaction.getAmountReversed());
             accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
+            log.info("TS balance after payment {}", transaction.getAccountOperation().getBalance());
         }
     }
 

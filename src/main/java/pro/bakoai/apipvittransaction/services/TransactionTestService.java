@@ -159,9 +159,9 @@ public class TransactionTestService {
 
     public Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_Id(String transactionId, Long merchantId, TransactionOperation operation) {
         log.info("### TransactionTestService.findByTransactionIdAndAccountOperation_Merchant_Id({})", transactionId);
-//        Optional<TransactionTest> trans = transactionTestRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
+        return transactionTestRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
 
-        Optional<TransactionTest> trans = transactionTestRepository
+       /* Optional<TransactionTest> trans = transactionTestRepository
                 .findByTransactionId(transactionId);
 
         if (trans.isPresent()) {
@@ -172,7 +172,7 @@ public class TransactionTestService {
             }
         }
 
-        return Optional.empty();
+        return Optional.empty();*/
     }
 
     public Optional<TransactionTest> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation) {

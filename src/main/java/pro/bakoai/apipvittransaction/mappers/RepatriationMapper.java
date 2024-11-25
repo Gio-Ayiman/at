@@ -1,6 +1,7 @@
 package pro.bakoai.apipvittransaction.mappers;
 
 import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.RepatriationAccount;
 import pro.bakoai.apipvittransaction.entities.RepatriationRequest;
 import pro.bakoai.apipvittransaction.entities.RepatriationTransaction;
