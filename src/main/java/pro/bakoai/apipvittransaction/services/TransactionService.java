@@ -298,6 +298,7 @@ public class TransactionService {
 
         if(Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
+            log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, transaction.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner, phoneNumber);
             transaction.setMerchantFinalTransaction(Boolean.TRUE);
         }

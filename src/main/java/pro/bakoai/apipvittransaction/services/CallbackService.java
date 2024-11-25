@@ -40,7 +40,7 @@ public class CallbackService {
         CallbackRequest request = callbackMapper.toCallBackRequest(operatorReferenceId, transaction, callbackMediaType);
 
         if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && transaction.getOperation().equals(TransactionOperation.PAYMENT))
-            repatriationService.autoRepatriation(transaction.getOperationAccount(), transaction.getAmount(), transaction.getOperatorTransactionId());
+            repatriationService.autoRepatriation(transaction.getOperationAccount(), transaction.getAmountReversed(), transaction.getOperatorTransactionId());
 
         CallbackResponse response = apiMerchantService.sendCallback(request);
 
