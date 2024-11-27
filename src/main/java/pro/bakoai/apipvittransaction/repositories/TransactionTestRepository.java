@@ -19,9 +19,10 @@ public interface TransactionTestRepository extends JpaRepository<TransactionTest
 
     Optional<TransactionTest> findByUrlKey(String urlKey);
 
-    Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
+    Optional<TransactionTest> findByTransactionIdAndAccountOperationMerchantIdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 
     Optional<TransactionTest> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation);
+    Optional<TransactionTest> findByTransactionIdAndOperationAndAccountOperationCode(String referenceId, TransactionOperation operation, String accountOperationCode);
 
     @Modifying
     @Transactional

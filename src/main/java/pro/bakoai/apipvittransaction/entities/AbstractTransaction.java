@@ -129,10 +129,10 @@ public abstract class AbstractTransaction {
     protected LocalDateTime expiresAt;
 
     @Column(name = "IS_USED")
-    protected boolean isUsed;
+    protected Boolean isUsed;
 
     @Column(name = "IS_OPENED")
-    protected boolean isOpened;
+    protected Boolean isOpened;
 
     @Column(name = "CALLBACK_CONTENT_TYPE")
     protected String callbackContentType;

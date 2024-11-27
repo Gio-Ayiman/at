@@ -92,8 +92,8 @@ public class TransactionResource {
     }
 
     @GetMapping("/check-status")
-    public ResponseEntity<TransactionStatusResponse> checkTransactionStatus(@RequestParam String referenceId, @RequestParam TransactionOperation transOperation) {
-        TransactionStatusResponse status = transactionService.checkStatus(referenceId, transOperation);
+    public ResponseEntity<TransactionStatusResponse> checkTransactionStatus(@RequestParam String referenceId, @RequestParam TransactionOperation transOperation, @RequestParam String accountOperationCode) {
+        TransactionStatusResponse status = transactionService.checkStatus(referenceId, transOperation, accountOperationCode);
         return ResponseEntity.ok(status);
     }
 

@@ -159,7 +159,7 @@ public class TransactionTestService {
 
     public Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_Id(String transactionId, Long merchantId, TransactionOperation operation) {
         log.info("### TransactionTestService.findByTransactionIdAndAccountOperation_Merchant_Id({})", transactionId);
-        return transactionTestRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
+        return transactionTestRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation);
 
        /* Optional<TransactionTest> trans = transactionTestRepository
                 .findByTransactionId(transactionId);
@@ -179,6 +179,12 @@ public class TransactionTestService {
         log.info("#### TransactionTestService.findByTransactionIdAndOperation({}, {})", referenceId, operation);
 
         return transactionTestRepository.findByTransactionIdAndOperation(referenceId, operation);
+    }
+
+    public Optional<TransactionTest> findByTransactionIdAndOperationAndAccountOperationCode(String referenceId, TransactionOperation operation, String accountCode) {
+        log.info("#### TransactionTestService.findByTransactionIdAndOperation({}, {})", referenceId, operation);
+
+        return transactionTestRepository.findByTransactionIdAndOperationAndAccountOperationCode(referenceId, operation, accountCode);
     }
 
     public void updateSmsAndMerchantResponseCode(Long id, String sms, int code) {

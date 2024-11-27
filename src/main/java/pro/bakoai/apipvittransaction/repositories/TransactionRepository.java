@@ -19,7 +19,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     Optional<Transaction> findByTransactionId(String transactionId);
 
-    Optional<Transaction> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
+    Optional<Transaction> findByTransactionIdAndAccountOperationMerchantIdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 
     Optional<Transaction> findByOperatorTransactionId(String transactionRef);
 
@@ -29,6 +29,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByUrlKey(String url);
 
     Optional<Transaction> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation);
+    Optional<Transaction> findByTransactionIdAndOperationAndAccountOperationCode(String referenceId, TransactionOperation operation, String accountOperationCode);
 
     List<Transaction> findAllByStatusAndOperator(TransactionStatus transactionStatus, Operator operator);
     @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.createdAt <= :timeLimit")

@@ -230,23 +230,21 @@ public class TransactionService {
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED, String.format(ErrorEnum.UNPROCESSABLE_OPERATION.getMessage(), transaction.getOperation(), transaction.getOperator()));
     }
 
-    public TransactionStatusResponse checkStatus(String referenceId, TransactionOperation operation) {
+    public TransactionStatusResponse checkStatus(String referenceId, TransactionOperation operation, String accountOperationCode) {
         log.info("### TransactionService.checkStatus({})", referenceId);
 
-        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByTransactionIdAndOperation(referenceId, operation);
-        Optional<TransactionHistory> transactionHistory = transactionHistoryRepository.findByTransactionIdAndOperation(referenceId, operation);
-        Optional<Transaction> transaction = transactionRepository.findByTransactionIdAndOperation(referenceId, operation);
-        Optional<TransactionTest> transactionTest = transactionTestService.findByTransactionIdAndOperation(referenceId, operation);
+        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByTransactionIdAndOperationAndAccountOperationCode(referenceId, operation, accountOperationCode);
+        if (transactionFinal.isPresent())  return transactionMapper.toTransactionStatusResponse(transactionFinal.get());
 
-        if (transaction.isPresent() && (transactionFinal.isEmpty() && transactionHistory.isEmpty())) {
-            return transactionMapper.toTransactionStatusResponse(transaction.get());
-        } else if (transactionFinal.isPresent() && transactionHistory.isEmpty()) {
-            return transactionMapper.toTransactionStatusResponse(transactionFinal.get());
-        } else if (transactionHistory.isPresent() && transactionFinal.isEmpty()) {
-            return transactionMapper.toTransactionStatusResponse(transactionHistory.get());
-        } else if (transactionTest.isPresent()) {
-            return transactionMapper.toTransactionStatusResponse(transactionTest.get());
-        }
+        Optional<Transaction> transaction = transactionRepository.findByTransactionIdAndOperationAndAccountOperationCode(referenceId, operation, accountOperationCode);
+        if (transaction.isPresent()) return transactionMapper.toTransactionStatusResponse(transaction.get());
+
+        Optional<TransactionTest> transactionTest = transactionTestService.findByTransactionIdAndOperationAndAccountOperationCode(referenceId, operation, accountOperationCode);
+        if (transactionTest.isPresent()) return transactionMapper.toTransactionStatusResponse(transactionTest.get());
+
+
+        Optional<TransactionHistory> transactionHistory = transactionHistoryRepository.findByTransactionIdAndOperationAndAccountOperationCode(referenceId, operation, accountOperationCode);
+        if (transactionHistory.isPresent()) return transactionMapper.toTransactionStatusResponse(transactionHistory.get());
 
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND, referenceId);
     }
@@ -257,7 +255,7 @@ public class TransactionService {
         LocalDateTime dateCompare = LocalDateTime.now().minusMonths(3);
         Long merchantId = accountOperationService.getOneByCode(accountOperationCode).getMerchant().getId();
 
-        Optional<Transaction> optionalTransaction = transactionRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
+        Optional<Transaction> optionalTransaction = transactionRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation);
 
         if (optionalTransaction.isPresent()) {
 
@@ -267,7 +265,7 @@ public class TransactionService {
             }
         }
 
-        Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
+        Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation);
         if (optionalTransactionFinal.isPresent()) {
             if (optionalTransactionFinal.get().getCreatedAt().isAfter(dateCompare)) {
                 log.error("### ERROR. TransactionService.checkTransactionReference: Transaction with reference {} already exists", transactionId);
@@ -275,7 +273,7 @@ public class TransactionService {
             }
         }
 
-        Optional<TransactionHistory> optionalTransactionHistory = transactionHistoryRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
+        Optional<TransactionHistory> optionalTransactionHistory = transactionHistoryRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation);
         if (optionalTransactionHistory.isPresent()) {
             if (optionalTransactionHistory.get().getCreatedAt().isAfter(dateCompare)) {
                 log.error("### ERROR. TransactionService.checkTransactionReference: Transaction with reference {} already exists", transactionId);

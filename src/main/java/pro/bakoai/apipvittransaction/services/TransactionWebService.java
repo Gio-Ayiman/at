@@ -83,22 +83,22 @@ public class TransactionWebService {
             if (transactionUrl.get().getOperator() != null) {
                 if (transactionUrl.get().getOperator().equals(Operator.VISA_MASTERCARD)) {
 
-                    return transactionUrlMapper.toTransactionUrlResponseForVisa(transactionUrl.get(), transactionUrl.get().getAmount(), transactionUrl.get().isUsed(), transactionUrl.get().isOpened());
+                    return transactionUrlMapper.toTransactionUrlResponseForVisa(transactionUrl.get(), transactionUrl.get().getAmount(), transactionUrl.get().getIsUsed(), transactionUrl.get().getIsOpened());
 
                 }
             }
 
-            return transactionUrlMapper.toTransactionUrlResponse(transactionUrl.get(), transactionUrl.get().isUsed(), transactionUrl.get().isOpened());
+            return transactionUrlMapper.toTransactionUrlResponse(transactionUrl.get(), transactionUrl.get().getIsUsed(), transactionUrl.get().getIsOpened());
         }
 
         Optional<Transaction> transaction = transactionRepository.findByUrlKey(urlKey);
         if (transaction.isPresent()) {
-            return transactionUrlMapper.toTransactionUrlResponse(transaction.get(), transaction.get().isUsed(), transaction.get().isOpened());
+            return transactionUrlMapper.toTransactionUrlResponse(transaction.get(), transaction.get().getIsUsed(), transaction.get().getIsOpened());
         }
 
         Optional<TransactionTest> transactionTest = transactionTestService.findByUrlKey(urlKey);
         if (transactionTest.isPresent()) {
-            return transactionUrlMapper.toTransactionUrlResponse(transactionTest.get(), transactionTest.get().isUsed(), transactionTest.get().isOpened());
+            return transactionUrlMapper.toTransactionUrlResponse(transactionTest.get(), transactionTest.get().getIsUsed(), transactionTest.get().getIsOpened());
         }
 
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
@@ -137,8 +137,8 @@ public class TransactionWebService {
         TransactionUrl transactionUrl = transactionUrlMapper.toTransactionUrl(transaction, failedRedirectionUrl, redirectionUrl, account);
         transactionUrl.setUrlKey(encodedUrlKey);
         transactionUrl.setExpiresAt(expirationDate);
-        transactionUrl.setUsed(Boolean.FALSE);
-        transactionUrl.setOpened(Boolean.FALSE);
+        transactionUrl.setIsUsed(Boolean.FALSE);
+        transactionUrl.setIsOpened(Boolean.FALSE);
 
         if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
             Double fees = BigDecimal.valueOf(helper.calculateFees(transaction, account))
@@ -191,10 +191,10 @@ public class TransactionWebService {
 
         if (transaction.getExpiresAt().isBefore(LocalDateTime.now()))
             throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_EXPIRED);
-        if (transaction.isUsed())
+        if (transaction.getIsUsed())
             throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_LINK_USED);
 
-        transaction.setUsed(Boolean.TRUE);
+        transaction.setIsUsed(Boolean.TRUE);
 
         return validateTransactionUrl(transaction, customerAccountNumber, operator);
     }
@@ -212,11 +212,11 @@ public class TransactionWebService {
         if (isOpened) {
             if (transaction.isPresent()) {
                 Transaction trans = transaction.get();
-                trans.setOpened(Boolean.TRUE);
+                trans.setIsOpened(Boolean.TRUE);
                 transactionRepository.save(trans);
             } else {
                 TransactionTest trans = transactionTest.get();
-                trans.setOpened(Boolean.TRUE);
+                trans.setIsOpened(Boolean.TRUE);
                 transactionTestService.save(trans);
             }
         }
@@ -224,11 +224,11 @@ public class TransactionWebService {
         if (!isOpened) {
             if (transaction.isPresent()) {
                 Transaction trans = transaction.get();
-                trans.setUsed(Boolean.TRUE);
+                trans.setIsUsed(Boolean.TRUE);
                 transactionRepository.save(trans);
             } else {
                 TransactionTest trans = transactionTest.get();
-                trans.setUsed(Boolean.TRUE);
+                trans.setIsUsed(Boolean.TRUE);
                 transactionTestService.save(trans);
             }
         }

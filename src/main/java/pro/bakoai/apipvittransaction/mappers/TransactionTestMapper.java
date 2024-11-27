@@ -18,8 +18,8 @@ public class TransactionTestMapper {
         }
 
         if (transaction instanceof TransactionUrl) {
-            isUsed = ((TransactionUrl) transaction).isUsed();
-            isOpened = ((TransactionUrl) transaction).isOpened();
+            isUsed = transaction.getIsUsed();
+            isOpened = transaction.getIsOpened();
         }
         
 
