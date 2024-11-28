@@ -31,6 +31,7 @@ public class Helper {
     private static final int DIX_MILLE = 10000;
     private static final int CENT_MILLE = 100000;
 
+
     public static Double feesCalculation(List<? extends FeeSchedule> feeSchedules, Double amount) {
         feeSchedules.forEach(schedule -> log.info("{}", schedule));
 

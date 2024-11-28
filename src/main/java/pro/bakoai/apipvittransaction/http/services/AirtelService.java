@@ -10,11 +10,10 @@ import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
-import pro.bakoai.apipvittransaction.entities.KYCResponse;
+import pro.bakoai.apipvittransaction.entities.KYCInternalResponse;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionType;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
@@ -76,7 +75,7 @@ public class AirtelService {
                 .body(AirtelStatusResponse.class);
     }
 
-    public KYCResponse kyc(String phoneNumber, String xCountry, String xCurrency) {
+    public KYCInternalResponse kyc(String phoneNumber, String xCountry, String xCurrency) {
         return  restClient.get()
                 .uri("/account/kyc/{phoneNumber}", phoneNumber)
                 .header("X-Country", Helper.formatCountryForAirtelRequest(xCountry))
@@ -85,7 +84,7 @@ public class AirtelService {
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
                     throwRightError(response);
                 })
-                .body(KYCResponse.class);
+                .body(KYCInternalResponse.class);
     }
 
     private void throwRightError(ClientHttpResponse response) {

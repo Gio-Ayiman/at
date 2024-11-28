@@ -388,7 +388,7 @@ public class TransactionService {
     }
 
     private boolean checkAirtelKyc(String customerPhone, String country, String currency) {
-        KYCResponse kycResponse = kycService.getAirtelKyc(customerPhone, country, currency);
+        KYCInternalResponse kycResponse = kycService.getAirtelKyc(customerPhone, country, currency);
 
         if (kycResponse.getIsPinSet().equals(Boolean.FALSE)) {
             throw new UnprocessableOperationException(ErrorEnum.CUSTOMER_PIN_NOT_SET);
@@ -399,14 +399,14 @@ public class TransactionService {
     }
 
     private boolean checkMoovKyc(String customerPhoneNumber, String requestReference) {
-        KYCResponse response = kycService.getMoovKyc(customerPhoneNumber, requestReference);
+        KYCInternalResponse response = kycService.getMoovKyc(customerPhoneNumber, requestReference);
         checkCustomerPhoneStatus(response);
 
         return !response.getIsBlocked() && response.getPhoneNumber().equals(customerPhoneNumber);
     }
 
 
-    private void checkCustomerPhoneStatus(KYCResponse kyc) {
+    private void checkCustomerPhoneStatus(KYCInternalResponse kyc) {
         if (kyc.getIsBlocked().equals(Boolean.TRUE)) {
             throw new UnprocessableOperationException(ErrorEnum.CUSTOMER_BLOCKED);
         }
