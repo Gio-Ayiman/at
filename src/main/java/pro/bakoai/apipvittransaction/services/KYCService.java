@@ -31,13 +31,6 @@ public class KYCService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public Long getNextSequenceValue(String sequenceName) {
-        BigInteger nextValue = (BigInteger) entityManager.createNativeQuery("SELECT NEXTVAL(:sequenceName)")
-                .setParameter("sequenceName", sequenceName)
-                .getSingleResult();
-        return nextValue.longValue();
-    }
-
     public KycResponse getKyc(String phoneNumber) {
         log.info("### KYCService.getKyc({}) ###", phoneNumber);
 
@@ -45,8 +38,9 @@ public class KYCService {
 
         switch (operator) {
             case MOOV_MONEY -> {
-                String reference = Helper.generateUniqueRequestReference(getNextSequenceValue(SequenceName.TRANSACTION_REF_SEQ.getValue()));
-                return kycMapper.toKycResponse(getMoovKyc(phoneNumber, reference));
+                Long nextVal = Helper.getSequenceNextVal(entityManager, SequenceName.TRANSACTION_REF_SEQ.getValue());
+                String reference = Helper.generateUniqueRequestReference(nextVal);
+                return kycMapper.toKycResponse(getMoovKyc(Helper.normalizeGabonPhoneNumber(phoneNumber), reference));
             }
             case AIRTEL_MONEY -> {
                 return kycMapper.toKycResponse(getAirtelKyc(phoneNumber, "GABON", "XAF"));

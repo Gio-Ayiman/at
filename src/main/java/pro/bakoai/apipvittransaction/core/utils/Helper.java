@@ -1,5 +1,6 @@
 package pro.bakoai.apipvittransaction.core.utils;
 
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
@@ -14,6 +15,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
@@ -106,6 +108,12 @@ public class Helper {
         return accountOperationCode
                 .concat(DateUtils.toLocalDateOfPattern(now, DateTimeFormatterPattern.ddMMYY))
                 .concat(ref);
+    }
+
+    public static Long getSequenceNextVal(EntityManager entityManager, String sequenceName) {
+        return (Long) entityManager.createNativeQuery("SELECT NEXTVAL(:sequenceName)")
+                .setParameter("sequenceName", sequenceName)
+                .getSingleResult();
     }
 
     public static String generateRef(Long number) {
