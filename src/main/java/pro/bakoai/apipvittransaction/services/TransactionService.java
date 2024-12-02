@@ -423,13 +423,15 @@ public class TransactionService {
         TransactionTest saved = transactionTestService.makeTransactionTest(transactionTest, finalAmount, null);
         updateBalanceFromTransaction(saved, saved.getStatus());
 
-        CompletableFuture<CallbackResponse> callbackFuture = callbackService.sendTestCallback(transactionTest);
+        if (saved.getOperation().equals(TransactionOperation.PAYMENT)) {
+            CompletableFuture<CallbackResponse> callbackFuture = callbackService.sendTestCallback(transactionTest);
 
 
-        callbackFuture.thenAccept(callbackResponse -> {
-            String sms = Helper.getTransactionTestMessage(saved, accountOperation);
-            transactionTestService.updateSmsAndMerchantResponseCode(saved.getId(), sms, callbackResponse == null ? 0 : callbackResponse.getResponseCode());
-        });
+            callbackFuture.thenAccept(callbackResponse -> {
+                String sms = Helper.getTransactionTestMessage(saved, accountOperation);
+                transactionTestService.updateSmsAndMerchantResponseCode(saved.getId(), sms, callbackResponse == null ? 0 : callbackResponse.getResponseCode());
+            });
+        }
 
         return transactionTestService.toResponse(saved);
     }
