@@ -25,4 +25,12 @@ public class KYCMapper {
                 .isActive(!kyc.getIsBlocked())
                 .build();
     }
+
+    public KycResponse toKycTestResponse(String phoneNumber) {
+        return KycResponse.builder()
+                .fullName("John Doe")
+                .phoneNumber(phoneNumber)
+                .isActive(true)
+                .build();
+    }
 }

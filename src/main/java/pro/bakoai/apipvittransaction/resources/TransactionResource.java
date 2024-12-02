@@ -123,8 +123,8 @@ public class TransactionResource {
     }
 
     @GetMapping("/get-kyc")
-    public ResponseEntity<KycResponse> getKyc(@RequestParam(name = "phoneNumber") String phoneNumber) {
-        KycResponse kyc = kycService.getKyc(phoneNumber);
+    public ResponseEntity<KycResponse> getKyc(@RequestParam(name = "phoneNumber") String phoneNumber, @RequestParam(name = "isTestMode") boolean isTestMode) {
+        KycResponse kyc = kycService.getKyc(phoneNumber, isTestMode);
         return ResponseEntity.ok(kyc);
     }
 }

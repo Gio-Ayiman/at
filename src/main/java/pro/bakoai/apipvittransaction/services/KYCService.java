@@ -31,10 +31,15 @@ public class KYCService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public KycResponse getKyc(String phoneNumber) {
+    public KycResponse getKyc(String phoneNumber, boolean isTestMode) {
         log.info("### KYCService.getKyc({}) ###", phoneNumber);
 
         Operator operator = Helper.getGabonRightOperator(phoneNumber);
+
+        if (isTestMode) {
+            return kycMapper.toKycTestResponse(phoneNumber);
+        }
+
 
         switch (operator) {
             case MOOV_MONEY -> {
