@@ -15,9 +15,9 @@ import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -32,6 +32,14 @@ public class Helper {
     private static final int MILLE = 1000;
     private static final int DIX_MILLE = 10000;
     private static final int CENT_MILLE = 100000;
+
+    private static final List<String> MOOV_PREFIX_PHONE_NUMBERS = Arrays.asList(
+            "24166", "24165", "24162", "24160", "066", "065", "062", "060"
+    );
+
+    private static final List<String> AIRTEL_PREFIX_PHONE_NUMBERS = Arrays.asList(
+            "24174", "24176", "24177", "074", "076", "077"
+    );
 
 
     public static Double feesCalculation(List<? extends FeeSchedule> feeSchedules, Double amount) {
@@ -216,11 +224,9 @@ public class Helper {
 
 
     public static Operator getGabonRightOperator(String customerAccountNumber) {
-        if (customerAccountNumber.startsWith("077") || customerAccountNumber.startsWith("076") ||
-                customerAccountNumber.startsWith("074")) {
+        if (AIRTEL_PREFIX_PHONE_NUMBERS.stream().anyMatch(customerAccountNumber::startsWith)) {
             return Operator.AIRTEL_MONEY;
-        } else if (customerAccountNumber.startsWith("065") || customerAccountNumber.startsWith("060")
-                || customerAccountNumber.startsWith("062") || customerAccountNumber.startsWith("066")) {
+        } else if (MOOV_PREFIX_PHONE_NUMBERS.stream().anyMatch(customerAccountNumber::startsWith)) {
             return Operator.MOOV_MONEY;
         }
 
