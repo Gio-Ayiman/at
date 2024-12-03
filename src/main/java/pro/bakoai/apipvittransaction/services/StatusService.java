@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.services;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
@@ -35,6 +37,7 @@ public class StatusService {
     private final AccountOperationService accountOperationService;
     private final TransactionFinalRepository transactionFinalRepository;
     private final TransactionMapper transactionMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public void refreshStatus(String operatorTransactionId) {
         log.info("### TransactionService.refreshStatus({})", operatorTransactionId);
@@ -117,8 +120,10 @@ public class StatusService {
                 sens = Sens.DEBIT;
             }
 
-            accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
+//            accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
+            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), sens));
         }
+
     }
 
     private void proceedStatus(AbstractTransaction transaction, TransactionStatus status) {

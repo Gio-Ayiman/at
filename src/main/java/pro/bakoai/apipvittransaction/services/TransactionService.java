@@ -3,6 +3,7 @@ package pro.bakoai.apipvittransaction.services;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.consts.Environment;
 import pro.bakoai.apipvittransaction.consts.Message;
@@ -18,6 +19,7 @@ import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.*;
+import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
@@ -53,6 +55,7 @@ public class TransactionService {
     private final CallbackService callbackService;
     private final Helper helper;
     private final BalanceService balanceService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TransactionRequest getOne(Long id) {
         log.info("### TransactionService.getOne({})", id);
@@ -315,17 +318,33 @@ public class TransactionService {
         transactionMoovRequest.setCustomerPhoneNumber(phoneNumber);
         transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
 
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
+        }
+
         TransactionMoovResponse response = moovService.createTransaction(transactionMoovRequest);
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (response.getStatus().equals(TransactionStatus.SUCCESS)) {
+                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
+            }
+        }
+
+        String message = getMessage(transaction, response);
+
+        return transactionMapper.toTransactionResponse(response, transaction.getOperator(), transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), message, transaction.getOperation(), response.getCode() == 200 ? 200 : 400);
+    }
+
+    private static String getMessage(Transaction transaction, TransactionMoovResponse response) {
         String message = String.format(Message.PAYMENT_PENDING, transaction.getTransactionId());
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            updateTransactionV2(response.getOriginatorTransactionId(), TransactionStatus.valueOf(response.getStatus()), Const.SYSTEM, null);
+//            updateTransactionV2(response.getOriginatorTransactionId(), TransactionStatus.valueOf(response.getStatus()), Const.SYSTEM, null);
             message = response.getStatus().equals(TransactionStatus.SUCCESS.name()) ?
                     String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId()) :
                     String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
         }
-
-        return transactionMapper.toTransactionResponse(response, transaction.getOperator(), transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), message, transaction.getOperation(), response.getCode() == 200 ? 200 : 400);
+        return message;
     }
 
     private Object airtelTransaction(Transaction transaction, Double finalAmount, AccountOperation accountOperation, Double fees) {
@@ -355,21 +374,27 @@ public class TransactionService {
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
 //            if (canProceedTransactionForCustomer(Operator.AIRTEL_MONEY, transaction.getCountry(), transaction.getCurrency(), transaction.getMsisdn())) {
 
-                if (accountOperation.getEnvironment().equals(Environment.TEST)) {
-                    return makeTransactionTest(transaction, finalAmount, accountOperation);
-                } else {
-                    transactionRepository.save(transaction);
-                }
+            if (accountOperation.getEnvironment().equals(Environment.TEST)) {
+                return makeTransactionTest(transaction, finalAmount, accountOperation);
+            } else {
+                transactionRepository.save(transaction);
+            }
 
-                DisbursementAirtelRequest request = transactionMapper.toDisbursementAirtelRequest(transaction, transaction.getCountry(), finalAmount);
+            DisbursementAirtelRequest request = transactionMapper.toDisbursementAirtelRequest(transaction, transaction.getCountry(), finalAmount);
 
-                DisbursementResponse response = airtelService.disbursement(request, transaction.getCountry(), transaction.getCurrency());
+            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
 
-                TransactionStatus status = response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED;
+            DisbursementResponse response = airtelService.disbursement(request, transaction.getCountry(), transaction.getCurrency());
 
-                updateTransactionV2(response.getReferenceId(), status, Const.SYSTEM, null);
+            TransactionStatus status = response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED;
 
-                return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
+//            updateTransactionV2(response.getReferenceId(), status, Const.SYSTEM, null);
+
+            if (status.equals(TransactionStatus.FAILED)) {
+                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT));
+            }
+
+            return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
 //            }
         }
 
