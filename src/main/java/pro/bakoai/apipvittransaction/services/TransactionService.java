@@ -353,7 +353,7 @@ public class TransactionService {
 
         // IF TRANSACTION IS OF GIVE_CHANGE TYPE
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            if (canProceedTransactionForCustomer(Operator.AIRTEL_MONEY, transaction.getCountry(), transaction.getCurrency(), transaction.getMsisdn())) {
+//            if (canProceedTransactionForCustomer(Operator.AIRTEL_MONEY, transaction.getCountry(), transaction.getCurrency(), transaction.getMsisdn())) {
 
                 if (accountOperation.getEnvironment().equals(Environment.TEST)) {
                     return makeTransactionTest(transaction, finalAmount, accountOperation);
@@ -370,7 +370,7 @@ public class TransactionService {
                 updateTransactionV2(response.getReferenceId(), status, Const.SYSTEM, null);
 
                 return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
-            }
+//            }
         }
 
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED, String.format(ErrorEnum.UNPROCESSABLE_OPERATION.getMessage(), transaction.getOperation(), transaction.getOperator()));
