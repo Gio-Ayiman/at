@@ -59,4 +59,7 @@ public class RepatriationTransaction {
 
     @Column(name = "REPATRIATION_TRANSACTION_ID")
     private String repatriationTransactionId;
+
+    @Column(name = "ACCOUNT_OPERATION_CODE")
+    private String accountOperationCode;
 }

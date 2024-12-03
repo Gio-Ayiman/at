@@ -343,6 +343,7 @@ CREATE TABLE repatriation_transactions (
     transaction_date timestamp(6) without time zone,
     updated_at timestamp(6) without time zone,
     repatriation_account_id bigint,
+    account_operation_code character varying(255),
     CONSTRAINT repatriation_transactions_repatriation_mode_check CHECK (((repatriation_mode)::text = ANY ((ARRAY['AUTO'::character varying, 'MANUAL'::character varying])::text[])))
 );
 

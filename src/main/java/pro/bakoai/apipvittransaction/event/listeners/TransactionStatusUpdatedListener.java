@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
+import pro.bakoai.apipvittransaction.entities.CallbackResponse;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.Sens;
@@ -20,6 +21,8 @@ import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
+
+import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Component
@@ -38,6 +41,8 @@ public class TransactionStatusUpdatedListener {
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND));
         Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, event.getStatus(), "CALLBACK");
         TransactionFinal transactionFinal = null;
+
+        if (proceedIfCallbackHasAlreadySent(updated, event.getStatus())) return;
 
         if (event.getStatus().equals(TransactionStatus.SUCCESS)) {
             transactionFinal = transactionMapper.toTransactionFinal(updated);
@@ -78,5 +83,51 @@ public class TransactionStatusUpdatedListener {
             log.error("Error on sending callback to merchant", e);
         }
 
+    }
+
+    public boolean proceedIfCallbackHasAlreadySent(AbstractTransaction transaction, TransactionStatus status) {
+        log.info("#### TransactionService.proceedIfCallbackHasAlreadySent");
+        if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.equals(TransactionStatus.SUCCESS)) {
+            transaction.setStatus(status);
+            AbstractTransaction transToSendCallback = null;
+
+            if (transaction instanceof TransactionFinal trans)
+                transToSendCallback = transactionFinalRepository.save(trans);
+
+            if (transaction instanceof Transaction trans)
+                transToSendCallback = transactionRepository.save(trans);
+
+            if (transToSendCallback != null) {
+                try {
+                    eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT));
+                } catch (Exception e) {
+                    log.error("Error on updating balance", e);
+                }
+
+                try {
+                    eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
+                } catch (Exception e) {
+                    log.error("Error on sending callback to merchant", e);
+                }
+
+                if (transaction instanceof TransactionFinal trans)
+                    transactionFinalRepository.save(trans);
+
+                if (transaction instanceof Transaction trans)
+                    transactionRepository.save(trans);
+            }
+
+            log.info("### Callback has already sent ####");
+
+            return true;
+        }
+
+        if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && status.equals(TransactionStatus.FAILED)) {
+            // TODO : Implement send alert by email or WhatsApp
+            log.info("### Callback has already sent ####");
+            return true;
+        }
+
+        return false;
     }
 }

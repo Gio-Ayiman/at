@@ -26,4 +26,9 @@ public class RepatriationResource {
         Double fees = repatriationService.getFees(repatriationAccountTypeId, amount);
         return ResponseEntity.ok(fees);
     }
+
+    @GetMapping("/cron-recall-repatriation")
+    public void recall() {
+        repatriationService.recallRepatriation();
+    }
 }
