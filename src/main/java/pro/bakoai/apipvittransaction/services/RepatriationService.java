@@ -251,17 +251,16 @@ public class RepatriationService {
             RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(repatriationRequestReference).orElseThrow();
             repatriationRequest.setStatus(status);
             repatriationRequestRepository.save(repatriationRequest);
-            return;
         }
 
         if (repatriationMode.equals(RepatriationMode.AUTO)) {
             if (status.equals(TransactionStatus.SUCCESS.name())) {
                 updateTransactionRepatriationStatus(Boolean.TRUE, repatriationTransactionId);
             }
-
-            RepatriationTransaction repatriationTransaction = repatriationMapper.toRepatriationTransaction(repatriationRequestId, status, repatriationRequestReference, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
-            repatriationTransactionRepository.save(repatriationTransaction);
         }
+
+        RepatriationTransaction repatriationTransaction = repatriationMapper.toRepatriationTransaction(repatriationRequestId, status, repatriationRequestReference, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
+        repatriationTransactionRepository.save(repatriationTransaction);
 
     }
 
