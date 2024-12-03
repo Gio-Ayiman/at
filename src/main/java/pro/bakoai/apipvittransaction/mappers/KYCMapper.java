@@ -1,6 +1,7 @@
 package pro.bakoai.apipvittransaction.mappers;
 
 import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.KYCInternalResponse;
 import pro.bakoai.apipvittransaction.entities.KycResponse;
 import pro.bakoai.apipvittransaction.http.entities.KYCMoovResponse;
@@ -21,7 +22,7 @@ public class KYCMapper {
     public KycResponse toKycResponse(KYCInternalResponse kyc) {
         return KycResponse.builder()
                 .fullName(kyc.getFirstName() + " " + kyc.getLastName())
-                .phoneNumber(kyc.getPhoneNumber())
+                .phoneNumber(Helper.denormalizeGabonPhoneNumber(kyc.getPhoneNumber()))
                 .isActive(!kyc.getIsBlocked())
                 .build();
     }
@@ -29,7 +30,7 @@ public class KYCMapper {
     public KycResponse toKycTestResponse(String phoneNumber) {
         return KycResponse.builder()
                 .fullName("John Doe")
-                .phoneNumber(phoneNumber)
+                .phoneNumber(Helper.denormalizeGabonPhoneNumber(phoneNumber))
                 .isActive(true)
                 .build();
     }

@@ -153,6 +153,15 @@ public class Helper {
         return phoneNumber;
     }
 
+    public static String denormalizeGabonPhoneNumber(String phoneNumber) {
+        if (phoneNumber.startsWith("241")) {
+            return "0" + phoneNumber.substring(3);
+        }
+
+        return phoneNumber;
+    }
+
+
     public static Boolean isRepatriationAccountIsMoovMerchant(AccountOperation accountOperation) {
         if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive() && accountOperation.isAutoRepatriation())
             return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
