@@ -137,6 +137,7 @@ public class RepatriationService {
             case MOOV_MONEY -> {
                 log.info("MOOV REPATRIATION {}", reference);
                 TransactionMoovResponse response = moovRepatriation(repatriationAccount.getAccountNumber(), amount, reference, repatriationTransactionId);
+                log.info("MOOV RESPONSE ({})", response);
                 updateBalanceAndSaveRepatriation(response.getCode().equals(200), amount, fees, repatriationRequestId, reference, accountOperation,repatriationMode, repatriationAccount.getAccountNumber(), repatriationAccount, repatriationTransactionId);
             }
             case UNKNOWN -> {

@@ -503,39 +503,27 @@ public class TransactionService {
             Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, status, updatedBy);
 
             accountOperation = accountOperationService.getOneByCode(optionalTransaction.get().getOperationAccount());
-
             updateBalanceFromTransaction(updated, status);
 
+            TransactionFinal transactionFinal = null;
+
+            if (status.equals(TransactionStatus.SUCCESS)) {
+                log.info("Transaction successful, moving to TransactionFinal table for ID: {}", updated.getOperatorTransactionId());
+
+                transactionFinal = transactionMapper.toTransactionFinal(updated);
+                transactionFinalRepository.save(transactionFinal);
+                transactionRepository.deleteById(updated.getId());
+            } else {
+                log.info("Transaction not successful, updating current record for ID: {}", updated.getId());
+                transactionRepository.save(updated);
+            }
+
             if (updated.getOperation().equals(TransactionOperation.PAYMENT)) {
-                CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+                CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transactionFinal != null ? transactionFinal : updated, accountOperation.getMerchant().getId(), operatorReferenceId);
                 completableFuture.thenAccept(callbackResponse -> {
-                /*updateBalanceFromTransaction(updated, status);
-                updated.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
-
-                if (status.equals(TransactionStatus.SUCCESS)) {
-                    TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(updated);
-                    transactionFinalRepository.save(transactionFinal);
-                    transactionRepository.delete(optionalTransaction.get());
-                } else {
-                    transactionRepository.save(updated);
-                }*/
-
                     try {
                         log.info("Updating balance for transaction: {}", updated.getOperatorTransactionId());
-
                         updated.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
-
-                        if (status.equals(TransactionStatus.SUCCESS)) {
-                            log.info("Transaction successful, moving to TransactionFinal table for ID: {}", updated.getOperatorTransactionId());
-
-                            TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(updated);
-                            transactionFinalRepository.save(transactionFinal);
-
-                            transactionRepository.delete(optionalTransaction.get());
-                        } else {
-                            log.info("Transaction not successful, updating current record for ID: {}", updated.getId());
-                            transactionRepository.save(updated);
-                        }
                     } catch (Exception e) {
                         log.error("Error occurred while processing the transaction: {}", updated.getId(), e);
                     }
@@ -545,7 +533,7 @@ public class TransactionService {
             return;
         }
 
-        Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionId(referenceId);
+        /*Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionId(referenceId);
         if (optionalTransactionFinal.isPresent()) {
             log.info("### TransactionService.updateTransactionV2: Transaction found in TransactionFinal table");
 
@@ -555,9 +543,12 @@ public class TransactionService {
 
             accountOperation = accountOperationService.getOneByCode(optionalTransactionFinal.get().getOperationAccount());
 
-            CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
             transactionFinalRepository.save(updated);
 
+            if (updated.getOperation().equals(TransactionOperation.PAYMENT)) {
+
+            }
+            CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
             completableFuture.thenAccept(callbackResponse -> {
                 updated.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
                 transactionFinalRepository.save(updated);
@@ -565,7 +556,7 @@ public class TransactionService {
 
             updateBalanceFromTransaction(transaction, status);
             return;
-        }
+        }*/
 
 
         Optional<TransactionTest> optionalTransactionTest = transactionTestService.findByOperationTransactionId(referenceId);
@@ -581,7 +572,10 @@ public class TransactionService {
 
             transactionTestService.save(updated);
             updateBalanceFromTransaction(transaction, status);
-            callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+
+            if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+                callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
+            }
         }
 
         log.error("### TransactionService.updateTransactionV2() ### ERROR : Transaction {} not found ####", referenceId);
