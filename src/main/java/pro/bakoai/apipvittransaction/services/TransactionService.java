@@ -325,7 +325,7 @@ public class TransactionService {
         TransactionMoovResponse response = moovService.createTransaction(transactionMoovRequest);
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            if (response.getStatus().equals(TransactionStatus.SUCCESS)) {
+            if (response.getStatus().equals(TransactionStatus.FAILED.name())) {
                 eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
             }
         }
@@ -372,8 +372,6 @@ public class TransactionService {
 
         // IF TRANSACTION IS OF GIVE_CHANGE TYPE
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-//            if (canProceedTransactionForCustomer(Operator.AIRTEL_MONEY, transaction.getCountry(), transaction.getCurrency(), transaction.getMsisdn())) {
-
             if (accountOperation.getEnvironment().equals(Environment.TEST)) {
                 return makeTransactionTest(transaction, finalAmount, accountOperation);
             } else {
@@ -387,15 +385,9 @@ public class TransactionService {
             DisbursementResponse response = airtelService.disbursement(request, transaction.getCountry(), transaction.getCurrency());
 
             TransactionStatus status = response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED;
-
-//            updateTransactionV2(response.getReferenceId(), status, Const.SYSTEM, null);
-
-            if (status.equals(TransactionStatus.FAILED)) {
-                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT));
-            }
+            updateTransactionStatusV3(transaction.getOperatorTransactionId(), status);
 
             return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
-//            }
         }
 
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED, String.format(ErrorEnum.UNPROCESSABLE_OPERATION.getMessage(), transaction.getOperation(), transaction.getOperator()));
@@ -559,31 +551,6 @@ public class TransactionService {
             return;
         }
 
-        /*Optional<TransactionFinal> optionalTransactionFinal = transactionFinalRepository.findByTransactionId(referenceId);
-        if (optionalTransactionFinal.isPresent()) {
-            log.info("### TransactionService.updateTransactionV2: Transaction found in TransactionFinal table");
-
-            if (proceedIfCallbackHasAlreadySent(transaction, status)) return;
-            transaction = optionalTransactionFinal.get();
-            TransactionFinal updated = (TransactionFinal) transactionMapper.updateTransactionStatus(optionalTransactionFinal.get(), status, updatedBy);
-
-            accountOperation = accountOperationService.getOneByCode(optionalTransactionFinal.get().getOperationAccount());
-
-            transactionFinalRepository.save(updated);
-
-            if (updated.getOperation().equals(TransactionOperation.PAYMENT)) {
-
-            }
-            CompletableFuture<CallbackResponse> completableFuture = callbackService.sendCallBack(transaction, accountOperation.getMerchant().getId(), operatorReferenceId);
-            completableFuture.thenAccept(callbackResponse -> {
-                updated.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
-                transactionFinalRepository.save(updated);
-            });
-
-            updateBalanceFromTransaction(transaction, status);
-            return;
-        }*/
-
 
         Optional<TransactionTest> optionalTransactionTest = transactionTestService.findByOperationTransactionId(referenceId);
         if (optionalTransactionTest.isPresent()) {
@@ -605,6 +572,33 @@ public class TransactionService {
         }
 
         log.error("### TransactionService.updateTransactionV2() ### ERROR : Transaction {} not found ####", referenceId);
+    }
+
+    private void updateTransactionStatusV3(String transactionId, TransactionStatus status) {
+        AbstractTransaction transaction = null;
+
+        Optional<Transaction> optionalTransaction = transactionRepository.findByOperatorTransactionId(transactionId);
+
+        if (optionalTransaction.isPresent()) {
+            log.info("### TransactionService.updateTransactionV3: Transaction found in Transaction table");
+            transaction = optionalTransaction.get();
+
+            Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, status, "INSTANT");
+
+            TransactionFinal transactionFinal;
+            if (status.equals(TransactionStatus.SUCCESS)) {
+                log.info("Transaction successful, moving to TransactionFinal table for ID: {}", updated.getOperatorTransactionId());
+
+                transactionFinal = transactionMapper.toTransactionFinal(updated);
+                transactionFinalRepository.save(transactionFinal);
+                transactionRepository.deleteById(updated.getId());
+            } else {
+                log.info("Transaction not successful, updating current record for ID: {}", updated.getId());
+                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT));
+                transactionRepository.save(updated);
+            }
+        }
+
     }
 
     private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
