@@ -43,6 +43,7 @@ public class RepatriationService {
     private final RepatriationMapper repatriationMapper;
     private final TransactionFinalRepository transactionFinalRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final TransactionRepository transactionRepository;
 
 
     public void validateRepatriationRequest(ValidateRepatriationRequest validateRepatriationRequest) {
@@ -137,7 +138,6 @@ public class RepatriationService {
             case MOOV_MONEY -> {
                 log.info("MOOV REPATRIATION {}", reference);
                 TransactionMoovResponse response = moovRepatriation(repatriationAccount.getAccountNumber(), amount, reference, repatriationTransactionId);
-                log.info("MOOV RESPONSE ({})", response);
                 updateBalanceAndSaveRepatriation(response.getCode().equals(200), amount, fees, repatriationRequestId, reference, accountOperation,repatriationMode, repatriationAccount.getAccountNumber(), repatriationAccount, repatriationTransactionId);
             }
             case UNKNOWN -> {
@@ -236,7 +236,8 @@ public class RepatriationService {
         log.info("####  RepatriationService.updateBalanceAndSaveRepatriation: {} {} ", amount, statusRequest);
 
         if (statusRequest) {
-            updateOperationAccountBalance(accountOperation, amount);
+//            updateOperationAccountBalance(accountOperation, amount);
+            applicationEventPublisher.publishEvent(new UpdateBalanceEvent(this, accountOperation, amount, Sens.DEBIT));
             saveRepatriationTransaction(repatriationRequestReference, repatriationId, Const.SUCCESS, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
         } else {
             saveRepatriationTransaction(repatriationRequestReference, repatriationId, Const.FAILED, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
@@ -347,17 +348,12 @@ public class RepatriationService {
     }
 
     private void updateTransactionRepatriationStatus(Boolean status, String transactionReference) {
-        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(transactionReference);
+        Optional<Transaction> transactionFinal = transactionRepository.findByOperatorTransactionId(transactionReference);
 
         transactionFinal.ifPresent(aFinal -> {
             aFinal.setRepatriationIsDone(status);
-            transactionFinalRepository.save(aFinal);
+            transactionRepository.save(aFinal);
         });
-    }
-
-    private void publishUpdateBalance(AccountOperation accountOperation, Double amount, Sens sens) {
-        UpdateBalanceEvent updateBalanceEvent = new UpdateBalanceEvent(this, accountOperation, amount, sens);
-        applicationEventPublisher.publishEvent(updateBalanceEvent);
     }
 
 }

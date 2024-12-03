@@ -12,6 +12,7 @@ import pro.bakoai.apipvittransaction.core.utils.Const;
 import pro.bakoai.apipvittransaction.entities.CallbackResponse;
 import pro.bakoai.apipvittransaction.entities.CallbackObject;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.services.CallbackHandlerService;
 import pro.bakoai.apipvittransaction.services.TransactionService;
 
 @RequestMapping("/callback")
@@ -21,12 +22,13 @@ import pro.bakoai.apipvittransaction.services.TransactionService;
 @Slf4j
 public class CallbackResource {
     private final TransactionService transactionService;
-
+    private final CallbackHandlerService callbackHandlerService;
 
     @PostMapping
     public void receiveCallback(@RequestBody CallbackObject callback) {
         log.info("#### CallbackResource.receiveCallback({}, {}", callback.getStatus(), callback.getRealReferenceId());
-        transactionService.updateTransactionV2(callback.getReferenceId(), TransactionStatus.valueOf(callback.getStatus()), Const.CALLBACK, callback.getReferenceId());
+//        transactionService.updateTransactionV2(callback.getReferenceId(), TransactionStatus.valueOf(callback.getStatus()), Const.CALLBACK, callback.getReferenceId());
+        callbackHandlerService.handleOperatorCallback(callback.getReferenceId(), TransactionStatus.valueOf(callback.getStatus()));
     }
 
 

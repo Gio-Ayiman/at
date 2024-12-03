@@ -48,6 +48,17 @@ public class CallbackService {
         return CompletableFuture.completedFuture(response);
     }
 
+    public CallbackResponse sendCallback(AbstractTransaction transaction) {
+        log.info("### CallbackService.sendCallBack({})", transaction);
+
+        String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
+
+        CallbackRequest request = callbackMapper.toCallBackRequest(transaction, callbackMediaType);
+
+        log.info("### CallbackService.sendCallBack status ==> ({})", transaction.getStatus());
+        return apiMerchantService.sendCallback(request);
+    }
+
     @Async
     public CompletableFuture<CallbackResponse> sendTestCallback(AbstractTransaction transaction) {
         log.info("### CallbackService.sendTestCallback({})", transaction);

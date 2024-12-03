@@ -52,6 +52,7 @@ public class TransactionService {
     private final TransactionTestService transactionTestService;
     private final CallbackService callbackService;
     private final Helper helper;
+    private final BalanceService balanceService;
 
     public TransactionRequest getOne(Long id) {
         log.info("### TransactionService.getOne({})", id);
