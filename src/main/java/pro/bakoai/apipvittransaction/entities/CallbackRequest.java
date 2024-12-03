@@ -1,7 +1,6 @@
 package pro.bakoai.apipvittransaction.entities;
 
 import lombok.*;
-import org.springframework.http.MediaType;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
 @Getter
