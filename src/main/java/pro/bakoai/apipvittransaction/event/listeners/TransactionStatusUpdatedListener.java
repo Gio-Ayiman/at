@@ -71,7 +71,8 @@ public class TransactionStatusUpdatedListener {
                         this,
                         transactionToSendCallback.getAccountOperation().getCode(),
                         transactionToSendCallback.getAmountReversed(),
-                        transactionToSendCallback.getOperatorTransactionId()
+                        transactionToSendCallback.getOperatorTransactionId(),
+                        transactionToSendCallback.getAccountOperation().getBalance() - transaction.getAmountReversed()
                 ));
             }
 

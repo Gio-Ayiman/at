@@ -158,7 +158,7 @@ public class StatusService {
                 updateBalanceFromTransaction(transactionFinal, status);
 
                 if (status.equals(TransactionStatus.SUCCESS))
-                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId()));
+                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId(), transaction.getAccountOperation().getBalance() - transactionFinal.getAmountReversed()));
             }
 
             if (transaction instanceof TransactionFinal transactionFinal) {
@@ -167,7 +167,7 @@ public class StatusService {
                 updateBalanceFromTransaction(transactionFinal, transactionFinal.getStatus());
 
                 if (status.equals(TransactionStatus.SUCCESS))
-                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId()));
+                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId(), transaction.getAccountOperation().getBalance() - transactionFinal.getAmountReversed()));
             }
         }
     }

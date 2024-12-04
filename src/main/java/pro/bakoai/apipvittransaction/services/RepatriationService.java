@@ -65,11 +65,12 @@ public class RepatriationService {
                 repatriationRequest.getAmount(),
                 repatriationRequest.getId(),
                 repatriationRequest.getReference(),
-                RepatriationMode.MANUAL
+                RepatriationMode.MANUAL,
+                null
         );
     }
 
-    public void autoRepatriation(String accountOperationCode, Double transactionAmount, String transactionReference) {
+    public void autoRepatriation(String accountOperationCode, Double transactionAmount, String transactionReference, Double previousBalance) {
         log.info("### RepatriationService.autoRepatriation({}, {}, {}) ###", accountOperationCode, transactionAmount, transactionReference);
 
         updateTransactionRepatriationStatus(Boolean.FALSE, transactionReference);
@@ -86,7 +87,8 @@ public class RepatriationService {
                         transactionAmount,
                         null,
                         transactionReference,
-                        RepatriationMode.AUTO
+                        RepatriationMode.AUTO,
+                        previousBalance
                 );
             }
         }
@@ -95,21 +97,22 @@ public class RepatriationService {
     }
 
 
-    private void proceedRepatriation(AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Long repatriationRequestId, String reference, RepatriationMode repatriationMode) {
+    private void proceedRepatriation(AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, Double previousBalance) {
         log.info("### RepatriationService.proceedRepatriation({}, {}) ####", reference, accountOperation.getCode());
 
         Double fees = getFees(repatriationAccount.getRepatriationAccountType().getId(), amount);
         String transType = getType(repatriationAccount);
 
 
-
         if (!isAccountOk(accountOperation) || repatriationHasBeenDone(reference)) {
             return;
         }
 
-        if (!amountHasReachedThreshold(accountOperation)) {
-            log.error("Threshold hasn't reached");
-            return;
+        if (repatriationMode.equals(RepatriationMode.AUTO)) {
+            if (!amountHasReachedThreshold(previousBalance, accountOperation.getRepatriationThresholdAmount())) {
+                log.error("Threshold hasn't reached");
+                return;
+            }
         }
 
         if (accountOperation.getBalance().compareTo(amount + fees) < 0) {
@@ -123,8 +126,6 @@ public class RepatriationService {
         }
 
         Operator operator = Helper.getGabonRightOperator(repatriationAccount.getAccountNumber());
-
-
         switchOperator(operator, accountOperation, repatriationAccount, amount, fees, repatriationRequestId, reference, repatriationMode, transType);
     }
 
@@ -157,13 +158,14 @@ public class RepatriationService {
         }
     }
 
-    private boolean amountHasReachedThreshold(AccountOperation accountOperation) {
-        boolean amountHasThresold = accountOperation.getBalance() > accountOperation.getRepatriationThresholdAmount();
+    private boolean amountHasReachedThreshold(Double previousBalance, Double threshold) {
+        boolean amountHasThreshold = previousBalance > threshold;
 
-        log.info("Amount has thresold {}", amountHasThresold);
-        log.info("Thresold account operation {}", accountOperation.getRepatriationThresholdAmount());
+        log.info("Amount has threshold {}", amountHasThreshold);
+        log.info("Threshold account operation {}", threshold);
+        log.info("Previous balance {}", previousBalance);
 
-        return amountHasThresold;
+        return amountHasThreshold;
     }
 
     private boolean isAccountOk(AccountOperation accountOperation) {
@@ -202,6 +204,12 @@ public class RepatriationService {
             Optional<RepatriationTransaction> lastAttempt = repatriations.stream()
                     .max(Comparator.comparing(RepatriationTransaction::getTransactionDate));
 
+
+            /*
+            * TODO effectuer un check status avant de relancer la transaction de rapatriement. Si la transaction est reelement echec avec statut definitif sinon mettre a jour en Ambiguous
+            *
+            *
+            * */
             if (lastAttempt.isPresent() && lastAttempt.get().getStatus().equals(TransactionStatus.FAILED.name())) {
                 RepatriationTransaction lastTransaction = lastAttempt.get();
 
@@ -219,7 +227,8 @@ public class RepatriationService {
                                     lastTransaction.getAmount(),
                                     lastTransaction.getRepatriationRequestId(),
                                     newReference,
-                                    RepatriationMode.AUTO
+                                    RepatriationMode.AUTO,
+                                    null
                             );
 
                         }

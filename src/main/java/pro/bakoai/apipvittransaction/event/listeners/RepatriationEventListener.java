@@ -17,6 +17,6 @@ public class RepatriationEventListener {
     @EventListener
     public void onRepatriationEvent(RepatriationInitiatedEvent event) {
         log.info("Initiating repatriation for transaction {}", event.getTransactionReference());
-        repatriationService.autoRepatriation(event.getAccountOperationCode(), event.getTransactionAmount(), event.getTransactionReference());
+        repatriationService.autoRepatriation(event.getAccountOperationCode(), event.getTransactionAmount(), event.getTransactionReference(), event.getPreviousBalance());
     }
 }
