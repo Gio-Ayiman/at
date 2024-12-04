@@ -29,6 +29,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -158,5 +159,15 @@ public class TransactionServiceV2 {
                     String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
         }
         return message;
+    }
+
+    public void updateRepatriationDoneField(String transactionId, Boolean value) {
+        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(transactionId);
+
+        if (transactionFinal.isPresent()) {
+            transactionFinal.get().setRepatriationIsDone(value);
+            transactionFinalRepository.save(transactionFinal.get());
+        }
+
     }
 }

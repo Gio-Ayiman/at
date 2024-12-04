@@ -14,6 +14,7 @@ import pro.bakoai.apipvittransaction.entities.request.RepatriationAccountType;
 import pro.bakoai.apipvittransaction.entities.request.ValidateRepatriationRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.*;
+import pro.bakoai.apipvittransaction.event.UpdateAutoRepatriationDoneEvent;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
@@ -123,6 +124,10 @@ public class RepatriationService {
         if (!canRepatriate(repatriationAccount, amount, accountOperation)) {
             log.error("Account operation can't repatriate amount");
             return;
+        }
+
+        if (repatriationMode.equals(RepatriationMode.AUTO)) {
+            applicationEventPublisher.publishEvent(new UpdateAutoRepatriationDoneEvent(this, reference, Boolean.FALSE));
         }
 
         Operator operator = Helper.getGabonRightOperator(repatriationAccount.getAccountNumber());
@@ -296,6 +301,7 @@ public class RepatriationService {
 
         if (repatriationMode.equals(RepatriationMode.AUTO)) {
             if (status.equals(TransactionStatus.SUCCESS.name())) {
+                applicationEventPublisher.publishEvent(new UpdateAutoRepatriationDoneEvent(this, repatriationRequestReference, Boolean.TRUE));
                 updateTransactionRepatriationStatus(Boolean.TRUE, repatriationTransactionId);
             }
         }
