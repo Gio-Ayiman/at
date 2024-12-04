@@ -1,0 +1,116 @@
+package pro.bakoai.apipvittransaction.services;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.SequenceName;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class TransactionDispatcherService {
+    private final TransactionServiceV2 transactionService;
+    private final TransactionTestServiceV2 transactionTestService;
+    private final TransactionWebServiceV2 transactionWebService;
+    private final CommonTransactionService commonTransactionService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    public Object dispatchTransaction(TransactionRequest request) {
+        log.info("TransactionDispatcherService.dispatchTransaction()");
+
+        commonTransactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
+        Boolean isTestAccount = commonTransactionService.isTestAccount(request.getTransAccountOperation());
+
+        if (isTestAccount) {
+            log.info("Detected test account for operation code: {}", request.getTransAccountOperation());
+            return processTestTransaction(request);
+        }
+
+        return switch (request.getTransService()) {
+            case WEB, RESTLINK, VISA_MASTERCARD -> processRestTransaction(request);
+            case RESTFUL -> processWebTransaction(request);
+        };
+    }
+
+    public Transaction initiateTransaction(TransactionRequest request) {
+        AccountOperation accountOperation = commonTransactionService.getAccountOperationFromRequest(request);
+
+        if (request.getTransAmount() + accountOperation.getBalance() > accountOperation.getMaxBalance()) {
+            log.error("### ERROR TransactionWebService.createWebTransaction() : Operation Account balance has been reached");
+            throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_BALANCE_REACHED);
+        }
+
+        Transaction transaction = commonTransactionService.createTransactionFromRequest(request, accountOperation);
+
+        Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, accountOperation));
+        Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
+
+        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
+        log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
+
+        String reference = Helper.generateOperatorReference(entityManager, transaction);
+        transaction.setOperatorTransactionId(reference);
+        transaction.setFees(fees);
+        transaction.setOpFees(opFees);
+        transaction.setAccountOperation(accountOperation);
+        transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
+        transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
+        transaction.setMerchantFinalTransaction(Boolean.FALSE);
+
+        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+        Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
+
+
+        return transaction;
+    }
+
+
+    public Object processTestTransaction(TransactionRequest request) {
+        log.info("processTestTransaction");
+        Transaction transaction = initiateTransaction(request);
+        TransactionTest transactionTest = commonTransactionService.toTransactionTest(transaction);
+
+        return transactionTestService.processTransaction(transactionTest);
+    }
+
+    public Object processRestTransaction(TransactionRequest request) {
+        Transaction transaction = initiateTransaction(request);
+
+        switch (transaction.getOperator()) {
+            case AIRTEL_MONEY -> {
+                return transactionService.processAirtelTransaction(transaction);
+            }
+            case MOOV_MONEY -> {
+                return transactionService.processMoovTransaction(transaction);
+            }
+
+            default -> throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
+        }
+    }
+
+    public Object processWebTransaction(TransactionRequest request) {
+        Transaction transaction = initiateTransaction(request);
+
+        Long nextSequenceValue = Helper.getSequenceNextVal(entityManager, SequenceName.TRANSACTION_URL_REF_SEQ.getValue());
+        String failedRedirectionUrl = commonTransactionService.getUrlValue(transaction.getFailedRedirectionUrlCode());
+        String redirectionUrl = commonTransactionService.getUrlValue(transaction.getRedirectionUrlCode());
+
+        Double visaFees = 0.0;
+
+        if (transaction.getService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
+            visaFees = commonTransactionService.calculateFees(transaction);
+        }
+
+        return transactionWebService.processTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, visaFees);
+    }
+
+
+}

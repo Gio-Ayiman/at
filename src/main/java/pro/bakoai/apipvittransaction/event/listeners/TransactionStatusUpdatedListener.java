@@ -50,7 +50,7 @@ public class TransactionStatusUpdatedListener {
             transactionRepository.deleteById(updated.getId());
 
             try {
-                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transactionFinal.getAccountOperation(), transactionFinal.getAmountReversed(), Sens.CREDIT));
+                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transactionFinal.getAccountOperation(), transactionFinal.getAmountReversed(), Sens.CREDIT, transaction.isMerchantFinalTransaction()));
             } catch (Exception e) {
                 log.error("Error on updating balance", e);
             }
@@ -99,7 +99,7 @@ public class TransactionStatusUpdatedListener {
 
             if (transToSendCallback != null) {
                 try {
-                    eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT));
+                    eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT, transaction.isMerchantFinalTransaction()));
                 } catch (Exception e) {
                     log.error("Error on updating balance", e);
                 }

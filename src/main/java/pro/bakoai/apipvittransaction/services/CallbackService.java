@@ -77,5 +77,13 @@ public class CallbackService {
         return CompletableFuture.completedFuture(response);
     }
 
+    public CompletableFuture<CallbackResponse> sendTestCallbackV2(TransactionTest transaction) {
+        String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
+        log.info("CallbackMediaType: {}", callbackMediaType);
+        CallbackResponse response = apiMerchantService.sendCallback(callbackMapper.toCallbackRequest(transaction, transaction.getResponseCode(), callbackMediaType));
+
+        return CompletableFuture.completedFuture(response);
+    }
+
 
 }

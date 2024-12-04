@@ -109,8 +109,6 @@ public class StatusService {
     }
 
     private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
-        if (transaction.isMerchantFinalTransaction()) return;
-
         if (status.equals(TransactionStatus.SUCCESS)) {
             Sens sens = null;
 
@@ -120,8 +118,7 @@ public class StatusService {
                 sens = Sens.DEBIT;
             }
 
-//            accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
-            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), sens));
+            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), sens, transaction.isMerchantFinalTransaction()));
         }
 
     }

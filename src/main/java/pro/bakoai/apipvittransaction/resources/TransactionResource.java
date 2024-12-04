@@ -18,10 +18,7 @@ import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
 import pro.bakoai.apipvittransaction.enums.Service;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
-import pro.bakoai.apipvittransaction.services.KYCService;
-import pro.bakoai.apipvittransaction.services.StatusService;
-import pro.bakoai.apipvittransaction.services.TransactionService;
-import pro.bakoai.apipvittransaction.services.TransactionWebService;
+import pro.bakoai.apipvittransaction.services.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -33,6 +30,7 @@ public class TransactionResource {
     private final TransactionWebService transactionWebService;
     private final StatusService statusService;
     private final KYCService kycService;
+    private final TransactionDispatcherService transactionDispatcherService;
 
     @PostMapping(produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     @Operation(operationId = "transaction", summary = "Make transaction", description = "This API is used for make transaction - Last modified date = 28-03-2024", requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Transaction request", required = true, content = @Content(schema = @Schema(implementation = TransactionRequest.class))))
@@ -40,7 +38,7 @@ public class TransactionResource {
     @ApiResponse(responseCode = "400", description = "Bad request", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Object> transaction(@Valid @RequestBody TransactionRequest request) {
-        Object response = null;
+        /*Object response = null;
         transactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
 
         log.info("Transaction received {} ==> ", request);
@@ -50,6 +48,8 @@ public class TransactionResource {
         } else {
             response = transactionService.createTransaction(request);
         }
+*/
+        Object response = transactionDispatcherService.dispatchTransaction(request);
 
         return ResponseEntity.ok(response);
     }

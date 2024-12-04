@@ -7,7 +7,6 @@ variables:
   DOCKER_HOST: tcp://docker:2375/
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
-  IMAGE_TAG: "dev"
 
 stages:
   - build_image_and_push
@@ -18,9 +17,11 @@ before_script:
 build_image_and_push:
   stage: build_image_and_push
   script:
+    - IMAGE_TAG="$CI_COMMIT_REF_NAME"
     - docker build -t "$CI_REGISTRY_IMAGE:$IMAGE_TAG"  .
     - docker images
     - docker push "$CI_REGISTRY_IMAGE:$IMAGE_TAG"
   only:
     - dev
     - dev-1
+    - refactoring-service

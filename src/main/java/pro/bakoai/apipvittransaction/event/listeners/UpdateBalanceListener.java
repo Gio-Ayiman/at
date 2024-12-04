@@ -16,6 +16,6 @@ public class UpdateBalanceListener {
     @EventListener
     public void onUpdateBalanceEvent(UpdateBalanceEvent event) {
         log.info("Updating balance for operation account: {} and sens {} amount {}", event.getAccountOperation().getCode(), event.getSens(), event.getAmount());
-        balanceService.updateBalance(event.getAccountOperation(), event.getAmount(), event.getSens());
+        balanceService.updateBalance(event.getAccountOperation(), event.getAmount(), event.getSens(), event.isMerchantFinalTransaction());
     }
 }

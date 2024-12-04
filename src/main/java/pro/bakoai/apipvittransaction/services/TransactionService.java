@@ -319,14 +319,14 @@ public class TransactionService {
         transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
+//            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
         }
 
         TransactionMoovResponse response = moovService.createTransaction(transactionMoovRequest);
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if (response.getStatus().equals(TransactionStatus.FAILED.name())) {
-                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
+//                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
             }
         }
 
@@ -380,7 +380,7 @@ public class TransactionService {
 
             DisbursementAirtelRequest request = transactionMapper.toDisbursementAirtelRequest(transaction, transaction.getCountry(), finalAmount);
 
-            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
+//            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT));
 
             DisbursementResponse response = airtelService.disbursement(request, transaction.getCountry(), transaction.getCurrency());
 
@@ -594,7 +594,7 @@ public class TransactionService {
                 transactionRepository.deleteById(updated.getId());
             } else {
                 log.info("Transaction not successful, updating current record for ID: {}", updated.getId());
-                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT));
+//                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT));
                 transactionRepository.save(updated);
             }
         }

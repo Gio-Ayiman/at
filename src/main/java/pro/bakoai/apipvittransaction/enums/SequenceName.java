@@ -6,6 +6,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum SequenceName {
-    TRANSACTION_REF_SEQ("transaction_ref_seq");
+    TRANSACTION_REF_SEQ("transaction_ref_seq"),
+    TRANSACTION_URL_REF_SEQ("transaction_url_ref_seq");
     private final String value;
 }

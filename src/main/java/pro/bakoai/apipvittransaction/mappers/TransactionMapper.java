@@ -3,6 +3,7 @@ package pro.bakoai.apipvittransaction.mappers;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.consts.Message;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
@@ -64,8 +65,8 @@ public class TransactionMapper {
         }
 
         transaction.setStatus(status);
-        transaction.setUpdatedBy(updatedBy);
         transaction.setUpdatedAt(LocalDateTime.now());
+        transaction.setUpdatedBy(updatedBy);
 
         return transaction;
     }
@@ -84,6 +85,20 @@ public class TransactionMapper {
                 .build();
     }
 
+    public CollectionAirtelRequest toCollectionAirtelRequest(Transaction transaction) {
+        if (transaction == null) {
+            return null;
+        }
+
+        return CollectionAirtelRequest.builder()
+                .msisdn(transaction.getMsisdn())
+                .reference(transaction.getOperatorTransactionId())
+                .amount(transaction.getAmountSentToOperator())
+                .currency(transaction.getCurrency())
+                .country(transaction.getCountry())
+                .build();
+    }
+
     public DisbursementAirtelRequest toDisbursementAirtelRequest(Transaction transaction, String country, Double amount) {
         if (transaction == null) {
             return null;
@@ -91,11 +106,27 @@ public class TransactionMapper {
 
         return DisbursementAirtelRequest.builder()
                 .msisdn(transaction.getMsisdn())
-                .reference(transaction.getOperatorTransactionId())
+                .reference(transaction.getTransactionId())
                 .amount(amount)
                 .currency(transaction.getCurrency())
                 .xCountry(country)
-                .transactionId(transaction.getTransactionId())
+                .transactionId(transaction.getOperatorTransactionId())
+                .type(transaction.getType().name())
+                .build();
+    }
+
+    public DisbursementAirtelRequest toDisbursementAirtelRequest(Transaction transaction) {
+        if (transaction == null) {
+            return null;
+        }
+
+        return DisbursementAirtelRequest.builder()
+                .msisdn(transaction.getMsisdn())
+                .reference(transaction.getTransactionId())
+                .amount(transaction.getAmountSentToOperator())
+                .currency(transaction.getCurrency())
+                .xCountry(transaction.getCountry())
+                .transactionId(transaction.getOperatorTransactionId())
                 .type(transaction.getType().name())
                 .build();
     }
@@ -351,6 +382,7 @@ public class TransactionMapper {
                 .build();
     }
 
+
     public TransactionMoovRequest toMoovTransactionRequest(AbstractTransaction transaction, Double amount, TransactionCharge chargeOwner) {
 
         return TransactionMoovRequest.builder()
@@ -361,6 +393,35 @@ public class TransactionMapper {
                 .currency(transaction.getCurrency())
                 .userInformation(transaction.getFreeInfo())
                 .ownerCharge(chargeOwner.name())
+                .transactionType(transaction.getOperation())
+                .build();
+    }
+
+    public TransactionMoovRequest toMoovTransactionRequest(AbstractTransaction transaction) {
+
+        return TransactionMoovRequest.builder()
+                .transactionId(transaction.getOperatorTransactionId())
+                .customerPhoneNumber(Helper.normalizeGabonPhoneNumber(transaction.getMsisdn()))
+                .amount(transaction.getAmountSentToOperator())
+                .merchantReference(transaction.getTransactionId())
+                .currency(transaction.getCurrency())
+                .userInformation(transaction.getFreeInfo())
+                .ownerCharge(transaction.getCharge().name())
+                .transactionType(transaction.getOperation())
+                .build();
+    }
+
+    public TransactionMoovRequest toMoovTransactionRequest(AbstractTransaction transaction, String phoneNumber) {
+
+        return TransactionMoovRequest.builder()
+                .transactionId(transaction.getOperatorTransactionId())
+                .customerPhoneNumber(Helper.normalizeGabonPhoneNumber(transaction.getMsisdn()))
+                .merchantPhoneNumber(Helper.normalizeGabonPhoneNumber(phoneNumber))
+                .amount(transaction.getAmountSentToOperator())
+                .merchantReference(transaction.getTransactionId())
+                .currency(transaction.getCurrency())
+                .userInformation(transaction.getFreeInfo())
+                .ownerCharge(transaction.getCharge().name())
                 .transactionType(transaction.getOperation())
                 .build();
     }

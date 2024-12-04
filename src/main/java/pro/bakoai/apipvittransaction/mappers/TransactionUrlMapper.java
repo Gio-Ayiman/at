@@ -51,6 +51,50 @@ public class TransactionUrlMapper {
                 .build();
     }
 
+    public TransactionUrl toTransactionUrl(Transaction transaction, String failedRedirectionUrl, String redirectionUrl) {
+        if (transaction == null) {
+            return null;
+        }
+
+        return TransactionUrl.builder()
+                .id(transaction.getId())
+                .createdAt(transaction.getCreatedAt())
+                .createdBy(transaction.getCreatedBy())
+                .updatedAt(transaction.getUpdatedAt())
+                .updatedBy(transaction.getUpdatedBy())
+                .isDeleted(transaction.getIsDeleted())
+                .amount(transaction.getAmount())
+                .msisdn(transaction.getMsisdn())
+                .transactionId(transaction.getTransactionId())
+                .currency(transaction.getCurrency())
+                .country(transaction.getCountry())
+                .agent(transaction.getAgent())
+                .callbackUrlCode(transaction.getCallbackUrlCode())
+                .callbackUrl(transaction.getCallbackUrl())
+                .failedRedirectionUrlCode(transaction.getFailedRedirectionUrlCode())
+                .redirectionUrlCode(transaction.getRedirectionUrlCode())
+                .failedRedirectionUrl(failedRedirectionUrl)
+                .redirectionUrl(redirectionUrl)
+                .fees(transaction.getFees())
+                .freeInfo(transaction.getFreeInfo())
+                .operationAccount(transaction.getOperationAccount())
+                .operatorTransactionId(transaction.getOperatorTransactionId())
+                .status(transaction.getStatus())
+                .type(transaction.getType())
+                .operator(transaction.getOperator())
+                .operation(transaction.getOperation())
+                .charge(transaction.getCharge())
+                .opCharge(transaction.getOpCharge())
+                .service(transaction.getService())
+                .callbackContentType(transaction.getCallbackContentType())
+                .accountOperation(transaction.getAccountOperation())
+                .transactionDate(transaction.getTransactionDate())
+                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantResponseCode(transaction.getMerchantResponseCode())
+                .responseCode(transaction.getResponseCode())
+                .build();
+    }
+
     public Transaction toTransaction(TransactionUrl transactionUrl) {
         if (transactionUrl == null) {
             return null;

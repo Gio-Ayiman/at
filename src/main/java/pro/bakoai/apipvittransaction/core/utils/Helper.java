@@ -195,6 +195,16 @@ public class Helper {
         return Helper.generateUniqueTransRef(codeTransaction, nextValSeq);
     }
 
+    public static String generateOperatorReference(EntityManager entityManager, AbstractTransaction transaction) {
+        Long nextVal = getSequenceNextVal(entityManager, SequenceName.TRANSACTION_REF_SEQ.getValue());
+
+        String codeTransaction = transaction.getOperation()
+                .equals(TransactionOperation.PAYMENT) ? Const.PAYMENT_CODE
+                : transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? Const.GIVE_CHANGE_CODE : "";
+
+        return generateUniqueTransRef(codeTransaction, nextVal);
+    }
+
     public static String generateOperatorReferenceId(AbstractTransaction transaction, Long nextValSeq) {
         String codeTransaction = transaction.getOperation()
                 .equals(TransactionOperation.PAYMENT) ? Const.PAYMENT_CODE

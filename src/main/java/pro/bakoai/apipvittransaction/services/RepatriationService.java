@@ -258,7 +258,7 @@ public class RepatriationService {
 
         if (statusRequest) {
 //            updateOperationAccountBalance(accountOperation, amount);
-            applicationEventPublisher.publishEvent(new UpdateBalanceEvent(this, accountOperation, amount, Sens.DEBIT));
+            applicationEventPublisher.publishEvent(new UpdateBalanceEvent(this, accountOperation, amount, Sens.DEBIT, false));
             saveRepatriationTransaction(repatriationRequestReference, repatriationId, Const.SUCCESS, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
         } else {
             saveRepatriationTransaction(repatriationRequestReference, repatriationId, Const.FAILED, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
