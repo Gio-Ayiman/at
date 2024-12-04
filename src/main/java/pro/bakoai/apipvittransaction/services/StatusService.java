@@ -61,15 +61,18 @@ public class StatusService {
     }
 
 
-    public void cronRefreshPendingStatus(int transactionLimit, long startMinutes, long endMinutes, TransactionStatus status) {
-        log.info("#### StatusService.cronGetStatus() ##########");
+    public void cronRefreshPendingStatus(int transactionLimit, int startMinutes, int endMinutes, TransactionStatus status) {
+        log.info("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
         Pageable pageable = PageRequest.of(0, transactionLimit);
+
+        log.info("startMinutes {}", LocalDateTime.now().minusMinutes(startMinutes).withNano(0));
+        log.info("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
 
 
         if (status.equals(TransactionStatus.PENDING) || status.equals(TransactionStatus.AMBIGUOUS)) {
             List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(status,
-                    LocalDateTime.now().minusMinutes(startMinutes),
-                    LocalDateTime.now().minusMinutes(endMinutes),
+                    LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
+                    LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
                     pageable);
 
             transactions.forEach(transaction ->
@@ -125,6 +128,7 @@ public class StatusService {
     }
 
     private void proceedStatus(AbstractTransaction transaction, TransactionStatus status) {
+        log.info("proceedStatus({}, {})", transaction.getOperatorTransactionId(), status);
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.equals(TransactionStatus.SUCCESS)) {
                 //TODO send notification email and whatsapp

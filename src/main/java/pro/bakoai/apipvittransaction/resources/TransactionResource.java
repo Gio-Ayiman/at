@@ -111,9 +111,9 @@ public class TransactionResource {
     }
 
     @GetMapping("/cron-refresh-status")
-    public void cronRefreshPendingStatus(@RequestParam(name = "transactionLimit") int transLimit, @RequestParam(name = "startMinutes") long startMinutes,
-                                         @RequestParam(name = "endMinutes") long endMinutes,
-                                         @RequestParam(name = "status") TransactionStatus status){
+    public void cronRefreshPendingStatus(@RequestParam(name = "transactionLimit", defaultValue = "30") int transLimit, @RequestParam(name = "startMinutes", defaultValue = "65") int startMinutes,
+                                         @RequestParam(name = "endMinutes", defaultValue = "1") int endMinutes,
+                                         @RequestParam(name = "status", defaultValue = "PENDING") TransactionStatus status){
         statusService.cronRefreshPendingStatus(transLimit, startMinutes, endMinutes, status);
     }
 

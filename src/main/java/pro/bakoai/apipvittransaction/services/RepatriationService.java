@@ -96,7 +96,8 @@ public class RepatriationService {
 
 
     private void proceedRepatriation(AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Long repatriationRequestId, String reference, RepatriationMode repatriationMode) {
-        log.info("### RepatriationService.proceedRepatriation({}, {}, {}, {}) ####", reference, repatriationAccount.getAccountNumber(), accountOperation.getCode(), repatriationAccount.getAccountNumber());
+        log.info("### RepatriationService.proceedRepatriation({}, {}) ####", reference, accountOperation.getCode());
+
         Double fees = getFees(repatriationAccount.getRepatriationAccountType().getId(), amount);
         String transType = getType(repatriationAccount);
 
