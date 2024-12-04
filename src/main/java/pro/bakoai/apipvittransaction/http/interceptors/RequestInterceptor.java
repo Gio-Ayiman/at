@@ -21,7 +21,15 @@ public class RequestInterceptor implements ClientHttpRequestInterceptor {
     @Override
     public ClientHttpResponse intercept(HttpRequest request, byte[] body, ClientHttpRequestExecution execution) throws IOException {
         logRequest(request, body);
-        return execution.execute(request, body);
+
+        ClientHttpResponse response = execution.execute(request, body);
+
+        BufferingClientHttpResponseWrapper bufferedResponse = new BufferingClientHttpResponseWrapper(response);
+
+
+        logResponse(bufferedResponse, request.getURI().getHost());
+
+        return bufferedResponse;
     }
 
     private void logRequest(HttpRequest request, byte[] body) throws IOException {
@@ -31,7 +39,7 @@ public class RequestInterceptor implements ClientHttpRequestInterceptor {
         log.info("Request Body: {}", new String(body, StandardCharsets.UTF_8));
     }
 
-    private void logResponse(ClientHttpResponse response) throws IOException {
+    private void logResponse(ClientHttpResponse response, String host) throws IOException {
         InputStreamReader isr = new InputStreamReader(response.getBody(), StandardCharsets.UTF_8);
         String responseBody = new BufferedReader(isr).lines().collect(Collectors.joining("\n"));
         log.info("Response Status Code: {}", response.getStatusCode());
