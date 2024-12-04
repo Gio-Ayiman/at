@@ -35,8 +35,8 @@ public class TransactionDispatcherService {
         }
 
         return switch (request.getTransService()) {
-            case WEB, RESTLINK, VISA_MASTERCARD -> processRestTransaction(request);
-            case RESTFUL -> processWebTransaction(request);
+            case WEB, RESTLINK, VISA_MASTERCARD -> processWebTransaction(request);
+            case RESTFUL -> processRestTransaction(request);
         };
     }
 
