@@ -46,6 +46,7 @@ public class TransactionStatusUpdatedListener {
 
         if (event.getStatus().equals(TransactionStatus.SUCCESS)) {
             transactionFinal = transactionMapper.toTransactionFinal(updated);
+            transactionFinal.setSms(event.getSms());
             transactionFinalRepository.save(transactionFinal);
             transactionRepository.deleteById(updated.getId());
 
@@ -57,6 +58,7 @@ public class TransactionStatusUpdatedListener {
 
 
         } else {
+            updated.setSms(event.getSms());
             transactionRepository.save(updated);
         }
 

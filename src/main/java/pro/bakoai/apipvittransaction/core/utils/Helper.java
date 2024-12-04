@@ -180,6 +180,20 @@ public class Helper {
         return "B2C";
     }
 
+    public static String generateTransactionIdForAirtel(String transactionId, String nickname) {
+        String newTransactionId = transactionId.concat(" ").concat("de").concat(" ").concat(nickname);
+
+        return truncateString(newTransactionId, 25);
+    }
+
+    public static String truncateString(String input, int maxLength) {
+        if (input.length() > maxLength) {
+            return input.substring(0, maxLength);
+        }
+
+        return input;
+    }
+
 
     public Long getNextValTransactionSeq() {
         return transactionRepository.findNextTransactionRefSeq();

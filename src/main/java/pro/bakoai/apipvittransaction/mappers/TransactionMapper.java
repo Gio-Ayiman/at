@@ -89,13 +89,15 @@ public class TransactionMapper {
         if (transaction == null) {
             return null;
         }
+        String transactionId = Helper.generateTransactionIdForAirtel(transaction.getTransactionId(), transaction.getAccountOperation().getMerchant().getNickname());
 
         return CollectionAirtelRequest.builder()
                 .msisdn(transaction.getMsisdn())
-                .reference(transaction.getOperatorTransactionId())
+                .reference(transactionId)
                 .amount(transaction.getAmountSentToOperator())
                 .currency(transaction.getCurrency())
                 .country(transaction.getCountry())
+                .transactionId(transaction.getOperatorTransactionId())
                 .build();
     }
 
@@ -104,9 +106,11 @@ public class TransactionMapper {
             return null;
         }
 
+        String transactionId = Helper.generateTransactionIdForAirtel(transaction.getTransactionId(), transaction.getAccountOperation().getMerchant().getNickname());
+
         return DisbursementAirtelRequest.builder()
                 .msisdn(transaction.getMsisdn())
-                .reference(transaction.getTransactionId())
+                .reference(transactionId)
                 .amount(amount)
                 .currency(transaction.getCurrency())
                 .xCountry(country)

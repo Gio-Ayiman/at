@@ -15,8 +15,8 @@ public class CallbackHandlerService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public void handleOperatorCallback(String transactionId, TransactionStatus status) {
+    public void handleOperatorCallback(String transactionId, TransactionStatus status, String sms) {
         log.info("Handling callback from operator for transaction: {} with status: {}", transactionId, status);
-        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transactionId, status));
+        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transactionId, status, sms));
     }
 }

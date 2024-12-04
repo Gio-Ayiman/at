@@ -10,11 +10,13 @@ import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 public class TransactionStatusUpdatedEvent extends ApplicationEvent {
     private final String transactionId;
     private final TransactionStatus status;
+    private final String sms;
 
-    public TransactionStatusUpdatedEvent(Object source, String transactionId, TransactionStatus status) {
+    public TransactionStatusUpdatedEvent(Object source, String transactionId, TransactionStatus status, String sms) {
         super(source);
         this.transactionId = transactionId;
         this.status = status;
+        this.sms = sms;
     }
 }
 
