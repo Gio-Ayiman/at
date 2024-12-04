@@ -13,6 +13,7 @@ import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
@@ -148,15 +149,21 @@ public class StatusService {
 
             if (transaction instanceof Transaction transaction1) {
                 TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction1);
-                transactionFinalRepository.save(transactionFinal);
+                transactionFinal = transactionFinalRepository.save(transactionFinal);
                 transactionRepository.delete(transaction1);
                 updateBalanceFromTransaction(transactionFinal, status);
+
+                if (status.equals(TransactionStatus.SUCCESS))
+                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId()));
             }
 
             if (transaction instanceof TransactionFinal transactionFinal) {
                 transactionFinal.setStatus(status);
-                transactionFinalRepository.save(transactionFinal);
+                transactionFinal = transactionFinalRepository.save(transactionFinal);
                 updateBalanceFromTransaction(transactionFinal, transactionFinal.getStatus());
+
+                if (status.equals(TransactionStatus.SUCCESS))
+                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId()));
             }
         }
     }

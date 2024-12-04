@@ -100,7 +100,9 @@ public class RepatriationService {
         Double fees = getFees(repatriationAccount.getRepatriationAccountType().getId(), amount);
         String transType = getType(repatriationAccount);
 
-        if (!isAccountOk(accountOperation)) {
+
+
+        if (!isAccountOk(accountOperation) || repatriationHasBeenDone(reference)) {
             return;
         }
 
@@ -123,6 +125,14 @@ public class RepatriationService {
 
 
         switchOperator(operator, accountOperation, repatriationAccount, amount, fees, repatriationRequestId, reference, repatriationMode, transType);
+    }
+
+    private boolean repatriationHasBeenDone(String repatriationRequestReference) {
+        log.info("check if repatriation has been done for transaction {}", repatriationRequestReference);
+
+        Optional<RepatriationTransaction> repatriationTransaction = repatriationTransactionRepository.findByRepatriationRequestReferenceAndStatus(repatriationRequestReference, TransactionStatus.SUCCESS.name());
+
+        return repatriationTransaction.isPresent();
     }
 
     private void switchOperator(Operator operator, AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Double fees, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, String transType) {
