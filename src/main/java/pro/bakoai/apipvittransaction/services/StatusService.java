@@ -6,10 +6,13 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
@@ -176,5 +179,21 @@ public class StatusService {
         TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
         transactionFinalRepository.save(transactionFinal);
         transactionRepository.delete(transaction);
+    }
+
+    public TransactionStatus getStatus(String repatriationTransactionId, Operator operator, TransactionOperation operation) {
+        switch (operator) {
+            case AIRTEL_MONEY -> {
+                return airtelService.getAirtelStatus(repatriationTransactionId, "GABON", "CFA", operation).getStatus();
+            }
+            case MOOV_MONEY -> {
+                String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
+                return TransactionStatus.valueOf(moovService.getStatus(repatriationTransactionId, reference).getStatus());
+            }
+            default -> {
+                log.error("error on get status unknown operator");
+                throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
+            }
+        }
     }
 }
