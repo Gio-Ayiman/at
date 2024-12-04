@@ -107,7 +107,7 @@ public class RepatriationService {
             return;
         }
 
-        if (!amountHasReachedThreshold(accountOperation, amount)) {
+        if (!amountHasReachedThreshold(accountOperation)) {
             log.error("Threshold hasn't reached");
             return;
         }
@@ -157,8 +157,8 @@ public class RepatriationService {
         }
     }
 
-    private boolean amountHasReachedThreshold(AccountOperation accountOperation, Double transactionAmount) {
-        boolean amountHasThresold = accountOperation.getBalance() + transactionAmount > accountOperation.getRepatriationThresholdAmount();
+    private boolean amountHasReachedThreshold(AccountOperation accountOperation) {
+        boolean amountHasThresold = accountOperation.getBalance() > accountOperation.getRepatriationThresholdAmount();
 
         log.info("Amount has thresold {}", amountHasThresold);
         log.info("Thresold account operation {}", accountOperation.getRepatriationThresholdAmount());
