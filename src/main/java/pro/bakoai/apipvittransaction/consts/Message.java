@@ -8,4 +8,5 @@ public interface Message {
     String SMS_PAYMENT = "Paiement de %s F MARCHAND pour ref %s de %s a ete effectue avec succes. Cout: %s FCFA. Solde %s F. TID: XXXXXXXXXXXXXXXXX.";
     String SMS_GIVE_CHANGE = "Vous avez envoye %s FCFA au %s, PVit Test. Nouveau solde: %s FCFA.TID: XXXXXXXXXX";
 
+    String SMS_GIVE_CHANGE_AMBIGUOUS = "Votre transction %s a un statut AMBIGUE. Merci d'effectuer un raffraichissement de statut";
 }

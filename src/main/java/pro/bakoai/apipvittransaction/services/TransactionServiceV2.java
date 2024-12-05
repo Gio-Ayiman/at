@@ -112,7 +112,7 @@ public class TransactionServiceV2 {
             publishCreditBalance(transaction);
         }
 
-        TransactionStatus status = response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED;
+        TransactionStatus status = response.getStatus().getStatus();
         transaction.setStatus(status);
         transaction.setUpdatedAt(LocalDateTime.now());
         transaction.setSms(response.getStatus().getMessage());

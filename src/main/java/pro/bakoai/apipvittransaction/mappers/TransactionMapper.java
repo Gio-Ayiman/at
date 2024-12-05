@@ -140,10 +140,12 @@ public class TransactionMapper {
             return null;
         }
 
+        String giveChangeMessage = response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS) ? String.format(Message.SMS_GIVE_CHANGE_AMBIGUOUS, reference) : response.getStatus().getMessage();
+
         return TransactionInstantResponse.builder()
                 .code(code)
                 .status(type == TransactionOperation.GIVE_CHANGE ? (response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED) : TransactionStatus.PENDING)
-                .message(type == TransactionOperation.GIVE_CHANGE ? response.getStatus().getMessage() : String.format(Message.PAYMENT_PENDING, reference))
+                .message(type == TransactionOperation.GIVE_CHANGE ? giveChangeMessage : String.format(Message.PAYMENT_PENDING, reference))
                 .referenceId(reference)
                 .internalReferenceId(operatorRef)
                 .operationAccount(accountOperation)
