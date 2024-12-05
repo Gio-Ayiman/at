@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,6 +23,7 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
     Optional<TransactionFinal> findByTransactionIdAndOperationAndAccountOperationCode(String referenceId, TransactionOperation operation, String accountOperationCode);
 
     List<TransactionFinal> findAllByRepatriationIsDone(Boolean status);
+    List<TransactionFinal> findAllByRepatriationIsDoneAndStatus(Boolean status, TransactionStatus transactionStatus);
 
     Optional<TransactionFinal> findByOperatorTransactionId(String transactionReference);
 

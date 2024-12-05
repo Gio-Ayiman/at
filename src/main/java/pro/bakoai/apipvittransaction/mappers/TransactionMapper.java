@@ -1,11 +1,9 @@
 package pro.bakoai.apipvittransaction.mappers;
 
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
-import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
@@ -15,7 +13,6 @@ import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.GenericResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
-import pro.bakoai.apipvittransaction.utils.CurrencyUtil;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -140,7 +137,12 @@ public class TransactionMapper {
             return null;
         }
 
-        String giveChangeMessage = response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS) ? String.format(Message.SMS_GIVE_CHANGE_AMBIGUOUS, reference) : response.getStatus().getMessage();
+        String giveChangeMessage = null;
+
+        if (type.equals(TransactionOperation.GIVE_CHANGE)) {
+            giveChangeMessage = response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS) ? String.format(Message.SMS_GIVE_CHANGE_AMBIGUOUS, reference) : response.getStatus().getMessage();
+        }
+
 
         return TransactionInstantResponse.builder()
                 .code(code)
@@ -475,7 +477,6 @@ public class TransactionMapper {
                 .successRedirectionUrl(transaction.getRedirectionUrl())
                 .build();
     }
-
 
 
     private Operator switchOperator(Operator operator) {

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.CallbackResponse;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
@@ -32,9 +33,13 @@ public class MerchantCallbackListener {
             CompletableFuture<CallbackResponse> callbackResponse = callbackService.sendCallback(transaction.get());
 
             callbackResponse.thenAccept(callbackResponse1 -> {
-                transactionRepository.save(transaction.get());
+                if (transaction.get().getStatus().equals(TransactionStatus.SUCCESS)) {
+                    transaction.get().setResponseCode(200);
+                } else {
+                    transaction.get().setResponseCode(2000);
+                }
                 transaction.get().setMerchantResponseCode(callbackResponse1.getResponseCode());
-
+                transactionRepository.save(transaction.get());
             });
             return;
         }
@@ -45,6 +50,11 @@ public class MerchantCallbackListener {
             CompletableFuture<CallbackResponse> callbackResponse = callbackService.sendCallback(transactionFinal.get());
 
             callbackResponse.thenAccept(callbackResponse1 -> {
+                if (transactionFinal.get().getStatus().equals(TransactionStatus.SUCCESS)) {
+                    transactionFinal.get().setResponseCode(200);
+                } else {
+                    transactionFinal.get().setResponseCode(2000);
+                }
                 transactionFinal.get().setMerchantResponseCode(callbackResponse1.getResponseCode());
                 transactionFinalRepository.save(transactionFinal.get());
             });

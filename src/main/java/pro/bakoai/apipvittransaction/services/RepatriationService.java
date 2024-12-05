@@ -202,7 +202,7 @@ public class RepatriationService {
     public void recallRepatriation() {
         log.info("### RepatriationService.recallRepatriation() ###");
 
-        List<TransactionFinal> transactions = transactionFinalRepository.findAllByRepatriationIsDone(Boolean.FALSE);
+        List<TransactionFinal> transactions = transactionFinalRepository.findAllByRepatriationIsDoneAndStatus(Boolean.FALSE, TransactionStatus.SUCCESS);
 
         transactions.forEach(transaction -> {
             List<RepatriationTransaction> repatriations = repatriationTransactionRepository.findByRepatriationRequestReference(transaction.getOperatorTransactionId());
@@ -211,11 +211,6 @@ public class RepatriationService {
                     .max(Comparator.comparing(RepatriationTransaction::getTransactionDate));
 
 
-            /*
-             * TODO effectuer un check status avant de relancer la transaction de rapatriement. Si la transaction est reelement echec avec statut definitif sinon mettre a jour en Ambiguous
-             *
-             *
-             * */
             if (lastAttempt.isPresent() && lastAttempt.get().getStatus().equals(TransactionStatus.FAILED.name())) {
                 RepatriationTransaction lastTransaction = lastAttempt.get();
 
@@ -223,12 +218,22 @@ public class RepatriationService {
                     try {
                         log.info("Retrying repatriation for transaction: {}", lastTransaction.getRepatriationTransactionId());
 
-                        Optional<AccountOperation> accountOperation = accountOperationRepository.findByCode(lastTransaction.getAccountOperationCode());
+                        Optional<AccountOperation> accountOperation = accountOperationRepository.findByCode(transaction.getAccountOperation().getCode());
 
                         TransactionStatus status = statusService.getStatus(lastAttempt.get().getRepatriationTransactionId(), transaction.getOperator(), TransactionOperation.GIVE_CHANGE);
 
 
                         if (accountOperation.isPresent()) {
+                            log.info("Account operation is present {}", accountOperation.get().getCode());
+                            if (status.equals(TransactionStatus.SUCCESS)) {
+                                updateRepatriationStatus(lastAttempt.get(), status);
+                                applicationEventPublisher.publishEvent(new UpdateBalanceEvent(this, accountOperation.get(), transaction.getAmountReversed(), Sens.DEBIT, false));
+                                applicationEventPublisher.publishEvent(new UpdateAutoRepatriationDoneEvent(this, transaction.getOperatorTransactionId(), Boolean.TRUE));
+                            }
+
+                            if (status.equals(TransactionStatus.AMBIGUOUS)) {
+                                updateRepatriationStatus(lastAttempt.get(), status);
+                            }
 
                             if (status.equals(TransactionStatus.FAILED)) {
                                 Double fees = getFees(accountOperation.get().getRepatriationAccount().getRepatriationAccountType().getId(), transaction.getAmountReversed());
@@ -238,18 +243,22 @@ public class RepatriationService {
                                 }
 
                                 String newReference = "R" + lastTransaction.getRepatriationTransactionId();
-                                switchOperator(
-                                        transaction.getOperator(),
-                                        accountOperation.get(),
-                                        accountOperation.get().getRepatriationAccount(),
-                                        transaction.getAmountReversed(),
-                                        fees,
-                                        null,
-                                        transaction.getOperatorTransactionId(),
-                                        RepatriationMode.AUTO,
-                                        null,
-                                        newReference+lastAttempt.get().getRepatriationTransactionId()
-                                );
+                                if (canRelance(lastTransaction.getRepatriationTransactionId())) {
+                                    log.info("Can relance ", lastTransaction.getRepatriationTransactionId());
+                                    switchOperator(
+                                            transaction.getOperator(),
+                                            accountOperation.get(),
+                                            accountOperation.get().getRepatriationAccount(),
+                                            transaction.getAmountReversed(),
+                                            fees,
+                                            null,
+                                            transaction.getOperatorTransactionId(),
+                                            RepatriationMode.AUTO,
+                                            null,
+                                            newReference + lastAttempt.get().getRepatriationTransactionId()
+                                    );
+                                }
+
                             }
 
                         }
@@ -325,6 +334,13 @@ public class RepatriationService {
         RepatriationTransaction repatriationTransaction = repatriationMapper.toRepatriationTransaction(repatriationRequestId, status, repatriationRequestReference, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
         repatriationTransactionRepository.save(repatriationTransaction);
 
+    }
+
+    private RepatriationTransaction updateRepatriationStatus(RepatriationTransaction repatriation, TransactionStatus status) {
+        log.info("update repatriation status {} {}", repatriation.getRepatriationTransactionId(), status);
+
+        repatriation.setStatus(status.name());
+        return repatriationTransactionRepository.save(repatriation);
     }
 
     private void updateOperationAccountBalance(AccountOperation accountOperation, Double amount) {

@@ -48,6 +48,7 @@ public class CallbackService {
         return CompletableFuture.completedFuture(response);
     }
 
+    @Async
     public CompletableFuture<CallbackResponse> sendCallback(AbstractTransaction transaction) {
         log.info("### CallbackService.sendCallBack({})", transaction);
 
@@ -79,6 +80,7 @@ public class CallbackService {
         return CompletableFuture.completedFuture(response);
     }
 
+    @Async
     public CompletableFuture<CallbackResponse> sendTestCallbackV2(TransactionTest transaction) {
         String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
         log.info("CallbackMediaType: {}", callbackMediaType);
