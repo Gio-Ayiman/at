@@ -16,6 +16,7 @@ import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
@@ -162,6 +163,8 @@ public class StatusService {
 
                 if (status.equals(TransactionStatus.SUCCESS))
                     eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId(), transaction.getAccountOperation().getBalance() - transactionFinal.getAmountReversed()));
+
+                eventPublisher.publishEvent(new MerchantCallbackEvent(this, transactionFinal.getOperatorTransactionId()));
             }
 
             if (transaction instanceof TransactionFinal transactionFinal) {
@@ -171,6 +174,8 @@ public class StatusService {
 
                 if (status.equals(TransactionStatus.SUCCESS))
                     eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId(), transaction.getAccountOperation().getBalance() - transactionFinal.getAmountReversed()));
+
+                eventPublisher.publishEvent(new MerchantCallbackEvent(this, transactionFinal.getOperatorTransactionId()));
             }
         }
     }

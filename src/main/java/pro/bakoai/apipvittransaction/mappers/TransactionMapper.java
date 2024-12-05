@@ -140,7 +140,10 @@ public class TransactionMapper {
         String giveChangeMessage = null;
 
         if (type.equals(TransactionOperation.GIVE_CHANGE)) {
-            giveChangeMessage = response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS) ? String.format(Message.SMS_GIVE_CHANGE_AMBIGUOUS, reference) : response.getStatus().getMessage();
+
+            if (response.getStatus().getIsSuccess()) giveChangeMessage = response.getStatus().getMessage();
+            if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.FAILED)) giveChangeMessage = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, reference);
+            if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS)) giveChangeMessage = String.format(Message.SMS_GIVE_CHANGE_AMBIGUOUS, reference);
         }
 
 
