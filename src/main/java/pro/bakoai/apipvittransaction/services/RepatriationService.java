@@ -173,6 +173,12 @@ public class RepatriationService {
                 } else {
                     updateRepatriationStatus(repatriationTransaction, TransactionStatus.AMBIGUOUS);
                 }
+
+                if (repatriationMode.equals(RepatriationMode.MANUAL)) {
+                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(repatriationReference).orElseThrow();
+                    repatriationRequest.setStatus(response.getStatus().getStatus().name());
+                    repatriationRequestRepository.save(repatriationRequest);
+                }
             }
             case MOOV_MONEY -> {
                 log.info("MOOV REPATRIATION {}", reference);
@@ -185,6 +191,12 @@ public class RepatriationService {
                     updateRepatriationStatus(repatriationTransaction, TransactionStatus.valueOf(response.getStatus()));
                 } else {
                     updateRepatriationStatus(repatriationTransaction, TransactionStatus.AMBIGUOUS);
+                }
+
+                if (repatriationMode.equals(RepatriationMode.MANUAL)) {
+                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(repatriationReference).orElseThrow();
+                    repatriationRequest.setStatus(response.getStatus());
+                    repatriationRequestRepository.save(repatriationRequest);
                 }
             }
             case UNKNOWN -> {
