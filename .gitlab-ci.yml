@@ -25,3 +25,4 @@ build_image_and_push:
     - dev
     - dev-1
     - refactoring-service
+    - main
