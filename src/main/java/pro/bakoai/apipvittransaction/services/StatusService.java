@@ -150,6 +150,23 @@ public class StatusService {
                     transactionFinalRepository.save(transactionFinal);
                 }
             }
+
+            if ((transaction.getStatus().equals(TransactionStatus.PENDING) || transaction.getStatus().equals(TransactionStatus.AMBIGUOUS) && (status.equals(TransactionStatus.FAILED) || status.equals(TransactionStatus.SUCCESS)))) {
+                transaction.setStatus(status);
+
+                if (status.equals(TransactionStatus.FAILED)) {
+                    eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT, false));
+                }
+
+                if (transaction instanceof Transaction transaction1) {
+                    moveAndDeleteTransaction(transaction1);
+                }
+
+                if (transaction instanceof TransactionFinal transactionFinal) {
+                    transactionFinal.setStatus(status);
+                    transactionFinalRepository.save(transactionFinal);
+                }
+            }
         }
 
         if ((transaction.getOperation().equals(TransactionOperation.PAYMENT) && !transaction.getStatus().equals(TransactionStatus.SUCCESS))) {
