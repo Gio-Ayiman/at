@@ -140,8 +140,7 @@ public class TransactionMapper {
         String giveChangeMessage = null;
 
         if (type.equals(TransactionOperation.GIVE_CHANGE)) {
-
-            if (response.getStatus().getIsSuccess()) giveChangeMessage = response.getStatus().getMessage();
+            if (response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.SUCCESS)) giveChangeMessage = response.getStatus().getMessage();
             if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.FAILED)) giveChangeMessage = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, reference);
             if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS)) giveChangeMessage = String.format(Message.SMS_GIVE_CHANGE_AMBIGUOUS, reference);
         }
@@ -149,7 +148,7 @@ public class TransactionMapper {
 
         return TransactionInstantResponse.builder()
                 .code(code)
-                .status(type == TransactionOperation.GIVE_CHANGE ? (response.getStatus().getIsSuccess() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED) : TransactionStatus.PENDING)
+                .status(type == TransactionOperation.GIVE_CHANGE ? ((response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.SUCCESS) ? TransactionStatus.SUCCESS : TransactionStatus.FAILED)) : TransactionStatus.PENDING)
                 .message(type == TransactionOperation.GIVE_CHANGE ? giveChangeMessage : String.format(Message.PAYMENT_PENDING, reference))
                 .referenceId(reference)
                 .internalReferenceId(operatorRef)
