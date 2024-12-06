@@ -115,6 +115,8 @@ public class TransactionServiceV2 {
         TransactionStatus status = response.getStatus().getStatus();
         transaction.setStatus(status);
         transaction.setUpdatedAt(LocalDateTime.now());
+        log.info("Response message {}", response.getStatus().getMessage());
+
         transaction.setSms(response.getStatus().getMessage());
 
         Transaction updatedTransaction = transactionRepository.save(transaction);

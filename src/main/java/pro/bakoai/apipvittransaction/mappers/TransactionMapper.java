@@ -283,6 +283,7 @@ public class TransactionMapper {
                 .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .merchantResponseCode(transaction.getMerchantResponseCode())
                 .responseCode(transaction.getResponseCode())
+                .sms(transaction.getSms())
                 .build();
 
     }
