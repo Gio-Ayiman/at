@@ -175,7 +175,7 @@ public class RepatriationService {
                 }
 
                 if (repatriationMode.equals(RepatriationMode.MANUAL)) {
-                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(repatriationReference).orElseThrow();
+                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(reference).orElseThrow();
                     repatriationRequest.setStatus(response.getStatus().getStatus().name());
                     repatriationRequestRepository.save(repatriationRequest);
                 }
@@ -194,7 +194,7 @@ public class RepatriationService {
                 }
 
                 if (repatriationMode.equals(RepatriationMode.MANUAL)) {
-                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(repatriationReference).orElseThrow();
+                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(reference).orElseThrow();
                     repatriationRequest.setStatus(response.getStatus());
                     repatriationRequestRepository.save(repatriationRequest);
                 }
