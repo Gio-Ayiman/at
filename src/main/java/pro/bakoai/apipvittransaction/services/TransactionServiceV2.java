@@ -108,7 +108,7 @@ public class TransactionServiceV2 {
         DisbursementAirtelRequest disbursementRequest = transactionMapper.toDisbursementAirtelRequest(transaction);
         DisbursementResponse response = airtelService.disbursement(disbursementRequest, transaction.getCountry(), transaction.getCurrency());
 
-        if (!response.getStatus().getIsSuccess()) {
+        if (response.getStatus().getStatus().equals(TransactionStatus.FAILED)) {
             publishCreditBalance(transaction);
         }
 
