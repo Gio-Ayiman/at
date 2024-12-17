@@ -132,7 +132,6 @@ public class Helper {
         String query = "ALTER SEQUENCE " + sequence.getValue() + " RESTART WITH " + restartValue;
 
         entityManager.createNativeQuery(query)
-                .setParameter("restartValue", restartValue)
                 .executeUpdate();
     }
 
