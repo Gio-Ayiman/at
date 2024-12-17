@@ -124,6 +124,13 @@ public class Helper {
                 .getSingleResult();
     }
 
+    public static void resetSequence(EntityManager entityManager, String sequenceName, Long restartValue) {
+        entityManager.createNativeQuery("ALTER SEQUENCE :sequenceName RESTART WITH :restartValue")
+                .setParameter("sequenceName", sequenceName)
+                .setParameter("restartValue", restartValue)
+                .executeUpdate();
+    }
+
     public static String generateRef(Long number) {
         if (number < DIX) return "00000" + number;
         if (number < CENT) return "0000" + number;
