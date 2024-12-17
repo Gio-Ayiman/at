@@ -27,6 +27,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -73,15 +74,13 @@ public class StatusService {
         log.info("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
 
 
-        if (status.equals(TransactionStatus.PENDING) || status.equals(TransactionStatus.AMBIGUOUS)) {
-            List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(status,
-                    LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
-                    LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
-                    pageable);
+        List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
+                LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
+                LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
+                pageable);
 
-            transactions.forEach(transaction ->
-                    proceedStatus(transaction, TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction))));
-        }
+        transactions.forEach(transaction ->
+                proceedStatus(transaction, TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction))));
     }
 
     public void cronCheckSuccessTransactionOnEventTable() {
@@ -107,6 +106,7 @@ public class StatusService {
                         .getStatus();
             }
             case VISA_MASTERCARD -> {
+                if (transaction.getVisaReference() == null) return null;
                 return visaService.getVisaStatus(transaction.getVisaReference()).getStatus();
             }
 
