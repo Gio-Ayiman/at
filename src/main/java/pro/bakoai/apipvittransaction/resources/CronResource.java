@@ -1,0 +1,22 @@
+package pro.bakoai.apipvittransaction.resources;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import pro.bakoai.apipvittransaction.services.CronService;
+
+@RestController
+@RequestMapping("/cron")
+@RequiredArgsConstructor
+public class CronResource {
+    private final CronService cronService;
+
+
+    @GetMapping("reset-sequences")
+    public String resetSequence() {
+        cronService.resetSequences();
+
+        return "Sequences reset successfully";
+    }
+}
