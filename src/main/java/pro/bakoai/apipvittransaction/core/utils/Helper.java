@@ -129,7 +129,7 @@ public class Helper {
             throw new IllegalArgumentException("Sequence must not be null");
         }
 
-        String query = "ALTER SEQUENCE " + sequence.getValue() + " RESTART WITH :restartValue";
+        String query = "ALTER SEQUENCE " + sequence.getValue() + " RESTART WITH " + restartValue;
 
         entityManager.createNativeQuery(query)
                 .setParameter("restartValue", restartValue)
