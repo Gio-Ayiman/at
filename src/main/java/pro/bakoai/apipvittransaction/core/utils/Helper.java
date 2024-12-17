@@ -124,9 +124,14 @@ public class Helper {
                 .getSingleResult();
     }
 
-    public static void resetSequence(EntityManager entityManager, String sequenceName, Long restartValue) {
-        entityManager.createNativeQuery("ALTER SEQUENCE :sequenceName RESTART WITH :restartValue")
-                .setParameter("sequenceName", sequenceName)
+    public static void resetSequence(EntityManager entityManager, SequenceName sequence, Long restartValue) {
+        if (sequence == null) {
+            throw new IllegalArgumentException("Sequence must not be null");
+        }
+
+        String query = "ALTER SEQUENCE " + sequence.getValue() + " RESTART WITH :restartValue";
+
+        entityManager.createNativeQuery(query)
                 .setParameter("restartValue", restartValue)
                 .executeUpdate();
     }
