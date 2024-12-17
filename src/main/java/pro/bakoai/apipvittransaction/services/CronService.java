@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.services;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
@@ -14,6 +15,7 @@ public class CronService {
     @PersistenceContext
     private EntityManager entityManager;
 
+    @Transactional
     public void resetSequences() {
         log.info("### CronService.resetSequences() ####");
 
