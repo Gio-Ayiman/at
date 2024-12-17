@@ -33,11 +33,6 @@ public class MerchantCallbackListener {
             CompletableFuture<CallbackResponse> callbackResponse = callbackService.sendCallback(transaction.get());
 
             callbackResponse.thenAccept(callbackResponse1 -> {
-                if (transaction.get().getStatus().equals(TransactionStatus.SUCCESS)) {
-                    transaction.get().setResponseCode(200);
-                } else {
-                    transaction.get().setResponseCode(2000);
-                }
                 transaction.get().setMerchantResponseCode(callbackResponse1.getResponseCode());
                 transactionRepository.save(transaction.get());
             });
@@ -50,11 +45,6 @@ public class MerchantCallbackListener {
             CompletableFuture<CallbackResponse> callbackResponse = callbackService.sendCallback(transactionFinal.get());
 
             callbackResponse.thenAccept(callbackResponse1 -> {
-                if (transactionFinal.get().getStatus().equals(TransactionStatus.SUCCESS)) {
-                    transactionFinal.get().setResponseCode(200);
-                } else {
-                    transactionFinal.get().setResponseCode(2000);
-                }
                 transactionFinal.get().setMerchantResponseCode(callbackResponse1.getResponseCode());
                 transactionFinalRepository.save(transactionFinal.get());
             });
