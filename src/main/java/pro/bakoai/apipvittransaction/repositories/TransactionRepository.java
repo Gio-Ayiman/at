@@ -1,18 +1,25 @@
 package pro.bakoai.apipvittransaction.repositories;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
     Optional<Transaction> findByTransactionId(String transactionId);
-    Optional<Transaction> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
+
+    Optional<Transaction> findByTransactionIdAndAccountOperationMerchantIdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 
     Optional<Transaction> findByOperatorTransactionId(String transactionRef);
 
@@ -22,4 +29,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByUrlKey(String url);
 
     Optional<Transaction> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation);
+    Optional<Transaction> findByTransactionIdAndOperationAndAccountOperationCode(String referenceId, TransactionOperation operation, String accountOperationCode);
+
+    List<Transaction> findAllByStatusAndOperator(TransactionStatus transactionStatus, Operator operator);
+    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.createdAt <= :timeLimit")
+    List<Transaction> findPendingTransactionsOlderThanTenMinutes(@Param("status") TransactionStatus status, @Param("timeLimit") LocalDateTime timeLimit, Pageable pageable);
+
+    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.transactionDate BETWEEN :startTime AND :timeLimit ORDER BY t.transactionDate ASC")
+    List<Transaction> findTransactionsWithinDateRange(@Param("status") TransactionStatus status,
+                                                      @Param("startTime") LocalDateTime startTime,
+                                                      @Param("timeLimit") LocalDateTime timeLimit,
+                                                      Pageable pageable);
+
+    List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
 }

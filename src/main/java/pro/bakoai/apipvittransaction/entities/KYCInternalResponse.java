@@ -11,7 +11,7 @@ import lombok.*;
 @NoArgsConstructor
 @ToString
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class KYCResponse {
+public class KYCInternalResponse {
     @Schema(name = "firstName", description = "First name of the user", example = "John")
     private String firstName;
 

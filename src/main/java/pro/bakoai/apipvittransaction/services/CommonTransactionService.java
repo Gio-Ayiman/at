@@ -1,0 +1,134 @@
+package pro.bakoai.apipvittransaction.services;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.consts.Environment;
+import pro.bakoai.apipvittransaction.core.exceptions.ExistingTransactionReferenceException;
+import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.mappers.TransactionTestMapper;
+import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
+import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
+import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
+
+import java.time.LocalDateTime;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class CommonTransactionService {
+
+    private final AccountOperationService accountOperationService;
+    private final FeeScheduleService feeScheduleService;
+    private final TransactionTestMapper transactionTestMapper;
+    private final TransactionRepository transactionRepository;
+    private final TransactionFinalRepository transactionFinalRepository;
+    private final TransactionTestRepository transactionTestRepository;
+    private final UrlService urlService;
+
+    public Boolean isTestAccount(String operationCode) {
+        log.info("Checking if account is a test account for operation code: {}", operationCode);
+
+        AccountOperation accountOperation = accountOperationService.getOneByCode(operationCode);
+        return accountOperation.getEnvironment().equals(Environment.TEST);
+    }
+
+    public AccountOperation getAccountOperationFromRequest(TransactionRequest request) {
+        log.info("");
+
+        return accountOperationService.getOneByCode(request.getTransAccountOperation());
+    }
+
+    public Transaction createTransactionFromRequest(TransactionRequest request, AccountOperation accountOperation) {
+
+        return Transaction.builder()
+                .createdAt(LocalDateTime.now())
+                .createdBy(accountOperation.getCode())
+                .updatedBy(accountOperation.getCode())
+                .agent(request.getTransAgent())
+                .callbackUrl(request.getTransCallbackUrl())
+                .callbackUrlCode(request.getTransCallbackUrlCode())
+                .redirectionUrlCode(request.getTransRedirectionUrlCode())
+                .failedRedirectionUrlCode(request.getTransFailedRedirectionUrlCode())
+                .charge(request.getTransCharge())
+                .opCharge(request.getTransOpCharge())
+                .freeInfo(request.getTransFree())
+                .transactionId(request.getTransRef())
+                .amount(request.getTransAmount())
+                .msisdn(request.getTransMsisdn())
+                .currency(request.getTransCurrency())
+                .operation(request.getTransOperation())
+                .operationAccount(request.getTransAccountOperation())
+                .operator(request.getTransOperator())
+                .type(request.getTransType())
+                .service(request.getTransService())
+                .status(TransactionStatus.PENDING)
+                .country(request.getTransCountry())
+                .isDeleted(Boolean.FALSE)
+                .callbackContentType(request.getTransCallbackContentType())
+                .accountOperation(accountOperation)
+                .transactionDate(LocalDateTime.now())
+                .build();
+    }
+
+    public Double calculateFees(Transaction transaction, AccountOperation accountOperation) {
+        return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+    }
+
+    public Double calculateFees(Transaction transaction) {
+        return feeScheduleService.feesCalculation(transaction.getAccountOperation(), transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+    }
+
+    public Double calculateOperatorFees(Transaction transaction) {
+        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+    }
+
+    public Double getMinAmount(Operator operatorCode) {
+        return feeScheduleService.getMin(operatorCode.name());
+    }
+
+    public TransactionTest toTransactionTest(AbstractTransaction transaction) {
+        return transactionTestMapper.toTransactionTest(transaction);
+    }
+
+    public void checkTransactionReference(String transactionId, String accountOperationCode, TransactionOperation operation) {
+        log.info("### CommonTransactionService.checkTransactionReference({}, {}, {})", transactionId, accountOperationCode, operation);
+
+        LocalDateTime dateCompare = LocalDateTime.now().minusMonths(3);
+        Long merchantId = accountOperationService.getOneByCode(accountOperationCode).getMerchant().getId();
+
+        boolean exists = checkInTransaction(transactionId, merchantId, operation, dateCompare) ||
+                checkInTransactionFinal(transactionId, merchantId, operation, dateCompare) ||
+                checkInTransactionTest(transactionId, merchantId, operation, dateCompare);
+
+        if (exists) {
+            log.error("### ERROR. Transaction with reference {} already exists in recent records", transactionId);
+            throw new ExistingTransactionReferenceException(transactionId);
+        }
+    }
+
+    private boolean checkInTransaction(String transactionId, Long merchantId, TransactionOperation operation, LocalDateTime dateCompare) {
+        return transactionRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation)
+                .map(transaction -> transaction.getCreatedAt().isAfter(dateCompare))
+                .orElse(false);
+    }
+
+    private boolean checkInTransactionFinal(String transactionId, Long merchantId, TransactionOperation operation, LocalDateTime dateCompare) {
+        return transactionFinalRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation)
+                .map(transaction -> transaction.getCreatedAt().isAfter(dateCompare))
+                .orElse(false);
+    }
+
+    private boolean checkInTransactionTest(String transactionId, Long merchantId, TransactionOperation operation, LocalDateTime dateCompare) {
+        return transactionTestRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation)
+                .map(transaction -> transaction.getCreatedAt().isAfter(dateCompare))
+                .orElse(false);
+    }
+
+    public String getUrlValue(String urlCode) {
+        return urlService.getUrlValue(urlCode);
+    }
+}

@@ -41,9 +41,6 @@ public class RepatriationTransaction {
     @Column(name = "AMOUNT")
     private Double amount;
 
-    @Column(name = "DONE", columnDefinition = "boolean default null")
-    private Boolean done;
-
     @Column(name = "CREATED_AT")
     private LocalDateTime createdAt;
 
@@ -62,4 +59,7 @@ public class RepatriationTransaction {
 
     @Column(name = "REPATRIATION_TRANSACTION_ID")
     private String repatriationTransactionId;
+
+    @Column(name = "ACCOUNT_OPERATION_CODE")
+    private String accountOperationCode;
 }

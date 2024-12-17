@@ -1,0 +1,175 @@
+package pro.bakoai.apipvittransaction.services;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.consts.Message;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Const;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.entities.AccountOperation;
+import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
+import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
+import pro.bakoai.apipvittransaction.enums.Sens;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
+import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
+import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
+import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
+import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
+import pro.bakoai.apipvittransaction.http.services.AirtelService;
+import pro.bakoai.apipvittransaction.http.services.MoovService;
+import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
+import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
+import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class TransactionServiceV2 {
+    private final ApplicationEventPublisher eventPublisher;
+    private final TransactionRepository transactionRepository;
+    private final TransactionMapper transactionMapper;
+    private final AirtelService airtelService;
+    private final MoovService moovService;
+    private final TransactionFinalRepository transactionFinalRepository;
+
+    
+    public Object processAirtelTransaction(Transaction transaction) {
+        Transaction saved = transactionRepository.save(transaction);
+
+        switch (saved.getOperation()) {
+            case PAYMENT -> {
+                return paymentTransaction(saved);
+            }
+            case GIVE_CHANGE -> {
+                return giveChangeTransaction(saved);
+            }
+            default -> throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
+        }
+
+    }
+
+    public Object processMoovTransaction(Transaction transaction) {
+        Transaction saved = transactionRepository.save(transaction);
+        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
+        AccountOperation accountOperation = saved.getAccountOperation();
+
+        if (Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
+            String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
+            log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
+            transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
+            saved.setMerchantFinalTransaction(Boolean.TRUE);
+            saved = transactionRepository.save(saved);
+        }
+
+        transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
+
+        if (saved.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            publishDebitBalance(saved);
+        }
+
+        TransactionMoovResponse response = moovService.createTransaction(transactionMoovRequest);
+
+        if (saved.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            TransactionStatus status = TransactionStatus.valueOf(response.getStatus());
+
+            saved.setStatus(status);
+            saved.setUpdatedAt(LocalDateTime.now());
+
+            if (status.equals(TransactionStatus.FAILED)) {
+                publishCreditBalance(saved);
+            }
+
+            saved = transactionRepository.save(saved);
+
+            if (status.equals(TransactionStatus.SUCCESS)) {
+                migrateTransactionSuccess(saved);
+            }
+        }
+
+        String message = getMessage(saved, response);
+
+        return transactionMapper.toTransactionResponse(response, saved.getOperator(), saved.getOperationAccount(), saved.getTransactionId(), saved.getOperatorTransactionId(), message, saved.getOperation(), response.getCode() == 200 ? 200 : 400);
+
+    }
+
+    private Object giveChangeTransaction(Transaction transaction) {
+        publishDebitBalance(transaction);
+
+        DisbursementAirtelRequest disbursementRequest = transactionMapper.toDisbursementAirtelRequest(transaction);
+        DisbursementResponse response = airtelService.disbursement(disbursementRequest, transaction.getCountry(), transaction.getCurrency());
+
+        if (response.getStatus().getStatus().equals(TransactionStatus.FAILED)) {
+            publishCreditBalance(transaction);
+        }
+
+        TransactionStatus status = response.getStatus().getStatus();
+        transaction.setStatus(status);
+        transaction.setUpdatedAt(LocalDateTime.now());
+        log.info("Response message {}", response.getStatus().getMessage());
+
+        transaction.setSms(response.getStatus().getMessage());
+
+        Transaction updatedTransaction = transactionRepository.save(transaction);
+
+        if (response.getStatus().getIsSuccess()) {
+            migrateTransactionSuccess(updatedTransaction);
+        }
+
+        return transactionMapper.toTransactionResponse(response, updatedTransaction.getOperationAccount(), updatedTransaction.getTransactionId(),
+                updatedTransaction.getOperatorTransactionId(), updatedTransaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
+    }
+
+    private void migrateTransactionSuccess(Transaction transaction) {
+        log.info("Transaction successful, moving to TransactionFinal table for ID: {}", transaction.getOperatorTransactionId());
+
+        TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
+        transactionFinalRepository.save(transactionFinal);
+        transactionRepository.deleteById(transaction.getId());
+    }
+
+    private Object paymentTransaction(Transaction transaction) {
+        CollectionAirtelRequest collectionRequest = transactionMapper.toCollectionAirtelRequest(transaction);
+        CollectionResponse response = airtelService.collection(collectionRequest, transaction.getCountry(), transaction.getCurrency());
+        return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(),
+                transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.PAYMENT, 200);
+    }
+
+    private void publishDebitBalance(Transaction transaction) {
+        eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT, transaction.isMerchantFinalTransaction()));
+    }
+
+    private void publishCreditBalance(Transaction transaction) {
+        eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT, transaction.isMerchantFinalTransaction()));
+    }
+
+    private static String getMessage(Transaction transaction, TransactionMoovResponse response) {
+        String message = String.format(Message.PAYMENT_PENDING, transaction.getTransactionId());
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            message = response.getStatus().equals(TransactionStatus.SUCCESS.name()) ?
+                    String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId()) :
+                    String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
+        }
+        return message;
+    }
+
+    public void updateRepatriationDoneField(String transactionId, Boolean value) {
+        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(transactionId);
+
+        if (transactionFinal.isPresent()) {
+            transactionFinal.get().setRepatriationIsDone(value);
+            transactionFinalRepository.save(transactionFinal.get());
+        }
+
+    }
+}

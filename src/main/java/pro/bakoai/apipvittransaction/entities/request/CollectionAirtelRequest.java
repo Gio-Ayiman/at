@@ -14,4 +14,5 @@ public class CollectionAirtelRequest {
     private String currency;
     private String country;
     private Double amount;
+    private String transactionId;
 }

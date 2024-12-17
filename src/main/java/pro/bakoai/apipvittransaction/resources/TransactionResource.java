@@ -12,15 +12,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
-import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
 import pro.bakoai.apipvittransaction.enums.Service;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
-import pro.bakoai.apipvittransaction.services.TransactionService;
-import pro.bakoai.apipvittransaction.services.TransactionWebService;
+import pro.bakoai.apipvittransaction.services.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -30,6 +28,9 @@ import pro.bakoai.apipvittransaction.services.TransactionWebService;
 public class TransactionResource {
     private final TransactionService transactionService;
     private final TransactionWebService transactionWebService;
+    private final StatusService statusService;
+    private final KYCService kycService;
+    private final TransactionDispatcherService transactionDispatcherService;
 
     @PostMapping(produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     @Operation(operationId = "transaction", summary = "Make transaction", description = "This API is used for make transaction - Last modified date = 28-03-2024", requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Transaction request", required = true, content = @Content(schema = @Schema(implementation = TransactionRequest.class))))
@@ -37,7 +38,7 @@ public class TransactionResource {
     @ApiResponse(responseCode = "400", description = "Bad request", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Object> transaction(@Valid @RequestBody TransactionRequest request) {
-        Object response = null;
+        /*Object response = null;
         transactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
 
         log.info("Transaction received {} ==> ", request);
@@ -47,6 +48,8 @@ public class TransactionResource {
         } else {
             response = transactionService.createTransaction(request);
         }
+*/
+        Object response = transactionDispatcherService.dispatchTransaction(request);
 
         return ResponseEntity.ok(response);
     }
@@ -91,8 +94,8 @@ public class TransactionResource {
     }
 
     @GetMapping("/check-status")
-    public ResponseEntity<TransactionStatusResponse> checkTransactionStatus(@RequestParam String referenceId, @RequestParam TransactionOperation transOperation) {
-        TransactionStatusResponse status = transactionService.checkStatus(referenceId, transOperation);
+    public ResponseEntity<TransactionStatusResponse> checkTransactionStatus(@RequestParam String referenceId, @RequestParam TransactionOperation transOperation, @RequestParam String accountOperationCode) {
+        TransactionStatusResponse status = transactionService.checkStatus(referenceId, transOperation, accountOperationCode);
         return ResponseEntity.ok(status);
     }
 
@@ -100,5 +103,28 @@ public class TransactionResource {
     public ResponseEntity<UpdateVisaStatusResponse> updateStatusVisaTransaction(@RequestBody UpdateVisaStatusRequest request) {
         UpdateVisaStatusResponse response = transactionWebService.updateStatusVisaTransaction(request);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/refresh-status")
+    public void refreshStatus(@RequestParam String operatorTransactionId) {
+        statusService.refreshStatus(operatorTransactionId);
+    }
+
+    @GetMapping("/cron-refresh-status")
+    public void cronRefreshPendingStatus(@RequestParam(name = "transactionLimit", defaultValue = "30") int transLimit, @RequestParam(name = "startMinutes", defaultValue = "65") int startMinutes,
+                                         @RequestParam(name = "endMinutes", defaultValue = "1") int endMinutes,
+                                         @RequestParam(name = "status", defaultValue = "PENDING") TransactionStatus status){
+        statusService.cronRefreshPendingStatus(transLimit, startMinutes, endMinutes, status);
+    }
+
+    @GetMapping("/cron-check-success-status")
+    public void cronCheckSuccessStatus() {
+        statusService.cronCheckSuccessTransactionOnEventTable();
+    }
+
+    @GetMapping("/get-kyc")
+    public ResponseEntity<KycResponse> getKyc(@RequestParam(name = "phoneNumber") String phoneNumber, @RequestParam(name = "isTestMode") boolean isTestMode) {
+        KycResponse kyc = kycService.getKyc(phoneNumber, isTestMode);
+        return ResponseEntity.ok(kyc);
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
+import pro.bakoai.apipvittransaction.entities.MerchantInternalBalance;
 import pro.bakoai.apipvittransaction.entities.StatusResponse;
 import pro.bakoai.apipvittransaction.http.config.MoovConfigurationProperties;
 import pro.bakoai.apipvittransaction.http.entities.KYCMoovResponse;
@@ -60,7 +61,7 @@ public class MoovService {
         log.info("Request moov status {}", transactionId);
 
         return restClient.get()
-                .uri("/transactions/status?transactionID={transactionId}&originatorConversation={originatorTransactionId}", transactionId, originatorTransactionID)
+                .uri("/transactions/status?transactionID={transactionId}&originatorConversationID={originatorTransactionId}", transactionId, originatorTransactionID)
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
                     // TODO Implement error handling
@@ -69,5 +70,17 @@ public class MoovService {
                     log.info("Error => {} ", resp);
                 })
                 .body(StatusResponse.class);
+    }
+
+    public MerchantInternalBalance getMerchantBalance(String phoneNumber, String reference) {
+        return restClient.get()
+                .uri("/accounts/merchants/balance?transactionId={reference}&merchantAccountNumber={phoneNumber}", reference, phoneNumber)
+                .retrieve()
+                .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
+                    log.error("Error == GetBalance ");
+                    String resp = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
+                    log.info("Error => {} ", resp);
+                })
+                .body(MerchantInternalBalance.class);
     }
 }

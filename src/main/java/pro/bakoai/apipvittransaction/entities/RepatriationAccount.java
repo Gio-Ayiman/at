@@ -33,9 +33,6 @@ public class RepatriationAccount {
     @Column(name = "ACCOUNT_NUMBER")
     private String accountNumber;
 
-    @Column(name = "RAPATRIATION_ACCOUNT_ID")
-    private Long rapatriationAccountId;
-
     @Column(name = "MERCHANT_ACCOUNT_ID")
     private Long merchantAccountId;
 
@@ -44,12 +41,6 @@ public class RepatriationAccount {
 
     @Column(name = "UPDATED_AT")
     private LocalDateTime updatedAt;
-
-    @Column(name = "UUID")
-    private UUID uuid;
-
-    @Column(name = "MODE")
-    private String mode;
 
     @ManyToOne
     @JoinColumn(name = "REPATRIATION_ACCOUNT_TYPE_ID", referencedColumnName = "ID")

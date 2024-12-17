@@ -1,7 +1,6 @@
 package pro.bakoai.apipvittransaction.entities;
 
 import lombok.*;
-import org.springframework.http.MediaType;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
 @Getter
@@ -24,4 +23,5 @@ public class CallbackRequest {
     private int code;
     private String url;
     private String callbackMediaType;
+    private pro.bakoai.apipvittransaction.enums.Operator operator;
 }

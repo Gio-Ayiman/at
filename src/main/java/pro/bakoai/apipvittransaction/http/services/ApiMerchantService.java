@@ -8,6 +8,7 @@ import org.springframework.web.client.RestClient;
 import pro.bakoai.apipvittransaction.entities.CallbackRequest;
 import pro.bakoai.apipvittransaction.entities.CallbackResponse;
 import pro.bakoai.apipvittransaction.http.config.ApiMerchantConfigurationProperties;
+import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
 
 import java.nio.charset.StandardCharsets;
 
@@ -17,10 +18,11 @@ public class ApiMerchantService {
     private final RestClient restClient;
     private final ApiMerchantConfigurationProperties properties;
 
-    public ApiMerchantService(RestClient.Builder restClient, ApiMerchantConfigurationProperties properties) {
+    public ApiMerchantService(RestClient.Builder restClient, ApiMerchantConfigurationProperties properties, RequestInterceptor requestInterceptor) {
         this.properties = properties;
         this.restClient = restClient
                 .baseUrl(properties.getUrl())
+                .requestInterceptor(requestInterceptor)
                 .build();
     }
 

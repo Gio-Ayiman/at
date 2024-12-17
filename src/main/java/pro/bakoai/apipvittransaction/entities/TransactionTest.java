@@ -12,14 +12,9 @@ import lombok.experimental.SuperBuilder;
 @ToString
 @SuperBuilder
 @AllArgsConstructor
-@NoArgsConstructor
 @Table(name = "TRANSACTION_TEST")
 public class TransactionTest extends AbstractTransaction{
-    @Column(name = "RESPONSE_CODE")
-    private Integer responseCode;
 
-    @Column(name = "MERCHANT_RESPONSE_CODE")
-    private Integer merchantResponseCode;
 }
 
 

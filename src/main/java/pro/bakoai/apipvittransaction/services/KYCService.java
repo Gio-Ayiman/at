@@ -1,14 +1,24 @@
 package pro.bakoai.apipvittransaction.services;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.NullEntityException;
-import pro.bakoai.apipvittransaction.entities.KYCResponse;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.entities.KYCInternalResponse;
+import pro.bakoai.apipvittransaction.entities.KycResponse;
+import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.SequenceName;
 import pro.bakoai.apipvittransaction.http.entities.KYCMoovResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.mappers.KYCMapper;
+
+import java.math.BigInteger;
 
 @Service
 @Slf4j
@@ -18,7 +28,35 @@ public class KYCService {
     private final MoovService moovService;
     private final KYCMapper kycMapper;
 
-    public KYCResponse getAirtelKyc(String msisdn, String country, String currency) {
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    public KycResponse getKyc(String phoneNumber, boolean isTestMode) {
+        log.info("### KYCService.getKyc({}) ###", phoneNumber);
+
+        Operator operator = Helper.getGabonRightOperator(phoneNumber);
+
+        if (isTestMode) {
+            return kycMapper.toKycTestResponse(phoneNumber);
+        }
+
+
+        switch (operator) {
+            case MOOV_MONEY -> {
+                Long nextVal = Helper.getSequenceNextVal(entityManager, SequenceName.TRANSACTION_REF_SEQ.getValue());
+                String reference = Helper.generateUniqueRequestReference(nextVal);
+                return kycMapper.toKycResponse(getMoovKyc(Helper.normalizeGabonPhoneNumber(phoneNumber), reference));
+            }
+            case AIRTEL_MONEY -> {
+                return kycMapper.toKycResponse(getAirtelKyc(phoneNumber, "GABON", "XAF"));
+            }
+
+            default -> throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
+        }
+
+    }
+
+    public KYCInternalResponse getAirtelKyc(String msisdn, String country, String currency) {
         log.info("### KYCService.getAirtelKyc({}, {}, {})", msisdn, country, currency);
 
         if (msisdn == null || country == null || currency == null) {
@@ -30,7 +68,7 @@ public class KYCService {
     }
 
 
-    public KYCResponse getMoovKyc(String customerPhoneNumber, String requestReference) {
+    public KYCInternalResponse getMoovKyc(String customerPhoneNumber, String requestReference) {
         log.info("### KYCService.getMoovKyc({}, {})", customerPhoneNumber, requestReference);
 
         if (customerPhoneNumber == null || requestReference == null) {

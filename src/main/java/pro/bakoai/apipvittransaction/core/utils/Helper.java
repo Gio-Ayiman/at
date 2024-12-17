@@ -1,19 +1,23 @@
 package pro.bakoai.apipvittransaction.core.utils;
 
-import lombok.AllArgsConstructor;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.catalina.core.ApplicationContext;
 import org.apache.commons.codec.binary.Base64;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.consts.Message;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.*;
-import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -28,6 +32,15 @@ public class Helper {
     private static final int MILLE = 1000;
     private static final int DIX_MILLE = 10000;
     private static final int CENT_MILLE = 100000;
+
+    private static final List<String> MOOV_PREFIX_PHONE_NUMBERS = Arrays.asList(
+            "24166", "24165", "24162", "24160", "066", "065", "062", "060"
+    );
+
+    private static final List<String> AIRTEL_PREFIX_PHONE_NUMBERS = Arrays.asList(
+            "24174", "24176", "24177", "074", "076", "077"
+    );
+
 
     public static Double feesCalculation(List<? extends FeeSchedule> feeSchedules, Double amount) {
         feeSchedules.forEach(schedule -> log.info("{}", schedule));
@@ -105,6 +118,12 @@ public class Helper {
                 .concat(ref);
     }
 
+    public static Long getSequenceNextVal(EntityManager entityManager, String sequenceName) {
+        return (Long) entityManager.createNativeQuery("SELECT NEXTVAL(:sequenceName)")
+                .setParameter("sequenceName", sequenceName)
+                .getSingleResult();
+    }
+
     public static String generateRef(Long number) {
         if (number < DIX) return "00000" + number;
         if (number < CENT) return "0000" + number;
@@ -114,7 +133,6 @@ public class Helper {
 
         return String.valueOf(number);
     }
-
 
 
     public static String encodeBase64UrlSafe(String value) {
@@ -135,6 +153,47 @@ public class Helper {
         return phoneNumber;
     }
 
+    public static String denormalizeGabonPhoneNumber(String phoneNumber) {
+        if (phoneNumber.startsWith("241")) {
+            return "0" + phoneNumber.substring(3);
+        }
+
+        return phoneNumber;
+    }
+
+
+    public static Boolean isRepatriationAccountIsMoovMerchant(AccountOperation accountOperation) {
+        if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive() && accountOperation.isAutoRepatriation())
+            return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
+
+        return false;
+    }
+
+    public static String getPhoneNumberOfRepatriationAccountFromOperationAccount(AccountOperation accountOperation) {
+        return accountOperation.getRepatriationAccount().getAccountNumber();
+    }
+
+    public static String getTypeByRepatriationAccount(RepatriationAccount repatriationAccount) {
+        if (repatriationAccount.getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue()) ||
+                repatriationAccount.getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue()))
+            return "B2B";
+        return "B2C";
+    }
+
+    public static String generateTransactionIdForAirtel(String transactionId, String nickname) {
+        String newTransactionId = transactionId.concat(" ").concat("de").concat(" ").concat(nickname);
+
+        return truncateString(newTransactionId, 25);
+    }
+
+    public static String truncateString(String input, int maxLength) {
+        if (input.length() > maxLength) {
+            return input.substring(0, maxLength);
+        }
+
+        return input;
+    }
+
 
     public Long getNextValTransactionSeq() {
         return transactionRepository.findNextTransactionRefSeq();
@@ -148,6 +207,16 @@ public class Helper {
                 : transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? Const.GIVE_CHANGE_CODE : "";
 
         return Helper.generateUniqueTransRef(codeTransaction, nextValSeq);
+    }
+
+    public static String generateOperatorReference(EntityManager entityManager, AbstractTransaction transaction) {
+        Long nextVal = getSequenceNextVal(entityManager, SequenceName.TRANSACTION_REF_SEQ.getValue());
+
+        String codeTransaction = transaction.getOperation()
+                .equals(TransactionOperation.PAYMENT) ? Const.PAYMENT_CODE
+                : transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? Const.GIVE_CHANGE_CODE : "";
+
+        return generateUniqueTransRef(codeTransaction, nextVal);
     }
 
     public static String generateOperatorReferenceId(AbstractTransaction transaction, Long nextValSeq) {
@@ -170,19 +239,27 @@ public class Helper {
         return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), operator, transaction.getAmount());
     }
 
+    public static Double calculateRoundedFees(Double fees) {
+        return BigDecimal.valueOf(fees)
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
+    }
+
     public Double calculateFinalAmount(AbstractTransaction transaction, Double fees) {
         return transaction.getCharge().equals(TransactionCharge.CUSTOMER) ?
                 (transaction.getOperation().equals(TransactionOperation.PAYMENT) ? transaction.getAmount() + fees : transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? transaction.getAmount() - fees : transaction.getAmount())
                 : transaction.getAmount();
     }
 
+    public Double getMinAmount(Operator operatorCode) {
+        return feeScheduleService.getMin(operatorCode.name());
+    }
+
 
     public static Operator getGabonRightOperator(String customerAccountNumber) {
-        if (customerAccountNumber.startsWith("077") || customerAccountNumber.startsWith("076") ||
-                customerAccountNumber.startsWith("074")) {
+        if (AIRTEL_PREFIX_PHONE_NUMBERS.stream().anyMatch(customerAccountNumber::startsWith)) {
             return Operator.AIRTEL_MONEY;
-        } else if (customerAccountNumber.startsWith("065") || customerAccountNumber.startsWith("060")
-                || customerAccountNumber.startsWith("062")|| customerAccountNumber.startsWith("066")) {
+        } else if (MOOV_PREFIX_PHONE_NUMBERS.stream().anyMatch(customerAccountNumber::startsWith)) {
             return Operator.MOOV_MONEY;
         }
 
@@ -211,8 +288,180 @@ public class Helper {
                 return String.format(Message.SMS_GIVE_CHANGE, saved.getAmount(), saved.getMsisdn(), accountOperation.getBalance());
             }
         } else {
-            return  "Transaction échouée";
+            return "Transaction échouée";
         }
+    }
+
+    public static TransactionAmounts getTransactionAmount(AbstractTransaction transaction, Double fees, Double opFees) {
+        TransactionCharge ownerCharge = transaction.getCharge();
+        TransactionCharge opCharge = transaction.getOpCharge();
+
+
+        Double amountReversed = 0.0;
+        Double amountSentToOperator = transaction.getAmount();
+
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+
+            // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
+            if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
+                amountReversed = transaction.getAmount() - (fees + opFees);
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> amountSentToOperator = transaction.getAmount() - opFees;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                    // TODO a definir
+                    case VISA_MASTERCARD -> amountSentToOperator += 0;
+                }
+            }
+
+
+            // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS PVIT
+            if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
+                amountReversed = transaction.getAmount() - fees;
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> amountSentToOperator += 0;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                    // TODO a definir
+                    case VISA_MASTERCARD -> amountSentToOperator += 0;
+                }
+            }
+
+            // SI LE MARCHAND NE SUPPORTE AUCUN FRAIS
+            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
+                amountReversed = transaction.getAmount();
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> amountSentToOperator = transaction.getAmount() + fees;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                    // TODO a definir
+                    case VISA_MASTERCARD -> amountSentToOperator += 0;
+                }
+                ;
+            }
+
+            // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS OPERATEURS
+            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY -> {
+                        amountReversed = transaction.getAmount() - opFees;
+                        amountSentToOperator = transaction.getAmount() + (fees - opFees);
+                    }
+                    case MOOV_MONEY -> {
+                        amountReversed = transaction.getAmount();
+                        amountSentToOperator += 0;
+                    }
+                    case VISA_MASTERCARD -> {
+                        amountReversed = transaction.getAmount() - opFees;
+                        //TODO a definir
+                        amountSentToOperator += 0;
+                    }
+                }
+            }
+
+            return TransactionAmounts.builder()
+                    .amountToReversed(amountReversed)
+                    .amountSentToOperator(amountSentToOperator)
+                    .build();
+        }
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
+            if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
+                amountReversed = transaction.getAmount() + (fees + opFees);
+            }
+
+            // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS PVIT
+            if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
+                amountReversed = transaction.getAmount() + fees;
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY, VISA_MASTERCARD -> amountSentToOperator = transaction.getAmount() - opFees;
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                }
+            }
+
+            // SI LE MARCHAND NE SUPPORTE AUCUN FRAIS
+            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
+                amountReversed = transaction.getAmount();
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY, VISA_MASTERCARD ->
+                            amountSentToOperator = transaction.getAmount() - (fees + opFees);
+                    case MOOV_MONEY -> amountSentToOperator += 0;
+                }
+            }
+
+            // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS OPERATEURS
+            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
+                switch (transaction.getOperator()) {
+                    case AIRTEL_MONEY, VISA_MASTERCARD -> {
+                        amountReversed = transaction.getAmount() + opFees;
+                        amountSentToOperator = transaction.getAmount() - fees;
+                    }
+                    case MOOV_MONEY -> {
+                        amountReversed = transaction.getAmount();
+                        amountSentToOperator += 0;
+                    }
+                }
+            }
+
+            return TransactionAmounts.builder()
+                    .amountToReversed(amountReversed)
+                    .amountSentToOperator(amountSentToOperator)
+                    .build();
+        }
+
+        throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
+
+    }
+
+    public static void checkAccountBalance(AbstractTransaction transaction, AccountOperation accountOperation, Double fees, Double opFees) {
+        if (isRepatriationAccountIsMoovMerchant(accountOperation)) return;
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount() > accountOperation.getBalance())) {
+                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+            }
+
+            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + opFees) > accountOperation.getBalance())) {
+                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+            }
+
+            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + fees + opFees) > accountOperation.getBalance())) {
+                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+            }
+
+            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && ((transaction.getAmount() + fees) > accountOperation.getBalance())) {
+                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+            }
+        }
+    }
+
+    public static TransactionStatus getStatusFromVisaResponseStatus(String status) {
+        switch (status) {
+            case "SUCCESSFUL" -> {
+                return TransactionStatus.SUCCESS;
+            }
+            case "FAILED", "CANCELED" -> {
+                return TransactionStatus.FAILED;
+            }
+            default -> {
+                return TransactionStatus.AMBIGUOUS;
+            }
+        }
+    }
+
+    public static String formatCountryForAirtelRequest(String country) {
+        if (country.equals("GABON")) return "GA";
+
+        return country;
+    }
+
+    public static String formatCurrencyForAirtelRequest(String currency) {
+        if (currency.equals("XAF")) return "CFA";
+
+        return currency;
+    }
+
+    public static void checkMinAmount(Double amount, Double min) {
+        log.info("### Helper.checkMinAmount({}, {})", amount, min);
+        if (amount < min) throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_AMOUNT_TOO_LOW);
     }
 
 

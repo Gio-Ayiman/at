@@ -32,17 +32,34 @@ public class CallbackService {
     }
 
     @Async
-    public void sendCallBack(AbstractTransaction transaction, Long merchantAccountId, String operatorReferenceId) {
+    public CompletableFuture<CallbackResponse> sendCallBack(AbstractTransaction transaction, Long merchantAccountId, String operatorReferenceId) {
         log.info("### CallbackService.sendCallBack({}, {}, {})", transaction, merchantAccountId, operatorReferenceId);
 
         String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
 
         CallbackRequest request = callbackMapper.toCallBackRequest(operatorReferenceId, transaction, callbackMediaType);
 
+        log.info("### CallbackService.sendCallBack status ==> ({})", transaction.getStatus());
         if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && transaction.getOperation().equals(TransactionOperation.PAYMENT))
-            repatriationService.autoRepatriation(transaction.getOperationAccount(), transaction.getAmount(), transaction.getTransactionId());
+            repatriationService.autoRepatriation(transaction.getOperationAccount(), transaction.getAmountReversed(), transaction.getOperatorTransactionId(), null);
 
-        apiMerchantService.sendCallback(request);
+        CallbackResponse response = apiMerchantService.sendCallback(request);
+
+        return CompletableFuture.completedFuture(response);
+    }
+
+    @Async
+    public CompletableFuture<CallbackResponse> sendCallback(AbstractTransaction transaction) {
+        log.info("### CallbackService.sendCallBack({})", transaction);
+
+        String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
+
+        CallbackRequest request = callbackMapper.toCallBackRequest(transaction, callbackMediaType);
+
+        log.info("### CallbackService.sendCallBack status ==> ({})", transaction.getStatus());
+        CallbackResponse response = apiMerchantService.sendCallback(request);
+
+        return CompletableFuture.completedFuture(response);
     }
 
     @Async
@@ -59,6 +76,15 @@ public class CallbackService {
         log.info("CallbackMediaType: {}", callbackMediaType);
 
         CallbackResponse response = apiMerchantService.sendCallback(callbackMapper.toCallbackRequest(transaction, code, callbackMediaType));
+
+        return CompletableFuture.completedFuture(response);
+    }
+
+    @Async
+    public CompletableFuture<CallbackResponse> sendTestCallbackV2(TransactionTest transaction) {
+        String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
+        log.info("CallbackMediaType: {}", callbackMediaType);
+        CallbackResponse response = apiMerchantService.sendCallback(callbackMapper.toCallbackRequest(transaction, transaction.getResponseCode(), callbackMediaType));
 
         return CompletableFuture.completedFuture(response);
     }

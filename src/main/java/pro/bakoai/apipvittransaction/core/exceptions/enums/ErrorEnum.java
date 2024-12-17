@@ -8,13 +8,13 @@ import lombok.Getter;
 public enum ErrorEnum {
     // SYSTEM EXCEPTION
     INTERNAL_SERVER_ERROR(500, 500,"INTERNAL_SERVER_ERROR", "An internal server error occurred, please contact support."),
-    NULL_ENTITY(400, 1000, "NULL_ENTITY", "The entity passed is null"),
-    ENTITY_NOT_FOUND(404, 1001, "NOT_FOUND", "The entity passed is not found. %s"),
-    UNPROCESSABLE_OPERATION(500, 1002, "UNPROCESSABLE_OPERATION", null),
-    HTTP_EXCEPTION(500,1004, "HTTP_CLIENT_ERROR", "An error occurred while processing the request"),
-    NO_SUCH_FILE(404, 1005, "NO_SUCH_FILE", "No such file"),
-    PROVIDER_EXCEPTION(500, 1006, "PROVIDER_ERROR", "An error occurred please contact support"),
-    JSON_CONVERSION_EXCEPTION(500, 1007, "JSON_CONVERSION_ERROR", "Cannot convert %s into json"),
+    NULL_ENTITY(400, 1111111, "NULL_ENTITY", "The entity passed is null"),
+    ENTITY_NOT_FOUND(404, 1111112, "NOT_FOUND", "The entity passed is not found. %s"),
+    UNPROCESSABLE_OPERATION(500, 1111113, "UNPROCESSABLE_OPERATION", null),
+    HTTP_EXCEPTION(500,1111114, "HTTP_CLIENT_ERROR", "An error occurred while processing the request"),
+    NO_SUCH_FILE(404, 1111115, "NO_SUCH_FILE", "No such file"),
+    PROVIDER_EXCEPTION(500, 1111116, "PROVIDER_ERROR", "An error occurred please contact support"),
+    JSON_CONVERSION_EXCEPTION(500, 1111117, "JSON_CONVERSION_ERROR", "Cannot convert %s into json"),
 
     // CONSTRAINT
     CONSTRAINT_VIOLATION(422, 8000, "CONSTRAINT_VIOLATION", null),
@@ -25,8 +25,8 @@ public enum ErrorEnum {
     OPERATION_ACCOUNT_BALANCE_REACHED(402, 2001, "OPERATION_ACCOUNT_BALANCE_REACHED", "The operating account balance has been reached"),
 
     CUSTOMER_BLOCKED(403, 3014, "CUSTOMER_BLOCKED", "This customer is blocked"),
-    CUSTOMER_PIN_NOT_SET(403, 3017, "CUSTOMER_PIN_NOT_SET", "The pin of the customer is not set"),
-    CUSTOMER_UNKNOWN(403, 3018, "UNKNOWN_CUSTOMER", "This customer is unknown"),
+    CUSTOMER_PIN_NOT_SET(403, 3022, "CUSTOMER_PIN_NOT_SET", "The pin of the customer is not set"),
+    CUSTOMER_UNKNOWN(403, 3023, "UNKNOWN_CUSTOMER", "This customer is unknown"),
 
     // FESS SCHEDULE
     FEES_SCHEDULE_NOT_IMPLEMENTED(501, 9000, "FEES_SCHEDULE_NOT_IMPLEMENTED", "Fees schedule is not implemented for this amount %s"),
@@ -35,6 +35,7 @@ public enum ErrorEnum {
 
     // TRANSACTION
     TRANSACTION_REFERENCE_ALREADY_EXISTS(409,5000, "TRANSACTION_REFERENCE_ALREADY_EXISTS", "The reference identifier %s already exists"),
+    TRANSACTION_AMOUNT_TOO_LOW(403, 3018, "TRANSACTION_AMOUNT_TOO_LOW", "The transaction amount is below the minimum allowed threshold"),
     AMBIGUOUS_TRANSACTION(409,5001, "AMBIGUOUS_TRANSACTION", "The transaction is ambiguous"),
     TRANSACTION_NOT_FOUND(404,4007, "TRANSACTION_NOT_FOUND", "This transaction %s is not found"),
     TRANSACTION_EXPIRED(410,6000, "TRANSACTION_EXPIRED", "This transaction has expired"),

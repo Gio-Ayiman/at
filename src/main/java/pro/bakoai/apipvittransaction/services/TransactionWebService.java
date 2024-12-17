@@ -32,6 +32,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
@@ -78,17 +79,26 @@ public class TransactionWebService {
         Optional<TransactionUrl> transactionUrl = transactionUrlRepo.findByUrlKey(urlKey);
 
         if (transactionUrl.isPresent()) {
-            return transactionUrlMapper.toTransactionUrlResponse(transactionUrl.get(), transactionUrl.get().isUsed(), transactionUrl.get().isOpened());
+
+            if (transactionUrl.get().getOperator() != null) {
+                if (transactionUrl.get().getOperator().equals(Operator.VISA_MASTERCARD)) {
+
+                    return transactionUrlMapper.toTransactionUrlResponseForVisa(transactionUrl.get(), transactionUrl.get().getAmount(), transactionUrl.get().getIsUsed(), transactionUrl.get().getIsOpened());
+
+                }
+            }
+
+            return transactionUrlMapper.toTransactionUrlResponse(transactionUrl.get(), transactionUrl.get().getIsUsed(), transactionUrl.get().getIsOpened());
         }
 
         Optional<Transaction> transaction = transactionRepository.findByUrlKey(urlKey);
         if (transaction.isPresent()) {
-            return transactionUrlMapper.toTransactionUrlResponse(transaction.get(), transaction.get().isUsed(), transaction.get().isOpened());
+            return transactionUrlMapper.toTransactionUrlResponse(transaction.get(), transaction.get().getIsUsed(), transaction.get().getIsOpened());
         }
 
         Optional<TransactionTest> transactionTest = transactionTestService.findByUrlKey(urlKey);
         if (transactionTest.isPresent()) {
-            return transactionUrlMapper.toTransactionUrlResponse(transactionTest.get(), transactionTest.get().isUsed(), transactionTest.get().isOpened());
+            return transactionUrlMapper.toTransactionUrlResponse(transactionTest.get(), transactionTest.get().getIsUsed(), transactionTest.get().getIsOpened());
         }
 
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
@@ -127,8 +137,16 @@ public class TransactionWebService {
         TransactionUrl transactionUrl = transactionUrlMapper.toTransactionUrl(transaction, failedRedirectionUrl, redirectionUrl, account);
         transactionUrl.setUrlKey(encodedUrlKey);
         transactionUrl.setExpiresAt(expirationDate);
-        transactionUrl.setUsed(Boolean.FALSE);
-        transactionUrl.setOpened(Boolean.FALSE);
+        transactionUrl.setIsUsed(Boolean.FALSE);
+        transactionUrl.setIsOpened(Boolean.FALSE);
+
+        if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
+            Double fees = BigDecimal.valueOf(helper.calculateFees(transaction, account))
+                    .setScale(2, RoundingMode.HALF_UP)
+                    .doubleValue();
+
+            transactionUrl.setFees(fees);
+        }
 
         transactionUrlRepo.save(transactionUrl);
 
@@ -173,10 +191,10 @@ public class TransactionWebService {
 
         if (transaction.getExpiresAt().isBefore(LocalDateTime.now()))
             throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_EXPIRED);
-        if (transaction.isUsed())
+        if (transaction.getIsUsed())
             throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_LINK_USED);
 
-        transaction.setUsed(Boolean.TRUE);
+        transaction.setIsUsed(Boolean.TRUE);
 
         return validateTransactionUrl(transaction, customerAccountNumber, operator);
     }
@@ -194,11 +212,11 @@ public class TransactionWebService {
         if (isOpened) {
             if (transaction.isPresent()) {
                 Transaction trans = transaction.get();
-                trans.setOpened(Boolean.TRUE);
+                trans.setIsOpened(Boolean.TRUE);
                 transactionRepository.save(trans);
             } else {
                 TransactionTest trans = transactionTest.get();
-                trans.setOpened(Boolean.TRUE);
+                trans.setIsOpened(Boolean.TRUE);
                 transactionTestService.save(trans);
             }
         }
@@ -206,11 +224,11 @@ public class TransactionWebService {
         if (!isOpened) {
             if (transaction.isPresent()) {
                 Transaction trans = transaction.get();
-                trans.setUsed(Boolean.TRUE);
+                trans.setIsUsed(Boolean.TRUE);
                 transactionRepository.save(trans);
             } else {
                 TransactionTest trans = transactionTest.get();
-                trans.setUsed(Boolean.TRUE);
+                trans.setIsUsed(Boolean.TRUE);
                 transactionTestService.save(trans);
             }
         }
@@ -221,119 +239,34 @@ public class TransactionWebService {
         log.info("### TransactionWebService.validateTransactionUrl({})", transaction);
 
         AccountOperation accountOperation = accountOperationService.getOneByCode(transaction.getOperationAccount());
-        String reference = helper.generateOperatorReferenceId(transaction);
 
-        log.info("## OPERATOR : {}", operator);
 
         if (operator != null) transaction.setOperator(operator);
-        log.info("## Transaction operator {} ", transaction.getOperator());
 
         if (customerAccountNumber != null) transaction.setMsisdn(customerAccountNumber);
-        transaction.setOperatorTransactionId(reference);
-
-        TransactionCharge ownerCharge = transaction.getCharge();
-        TransactionCharge opCharge = transaction.getOpCharge();
-
-        Double fees = BigDecimal.valueOf(helper.calculateFees(transaction, accountOperation))
-                .setScale(2, RoundingMode.HALF_UP)
-                .doubleValue();
-
-        Double opFees = BigDecimal.valueOf(helper.calculateOperatorFees(transaction))
-                .setScale(2, RoundingMode.HALF_UP)
-                .doubleValue();
-
-        Double amountReversed = 0.0;
-        Double amountSentToOperator = transaction.getAmount();
 
 
-        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
-
-            // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
-            if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount() - (fees + opFees);
-                switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> amountSentToOperator = transaction.getAmount() - opFees;
-                    case MOOV_MONEY -> amountSentToOperator += 0;
-                    // TODO a definir
-                    case VISA_MASTERCARD -> amountSentToOperator += 0;
-                }
-            }
+        Double fees = Helper.calculateRoundedFees(helper.calculateFees(transaction, accountOperation));
+        Double opFees = Helper.calculateRoundedFees(helper.calculateOperatorFees(transaction));
 
 
-            // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS PVIT
-            if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount() - fees;
-                switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> amountSentToOperator += 0;
-                    case MOOV_MONEY -> amountSentToOperator += 0;
-                    // TODO a definir
-                    case VISA_MASTERCARD -> amountSentToOperator += 0;
-                }
-            }
+        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
 
-            // SI LE MARCHAND NE SUPPORTE AUCUN FRAIS
-            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
-                amountReversed = transaction.getAmount();
-                switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> amountSentToOperator = transaction.getAmount() + fees;
-                    case MOOV_MONEY -> amountSentToOperator += 0;
-                    // TODO a definir
-                    case VISA_MASTERCARD -> amountSentToOperator += 0;
-                }
-                ;
-            }
-
-            // SI LE MARCHAND SUPPORTE UNIQUEMENT LES FRAIS OPERATEURS
-            if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                switch (transaction.getOperator()) {
-                    case AIRTEL_MONEY -> {
-                        amountReversed = transaction.getAmount() - opFees;
-                        amountSentToOperator = transaction.getAmount() + (fees - opFees);
-                    }
-                    case MOOV_MONEY -> {
-                        amountReversed = transaction.getAmount();
-                        amountSentToOperator += 0;
-                    }
-                    case VISA_MASTERCARD -> {
-                        amountReversed = transaction.getAmount() - opFees;
-                        //TODO a definir
-                        amountSentToOperator += 0;
-                    }
-                }
-            }
-
-
-        }
 
         transaction.setFees(fees);
         transaction.setOpFees(opFees);
         transaction.setAccountOperation(accountOperation);
-        transaction.setAmountReversed(amountReversed);
-        transaction.setAmountSentToOperator(amountSentToOperator);
+        transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
+        transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
 
-        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount() > accountOperation.getBalance())) {
-                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
-            }
-
-            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + opFees) > accountOperation.getBalance())) {
-                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
-            }
-
-            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + fees + opFees) > accountOperation.getBalance())) {
-                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
-            }
-
-            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && ((transaction.getAmount() + fees) > accountOperation.getBalance())) {
-                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
-            }
-        }
+        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+        Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
 
         if (accountOperation.getEnvironment().equals(Environment.TEST)) {
 
             TransactionTest transactionTest = transactionTestService.toTransactionTest(transaction, accountOperation);
 
-            TransactionTest saved = transactionTestService.makeTransactionTest(transactionTest, amountReversed, null);
+            TransactionTest saved = transactionTestService.makeTransactionTest(transactionTest, transactionAmounts.getAmountToReversed(), null);
 
             if (transaction instanceof TransactionUrl transactionUrl) {
                 transactionUrlRepo.delete(transactionUrl);
@@ -343,40 +276,20 @@ public class TransactionWebService {
 
             callbackFeature.thenAccept(callbackResponse -> {
                 saved.setMerchantResponseCode(callbackResponse == null ? 0 : callbackResponse.getResponseCode());
-                transactionTestService.update(saved);
-
-                updateAccountBalance(transactionTest, transactionTest.getStatus());
+                handleTransactionCompletion(saved, accountOperation);
             });
+
+            updateAccountBalance(saved, saved.getStatus());
 
             return transactionTestService.toResponse(saved);
         } else {
-            log.info("## TRANSACTION OPERATOR {}", transaction.getOperator());
-
 
             if (transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
-                return validateAirtelTransactionUrl(transaction, amountReversed);
+                return validateAirtelTransactionUrl(transaction, transactionAmounts.getAmountToReversed());
             }
 
             if (transaction.getOperator().equals(Operator.MOOV_MONEY)) {
-                TransactionCharge charge = null;
-
-                if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                    charge = TransactionCharge.MERCHANT;
-                }
-
-                if (ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
-                    charge = TransactionCharge.MERCHANT;
-                }
-
-                if (!ownerCharge.equals(TransactionCharge.MERCHANT) && !opCharge.equals(TransactionCharge.MERCHANT)) {
-                    charge = TransactionCharge.CUSTOMER;
-                }
-
-                if (!ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {
-                    charge = TransactionCharge.CUSTOMER;
-                }
-
-                return validateMoovTransactionUrl(transaction, amountReversed, charge);
+                return validateMoovTransactionUrl(transaction, transactionAmounts.getAmountToReversed(), transaction.getOpCharge());
 
             }
 
@@ -462,9 +375,10 @@ public class TransactionWebService {
 
     }
 
-    public static void updateAccountBalance(AbstractTransaction transaction, TransactionStatus status, AccountOperationService accountOperationService) {
+    public void updateBalanceFromVisaTransaction(AbstractTransaction transaction, TransactionStatus status) {
         if (status.equals(TransactionStatus.SUCCESS)) {
             Sens sens = null;
+            Double finalAmount = 0.0;
 
             if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
                 sens = Sens.CREDIT;
@@ -476,6 +390,20 @@ public class TransactionWebService {
         }
     }
 
+    public static void updateAccountBalance(AbstractTransaction transaction, TransactionStatus status, AccountOperationService accountOperationService) {
+        if (status.equals(TransactionStatus.SUCCESS)) {
+            Sens sens = null;
+
+            if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+                sens = Sens.CREDIT;
+            } else if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+                sens = Sens.DEBIT;
+            }
+
+            accountOperationService.updateBalance(transaction.getOperationAccount(), transaction.getAmountReversed(), sens);
+        }
+    }
+
     public UpdateVisaStatusResponse updateStatusVisaTransaction(UpdateVisaStatusRequest request) {
         log.info("### TransactionWebService.updateStatusVisaTransaction({})", request);
 
@@ -483,10 +411,12 @@ public class TransactionWebService {
 
         AbstractTransaction transaction;
 
-        Optional<Transaction> transactionEvent = transactionRepository.findByTransactionIdAndOperation(request.getReference(), TransactionOperation.PAYMENT);
+        Optional<Transaction> transactionEvent = transactionRepository.findByOperatorTransactionId(request.getReference());
 
         if (transactionEvent.isPresent()) {
             transaction = transactionEvent.get();
+            saveFinalTransaction(transaction, response.getStatus(), request.getReferenceOperator());
+            transactionRepository.delete(transactionEvent.get());
         } else {
             Optional<TransactionTest> transactionTest = transactionTestService.findByReference(request.getReference());
 
@@ -499,13 +429,13 @@ public class TransactionWebService {
 
         switch (response.getStatus()) {
             case "SUCCESSFUL":
-                saveFinalTransaction(transaction, TransactionStatus.SUCCESS, request.getReferenceOperator());
+                updateBalanceFromVisaTransaction(transaction, TransactionStatus.SUCCESS);
                 break;
             case "FAILED", "CANCELED":
-                saveFinalTransaction(transaction, TransactionStatus.FAILED, transaction.getVisaReference());
+                updateBalanceFromVisaTransaction(transaction, TransactionStatus.FAILED);
                 break;
             default:
-                saveFinalTransaction(transaction, TransactionStatus.AMBIGUOUS, request.getReferenceOperator());
+                updateBalanceFromVisaTransaction(transaction, TransactionStatus.AMBIGUOUS);
         }
 
         String url = transaction.getStatus().equals(TransactionStatus.SUCCESS) ? transaction.getRedirectionUrl() : transaction.getFailedRedirectionUrl();
@@ -515,15 +445,13 @@ public class TransactionWebService {
                 .build();
     }
 
-    private void saveFinalTransaction(AbstractTransaction transaction, TransactionStatus status, String visaRef) {
-        transaction.setStatus(status);
+    private void saveFinalTransaction(AbstractTransaction transaction, String status, String visaRef) {
+        TransactionStatus finalStatus = Helper.getStatusFromVisaResponseStatus(status);
+
+        transaction.setStatus(finalStatus);
         transaction.setVisaReference(visaRef);
         TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(Optional.of(transaction));
         transactionFinalRepository.save(transactionFinal);
-
-        if (status.equals(TransactionStatus.SUCCESS)) {
-            updateAccountBalance(transaction, TransactionStatus.SUCCESS);
-        }
     }
 
     public void initiateTransaction(String urlKey) {
@@ -550,6 +478,26 @@ public class TransactionWebService {
         saved.setSms(sms);
         transactionTestService.update(saved);
 
-        updateAccountBalance(saved, saved.getStatus());
     }
+
+    public void requestStatusVisaForPendingTransaction() {
+        log.info("### TransactionWebService.requestStatusVisaForPendingTransaction()");
+
+        List<Transaction> transactions = transactionRepository.findAllByStatusAndOperator(TransactionStatus.PENDING, Operator.VISA_MASTERCARD);
+
+        transactions.forEach(transaction -> {
+            if (transaction.getVisaReference() == null) {
+                return;
+            }
+
+            StatusResponse response = visaService.getVisaStatus(transaction.getVisaReference());
+            TransactionStatus finalStatus = Helper.getStatusFromVisaResponseStatus(response.getStatus());
+            transaction.setStatus(finalStatus);
+
+            transactionFinalRepository.save(transactionMapper.toTransactionFinal(transaction));
+            transactionRepository.delete(transaction);
+        });
+    }
+
+
 }

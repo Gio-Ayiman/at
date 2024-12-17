@@ -9,12 +9,16 @@ import org.springframework.web.client.RestClient;
 import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
-import pro.bakoai.apipvittransaction.entities.KYCResponse;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.entities.KYCInternalResponse;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
+import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,19 +29,21 @@ public class AirtelService {
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
 
-    public AirtelService(RestClient.Builder restClient, ApplicationProperties properties, ObjectMapper objectMapper) {
+    public AirtelService(RestClient.Builder restClient, ApplicationProperties properties, ObjectMapper objectMapper, RequestInterceptor requestInterceptor) {
         this.objectMapper = objectMapper;
         this.restClient = restClient
                 .baseUrl(properties.getAirtelBasePath())
+                .requestInterceptor(requestInterceptor)
                 .build();
     }
 
 
     public CollectionResponse collection(CollectionAirtelRequest body, String xCountry, String xCurrency) {
+
         return  restClient.post()
                 .uri("/collection")
-                .header("X-Country", xCountry)
-                .header("X-Currency", xCurrency)
+                .header("X-Country", Helper.formatCountryForAirtelRequest(xCountry))
+                .header("X-Currency", Helper.formatCurrencyForAirtelRequest(xCurrency))
                 .body(body)
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
@@ -50,8 +56,8 @@ public class AirtelService {
     public DisbursementResponse disbursement(DisbursementAirtelRequest body, String xCountry, String xCurrency) {
         return  restClient.post()
                 .uri("/disbursements/payments")
-                .header("X-Country", xCountry)
-                .header("X-Currency", xCurrency)
+                .header("X-Country", Helper.formatCountryForAirtelRequest(xCountry))
+                .header("X-Currency", Helper.formatCurrencyForAirtelRequest(xCurrency))
                 .body(body)
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
@@ -60,16 +66,25 @@ public class AirtelService {
                 .body(DisbursementResponse.class);
     }
 
-    public KYCResponse kyc(String phoneNumber, String xCountry, String xCurrency) {
+    public AirtelStatusResponse getAirtelStatus(String transactionId, String xCountry, String xCurrency, TransactionOperation operation) {
+        return restClient.get()
+                .uri((operation.equals(TransactionOperation.PAYMENT) ? "/collection/" : "/disbursements/") +"{transactionId}" , transactionId)
+                .header("X-Country", Helper.formatCountryForAirtelRequest(xCountry))
+                .header("X-Currency", Helper.formatCurrencyForAirtelRequest(xCurrency))
+                .retrieve()
+                .body(AirtelStatusResponse.class);
+    }
+
+    public KYCInternalResponse kyc(String phoneNumber, String xCountry, String xCurrency) {
         return  restClient.get()
                 .uri("/account/kyc/{phoneNumber}", phoneNumber)
-                .header("X-Country", xCountry)
-                .header("X-Currency", xCurrency)
+                .header("X-Country", Helper.formatCountryForAirtelRequest(xCountry))
+                .header("X-Currency", Helper.formatCurrencyForAirtelRequest(xCurrency))
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
                     throwRightError(response);
                 })
-                .body(KYCResponse.class);
+                .body(KYCInternalResponse.class);
     }
 
     private void throwRightError(ClientHttpResponse response) {

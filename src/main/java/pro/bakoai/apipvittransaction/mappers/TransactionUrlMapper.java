@@ -3,6 +3,7 @@ package pro.bakoai.apipvittransaction.mappers;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
+import pro.bakoai.apipvittransaction.enums.Operator;
 
 @Component
 public class TransactionUrlMapper {
@@ -43,6 +44,54 @@ public class TransactionUrlMapper {
                 .service(transaction.getService())
                 .callbackContentType(transaction.getCallbackContentType())
                 .accountOperation(accountOperation)
+                .transactionDate(transaction.getTransactionDate())
+                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantResponseCode(transaction.getMerchantResponseCode())
+                .responseCode(transaction.getResponseCode())
+                .build();
+    }
+
+    public TransactionUrl toTransactionUrl(Transaction transaction, String failedRedirectionUrl, String redirectionUrl) {
+        if (transaction == null) {
+            return null;
+        }
+
+        return TransactionUrl.builder()
+                .id(transaction.getId())
+                .createdAt(transaction.getCreatedAt())
+                .createdBy(transaction.getCreatedBy())
+                .updatedAt(transaction.getUpdatedAt())
+                .updatedBy(transaction.getUpdatedBy())
+                .isDeleted(transaction.getIsDeleted())
+                .amount(transaction.getAmount())
+                .msisdn(transaction.getMsisdn())
+                .transactionId(transaction.getTransactionId())
+                .currency(transaction.getCurrency())
+                .country(transaction.getCountry())
+                .agent(transaction.getAgent())
+                .callbackUrlCode(transaction.getCallbackUrlCode())
+                .callbackUrl(transaction.getCallbackUrl())
+                .failedRedirectionUrlCode(transaction.getFailedRedirectionUrlCode())
+                .redirectionUrlCode(transaction.getRedirectionUrlCode())
+                .failedRedirectionUrl(failedRedirectionUrl)
+                .redirectionUrl(redirectionUrl)
+                .fees(transaction.getFees())
+                .freeInfo(transaction.getFreeInfo())
+                .operationAccount(transaction.getOperationAccount())
+                .operatorTransactionId(transaction.getOperatorTransactionId())
+                .status(transaction.getStatus())
+                .type(transaction.getType())
+                .operator(transaction.getOperator())
+                .operation(transaction.getOperation())
+                .charge(transaction.getCharge())
+                .opCharge(transaction.getOpCharge())
+                .service(transaction.getService())
+                .callbackContentType(transaction.getCallbackContentType())
+                .accountOperation(transaction.getAccountOperation())
+                .transactionDate(transaction.getTransactionDate())
+                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantResponseCode(transaction.getMerchantResponseCode())
+                .responseCode(transaction.getResponseCode())
                 .build();
     }
 
@@ -85,8 +134,12 @@ public class TransactionUrlMapper {
                 .service(transactionUrl.getService())
                 .urlKey(transactionUrl.getUrlKey())
                 .callbackContentType(transactionUrl.getCallbackContentType())
-                .isUsed(transactionUrl.isUsed())
-                .isOpened(transactionUrl.isOpened())
+                .isUsed(transactionUrl.getIsUsed())
+                .isOpened(transactionUrl.getIsOpened())
+                .transactionDate(transactionUrl.getTransactionDate())
+                .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
+                .merchantResponseCode(transactionUrl.getMerchantResponseCode())
+                .responseCode(transactionUrl.getResponseCode())
                 .build();
     }
 
@@ -129,8 +182,12 @@ public class TransactionUrlMapper {
                 .service(transactionUrl.getService())
                 .urlKey(transactionUrl.getUrlKey())
                 .callbackContentType(transactionUrl.getCallbackContentType())
-                .isUsed(transactionUrl.isUsed())
-                .isOpened(transactionUrl.isOpened())
+                .isUsed(transactionUrl.getIsUsed())
+                .isOpened(transactionUrl.getIsOpened())
+                .transactionDate(transactionUrl.getTransactionDate())
+                .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
+                .merchantResponseCode(transactionUrl.getMerchantResponseCode())
+                .responseCode(transactionUrl.getResponseCode())
                 .build();
     }
 
@@ -148,7 +205,7 @@ public class TransactionUrlMapper {
                 .build();
     }
 
-    public TransactionUrlResponse toTransactionUrlResponse(AbstractTransaction transactionUrl, boolean isUsed, boolean isOpened) {
+    public TransactionUrlResponse toTransactionUrlResponse(AbstractTransaction transactionUrl,boolean isUsed, boolean isOpened) {
         if (transactionUrl == null) {
             return null;
         }
@@ -157,6 +214,26 @@ public class TransactionUrlMapper {
                 .referenceId(transactionUrl.getTransactionId())
                 .urlKey(transactionUrl.getUrlKey())
                 .amount(transactionUrl.getAmount())
+                .currency(transactionUrl.getCurrency())
+                .isUsed(isUsed)
+                .isOpened(isOpened)
+                .service(transactionUrl.getService())
+                .callbackUrl(transactionUrl.getCallbackUrl())
+                .customerAccountNumber(transactionUrl.getMsisdn())
+                .internalReference(transactionUrl.getOperatorTransactionId())
+                .merchantNickname(transactionUrl.getAccountOperation().getMerchant().getNickname())
+                .build();
+    }
+
+    public TransactionUrlResponse toTransactionUrlResponseForVisa(AbstractTransaction transactionUrl, Double finalAmount,boolean isUsed, boolean isOpened) {
+        if (transactionUrl == null) {
+            return null;
+        }
+
+        return TransactionUrlResponse.builder()
+                .referenceId(transactionUrl.getTransactionId())
+                .urlKey(transactionUrl.getUrlKey())
+                .amount(finalAmount)
                 .currency(transactionUrl.getCurrency())
                 .isUsed(isUsed)
                 .isOpened(isOpened)

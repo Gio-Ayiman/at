@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.services;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
@@ -11,8 +12,10 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.RepatriationAccountType;
 import pro.bakoai.apipvittransaction.entities.request.ValidateRepatriationRequest;
-import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.*;
+import pro.bakoai.apipvittransaction.event.UpdateAutoRepatriationDoneEvent;
+import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
@@ -22,6 +25,8 @@ import pro.bakoai.apipvittransaction.mappers.RepatriationMapper;
 import pro.bakoai.apipvittransaction.repositories.*;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -37,6 +42,10 @@ public class RepatriationService {
     private final AirtelService airtelService;
     private final MoovService moovService;
     private final RepatriationMapper repatriationMapper;
+    private final TransactionFinalRepository transactionFinalRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
+    private final TransactionRepository transactionRepository;
+    private final StatusService statusService;
 
 
     public void validateRepatriationRequest(ValidateRepatriationRequest validateRepatriationRequest) {
@@ -51,90 +60,62 @@ public class RepatriationService {
         RepatriationAccount repatriationAccount = repatriationAccountRepository.findById(repatriationRequest.getRepatriationAccountId())
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
 
-        Double fees = getFees(repatriationAccount.getRepatriationAccountType().getId(), repatriationRequest.getAmount());
 
         proceedRepatriation(
                 accountOperation,
                 repatriationAccount,
                 repatriationRequest.getAmount(),
-                fees,
                 repatriationRequest.getId(),
                 repatriationRequest.getReference(),
                 RepatriationMode.MANUAL,
-                validateRepatriationRequest.getTransType()
+                null
         );
     }
 
-    public void autoRepatriation(String accountOperationCode, Double transactionAmount, String transactionReference) {
+    public void autoRepatriation(String accountOperationCode, Double transactionAmount, String transactionReference, Double previousBalance) {
         log.info("### RepatriationService.autoRepatriation({}, {}, {}) ###", accountOperationCode, transactionAmount, transactionReference);
+
+        updateTransactionRepatriationStatus(Boolean.FALSE, transactionReference);
 
         AccountOperation accountOperation = accountOperationRepository.findByCode(accountOperationCode)
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
 
-        RepatriationAccount repatriationAccount = accountOperation.getRepatriationAccount();
-
-        if (repatriationAccount == null) {
-            log.error("Repatriation account not found for account operation with code {}", accountOperationCode);
-            return;
-        }
-
-        if (!repatriationAccount.isActive()) {
-            log.error("Repatriation account with code {} is not active", repatriationAccount.getCode());
-            return;
-        }
-
         if (accountOperation.isAutoRepatriation()) {
-            log.info("Account {} is on autoRepatriation", accountOperation.getCode());
-            boolean amountHasReachedThreshold = accountOperation.getBalance() + transactionAmount > accountOperation.getRepatriationThresholdAmount();
-
-            String transType = getType(repatriationAccount);
-
-            Double fees = calculateFees(repatriationAccount.getRepatriationAccountType(), transactionAmount);
-
-            if(amountHasReachedThreshold) {
+            if (!Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
+                RepatriationAccount repatriationAccount = accountOperation.getRepatriationAccount();
                 proceedRepatriation(
                         accountOperation,
                         repatriationAccount,
                         transactionAmount,
-                        fees,
                         null,
                         transactionReference,
                         RepatriationMode.AUTO,
-                        transType
-                    )
-                ;
+                        previousBalance
+                );
             }
-
         }
 
+
     }
 
-    private Double calculateFees(RepatriationAccountType repatriationAccountType, Double amount) {
-        return feeScheduleService.repatriationFessScheduleCalculation(repatriationAccountType, amount);
-    }
 
-    public void recallRepatriation() {
-        log.info("### RepatriationService.recallRepatriation() ###");
+    private void proceedRepatriation(AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, Double previousBalance) {
+        log.info("### RepatriationService.proceedRepatriation({}, {}) ####", reference, accountOperation.getCode());
 
-        repatriationTransactionRepository.findAllByDone(false)
-                .forEach((repatriationTransaction -> {
-                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findById(repatriationTransaction.getRepatriationRequestId())
-                            .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
+        Double fees = getFees(repatriationAccount.getRepatriationAccountType().getId(), amount);
+        String transType = getType(repatriationAccount);
 
-                    recallRepatriation(repatriationRequest);
-                }));
-    }
 
-    public Double getFees(Long repatriationAccountTypeId, Double amount) {
-        log.info("### RepatriationService.getFees({}, {})", repatriationAccountTypeId, amount);
+        if (!isAccountOk(accountOperation) || repatriationHasBeenDone(reference)) {
+            return;
+        }
 
-        RepatriationAccountType accountType = repatriationAccountTypeRepository.findById(repatriationAccountTypeId).orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
-
-        return feeScheduleService.repatriationFessScheduleCalculation(accountType, amount);
-    }
-
-    private void proceedRepatriation(AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Double fees, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, String transType) {
-        log.info("### RepatriationService.proceedRepatriation({}, {}, {}, {}) ####", reference, repatriationAccount.getAccountNumber(), accountOperation.getCode(), repatriationAccount.getAccountNumber());
+        if (repatriationMode.equals(RepatriationMode.AUTO)) {
+            if (!amountHasReachedThreshold(previousBalance, accountOperation.getRepatriationThresholdAmount())) {
+                log.error("Threshold hasn't reached");
+                return;
+            }
+        }
 
         if (accountOperation.getBalance().compareTo(amount + fees) < 0) {
             log.error("Insufficient funds for repatriation request for repatriation with reference {}", reference);
@@ -146,27 +127,77 @@ public class RepatriationService {
             return;
         }
 
+        if (repatriationMode.equals(RepatriationMode.AUTO)) {
+            applicationEventPublisher.publishEvent(new UpdateAutoRepatriationDoneEvent(this, reference, Boolean.FALSE));
+        }
+
         Operator operator = Helper.getGabonRightOperator(repatriationAccount.getAccountNumber());
-
-        switchOperator(operator, accountOperation, repatriationAccount, amount, fees, repatriationRequestId, reference, repatriationMode, transType);
+        switchOperator(operator, accountOperation, repatriationAccount, amount, fees, repatriationRequestId, reference, repatriationMode, transType, null);
     }
 
-    private void recallRepatriation(RepatriationRequest repatriationRequest) {
+    private boolean repatriationHasBeenDone(String repatriationRequestReference) {
+        log.info("check if repatriation has been done for transaction {}", repatriationRequestReference);
+
+        Optional<RepatriationTransaction> repatriationTransaction = repatriationTransactionRepository.findByRepatriationRequestReferenceAndStatus(repatriationRequestReference, TransactionStatus.SUCCESS.name());
+
+        return repatriationTransaction.isPresent();
     }
 
-    private void switchOperator(Operator operator, AccountOperation accountOperation,RepatriationAccount repatriationAccount, Double amount, Double fees, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, String transType) {
-        String repatriationTransactionId = generateRef();
+    private void switchOperator(Operator operator, AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Double fees, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, String transType, String repatriationReference) {
+        log.info("### RepatriationService.switchOperator({}, {}, {})", accountOperation.getCode(), amount, operator);
+        String repatriationTransactionId = repatriationReference != null ? repatriationReference : generateRef();
+        RepatriationTransaction repatriationTransaction = saveRepatriation(
+                repatriationRequestId,
+                TransactionStatus.PENDING.name(),
+                reference,
+                repatriationMode,
+                amount,
+                repatriationAccount.getAccountNumber(),
+                repatriationAccount,
+                fees,
+                repatriationTransactionId
+        );
+
+        publishUpdateBalance(accountOperation, amount, Sens.DEBIT, false);
 
         switch (operator) {
             case AIRTEL_MONEY -> {
                 log.info("AIRTEL REPATRIATION {}", reference);
-                DisbursementResponse response = airtelRepatriation(repatriationAccount.getAccountNumber(), amount, reference, transType, repatriationTransactionId);
-                updateBalanceAndSaveRepatriation(response.getStatus().getIsSuccess(), amount, fees, repatriationRequestId, accountOperation, reference, repatriationMode, repatriationAccount.getAccountNumber(), repatriationAccount, repatriationTransactionId);
+                DisbursementResponse response = airtelRepatriation(repatriationAccount.getAccountNumber(), amount, transType, repatriationTransactionId);
+
+                if (response.getStatus() != null) {
+                    if (!response.getStatus().getStatus().equals(TransactionStatus.SUCCESS)) {
+                        publishUpdateBalance(accountOperation, amount, Sens.CREDIT, false);
+                    }
+                    updateRepatriationStatus(repatriationTransaction, response.getStatus().getStatus());
+                } else {
+                    updateRepatriationStatus(repatriationTransaction, TransactionStatus.AMBIGUOUS);
+                }
+
+                if (repatriationMode.equals(RepatriationMode.MANUAL)) {
+                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(reference).orElseThrow();
+                    repatriationRequest.setStatus(response.getStatus().getStatus().name());
+                    repatriationRequestRepository.save(repatriationRequest);
+                }
             }
             case MOOV_MONEY -> {
                 log.info("MOOV REPATRIATION {}", reference);
                 TransactionMoovResponse response = moovRepatriation(repatriationAccount.getAccountNumber(), amount, reference, repatriationTransactionId);
-                updateBalanceAndSaveRepatriation(response.getCode().equals(200), amount, fees, repatriationRequestId, accountOperation, reference, repatriationMode, repatriationAccount.getAccountNumber(), repatriationAccount, repatriationTransactionId);
+
+                if (response.getStatus() != null) {
+                    if (!response.getStatus().equals(TransactionStatus.SUCCESS.name())) {
+                        publishUpdateBalance(accountOperation, amount, Sens.CREDIT, false);
+                    }
+                    updateRepatriationStatus(repatriationTransaction, TransactionStatus.valueOf(response.getStatus()));
+                } else {
+                    updateRepatriationStatus(repatriationTransaction, TransactionStatus.AMBIGUOUS);
+                }
+
+                if (repatriationMode.equals(RepatriationMode.MANUAL)) {
+                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(reference).orElseThrow();
+                    repatriationRequest.setStatus(response.getStatus());
+                    repatriationRequestRepository.save(repatriationRequest);
+                }
             }
             case UNKNOWN -> {
                 log.error("Operator not found for repatriation request with reference {}", reference);
@@ -174,14 +205,123 @@ public class RepatriationService {
         }
     }
 
-    private DisbursementResponse airtelRepatriation(String accountNumber, Double amount, String reference, String transType, String repatriationReference) {
+    private boolean amountHasReachedThreshold(Double previousBalance, Double threshold) {
+        boolean amountHasThreshold = previousBalance > threshold;
+
+        log.info("Amount has threshold {}", amountHasThreshold);
+        log.info("Threshold account operation {}", threshold);
+        log.info("Previous balance {}", previousBalance);
+
+        return amountHasThreshold;
+    }
+
+    private boolean isAccountOk(AccountOperation accountOperation) {
+        RepatriationAccount repatriationAccount = accountOperation.getRepatriationAccount();
+
+        if (repatriationAccount == null) {
+            log.error("Repatriation account not found for account operation with code {}", accountOperation.getCode());
+            return false;
+        }
+
+        if (!repatriationAccount.isActive()) {
+            log.error("Repatriation account with code {} is not active", repatriationAccount.getCode());
+            return false;
+        }
+
+        return true;
+    }
+
+    public Double getFees(Long repatriationAccountTypeId, Double amount) {
+        log.info("### RepatriationService.getFees({}, {})", repatriationAccountTypeId, amount);
+
+        RepatriationAccountType accountType = repatriationAccountTypeRepository.findById(repatriationAccountTypeId).orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
+
+        return feeScheduleService.repatriationFessScheduleCalculation(accountType, amount);
+    }
+
+
+    public void recallRepatriation() {
+        log.info("### RepatriationService.recallRepatriation() ###");
+
+        List<TransactionFinal> transactions = transactionFinalRepository.findAllByRepatriationIsDoneAndStatus(Boolean.FALSE, TransactionStatus.SUCCESS);
+
+        transactions.forEach(transaction -> {
+            List<RepatriationTransaction> repatriations = repatriationTransactionRepository.findByRepatriationRequestReference(transaction.getOperatorTransactionId());
+
+            Optional<RepatriationTransaction> lastAttempt = repatriations.stream()
+                    .max(Comparator.comparing(RepatriationTransaction::getTransactionDate));
+
+
+            if (lastAttempt.isPresent() && lastAttempt.get().getStatus().equals(TransactionStatus.FAILED.name())) {
+                RepatriationTransaction lastTransaction = lastAttempt.get();
+
+                if (canRelance(lastTransaction.getRepatriationTransactionId())) {
+                    try {
+                        log.info("Retrying repatriation for transaction: {}", lastTransaction.getRepatriationTransactionId());
+
+                        Optional<AccountOperation> accountOperation = accountOperationRepository.findByCode(transaction.getAccountOperation().getCode());
+
+                        TransactionStatus status = statusService.getStatus(lastAttempt.get().getRepatriationTransactionId(), transaction.getOperator(), TransactionOperation.GIVE_CHANGE);
+
+
+                        if (accountOperation.isPresent()) {
+                            log.info("Account operation is present {}", accountOperation.get().getCode());
+                            if (status.equals(TransactionStatus.SUCCESS)) {
+                                updateRepatriationStatus(lastAttempt.get(), status);
+                                applicationEventPublisher.publishEvent(new UpdateBalanceEvent(this, accountOperation.get(), transaction.getAmountReversed(), Sens.DEBIT, false));
+                                applicationEventPublisher.publishEvent(new UpdateAutoRepatriationDoneEvent(this, transaction.getOperatorTransactionId(), Boolean.TRUE));
+                            }
+
+                            if (status.equals(TransactionStatus.AMBIGUOUS)) {
+                                updateRepatriationStatus(lastAttempt.get(), status);
+                            }
+
+                            if (status.equals(TransactionStatus.FAILED)) {
+                                Double fees = getFees(accountOperation.get().getRepatriationAccount().getRepatriationAccountType().getId(), transaction.getAmountReversed());
+
+                                if (accountOperation.get().getBalance() > (transaction.getAmountReversed() + fees)) {
+                                    return;
+                                }
+
+                                String newReference = "R" + lastTransaction.getRepatriationTransactionId();
+                                if (canRelance(lastTransaction.getRepatriationTransactionId())) {
+                                    log.info("Can relance ", lastTransaction.getRepatriationTransactionId());
+                                    switchOperator(
+                                            transaction.getOperator(),
+                                            accountOperation.get(),
+                                            accountOperation.get().getRepatriationAccount(),
+                                            transaction.getAmountReversed(),
+                                            fees,
+                                            null,
+                                            transaction.getOperatorTransactionId(),
+                                            RepatriationMode.AUTO,
+                                            null,
+                                            newReference + lastAttempt.get().getRepatriationTransactionId()
+                                    );
+                                }
+
+                            }
+
+                        }
+
+                    } catch (Exception e) {
+                        log.error("## Error on recall repatriation", e);
+                    }
+                }
+            }
+        });
+
+    }
+
+
+    private DisbursementResponse airtelRepatriation(String accountNumber, Double amount, String transType, String repatriationReference) {
         DisbursementAirtelRequest disbursementAirtelRequest = DisbursementAirtelRequest.builder()
                 .xCountry(Const.GA_COUNTRY)
                 .msisdn(accountNumber)
                 .currency(Const.XAF_CURRENCY)
                 .amount(amount)
                 .reference(repatriationReference)
-                .transactionId(reference)
+                .transactionId(repatriationReference)
                 .type(transType)
                 .build();
 
@@ -196,18 +336,20 @@ public class RepatriationService {
                 .merchantReference(reference)
                 .currency(Const.XAF_CURRENCY)
                 .userInformation(String.format(Const.REPATRIATION, accountNumber))
-                .ownerCharge(TransactionCharge.MERCHANT.name())
+                .ownerCharge(TransactionCharge.CUSTOMER.name())
                 .transactionType(TransactionOperation.GIVE_CHANGE)
                 .build();
 
         return moovService.createTransaction(transactionMoovRequest);
     }
 
-    private void updateBalanceAndSaveRepatriation(boolean statusRequest, Double amount, Double fees, Long repatriationId, AccountOperation accountOperation, String repatriationRequestReference, RepatriationMode repatriationMode, String phoneNumber, RepatriationAccount repatriationAccount, String repatriationTransactionId) {
-        log.info("####  RepatriationService.updateBalanceAndSaveRepatriation: {} ", amount);
+
+    private void updateBalanceAndSaveRepatriation(boolean statusRequest, Double amount, Double fees, Long repatriationId, String repatriationRequestReference, AccountOperation accountOperation, RepatriationMode repatriationMode, String phoneNumber, RepatriationAccount repatriationAccount, String repatriationTransactionId) {
+        log.info("####  RepatriationService.updateBalanceAndSaveRepatriation: {} {} ", amount, statusRequest);
 
         if (statusRequest) {
-            updateOperationAccountBalance(accountOperation, amount + fees);
+//            updateOperationAccountBalance(accountOperation, amount);
+            applicationEventPublisher.publishEvent(new UpdateBalanceEvent(this, accountOperation, amount, Sens.DEBIT, false));
             saveRepatriationTransaction(repatriationRequestReference, repatriationId, Const.SUCCESS, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
         } else {
             saveRepatriationTransaction(repatriationRequestReference, repatriationId, Const.FAILED, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
@@ -215,20 +357,39 @@ public class RepatriationService {
     }
 
     private void saveRepatriationTransaction(String repatriationRequestReference, Long repatriationRequestId, String status, RepatriationMode repatriationMode, Double amount, String phoneNumber, RepatriationAccount repatriationAccount, Double fees, String repatriationTransactionId) {
+
+        // Mise a jour du statut de la requete de rapatriement
+        if (repatriationMode.equals(RepatriationMode.MANUAL)) {
+            RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(repatriationRequestReference).orElseThrow();
+            repatriationRequest.setStatus(status);
+            repatriationRequestRepository.save(repatriationRequest);
+        }
+
+        if (repatriationMode.equals(RepatriationMode.AUTO)) {
+            if (status.equals(TransactionStatus.SUCCESS.name())) {
+                applicationEventPublisher.publishEvent(new UpdateAutoRepatriationDoneEvent(this, repatriationRequestReference, Boolean.TRUE));
+                updateTransactionRepatriationStatus(Boolean.TRUE, repatriationTransactionId);
+            }
+        }
+
         RepatriationTransaction repatriationTransaction = repatriationMapper.toRepatriationTransaction(repatriationRequestId, status, repatriationRequestReference, repatriationMode, amount, phoneNumber, repatriationAccount, fees, repatriationTransactionId);
         repatriationTransactionRepository.save(repatriationTransaction);
 
-        // Mise a jour du statut de la requete de rapatriement
-        if  (repatriationMode.equals(RepatriationMode.MANUAL)) {
-            RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(repatriationRequestReference).orElseThrow();
-            repatriationRequest.setStatus(TransactionStatus.SUCCESS.name());
-            repatriationRequestRepository.save(repatriationRequest);
-        }
+    }
+
+    private RepatriationTransaction updateRepatriationStatus(RepatriationTransaction repatriation, TransactionStatus status) {
+        log.info("update repatriation status {} {}", repatriation.getRepatriationTransactionId(), status);
+
+        repatriation.setStatus(status.name());
+        return repatriationTransactionRepository.save(repatriation);
     }
 
     private void updateOperationAccountBalance(AccountOperation accountOperation, Double amount) {
+        log.info("updateBalance({})", amount);
         accountOperation.setBalance(accountOperation.getBalance() - amount);
+        log.info("current balance {}", accountOperation.getBalance());
         accountOperationRepository.save(accountOperation);
+        log.info("balance avec repatriation {}", accountOperation.getBalance());
     }
 
     private String generateRef() {
@@ -238,9 +399,10 @@ public class RepatriationService {
     private String getType(RepatriationAccount repatriationAccount) {
         log.info("#### RepatriationAccountService.getType({}) : Get type ###", repatriationAccount.getId());
 
-        RepatriationOperator operator = repatriationAccount.getRepatriationAccountType().getRepatriationOperator();
+//        RepatriationOperator operator = repatriationAccount.getRepatriationAccountType().getRepatriationOperator();
 
-        return getTransTypeByOperator(operator, repatriationAccount.getRepatriationAccountType().getRepatriationOperation().getCode());
+//        return getTransTypeByOperator(operator, repatriationAccount.getRepatriationAccountType().getRepatriationOperation().getCode());
+        return Helper.getTypeByRepatriationAccount(repatriationAccount);
     }
 
 
@@ -257,7 +419,7 @@ public class RepatriationService {
 
         // Calculer le montant rapatrié aujourd'hui
         LocalDateTime startOfDay = now.toLocalDate().atStartOfDay();
-        
+
         double totalDailyRepatriation = repatriationTransactionRepository
                 .findByAccount_IdAndTransactionDateBetween(repatriationAccount.getId(), startOfDay, now)
                 .stream()
@@ -298,5 +460,58 @@ public class RepatriationService {
 
         return canRepatriateToday && canRepatriateThisWeek && canRepatriateThisMonth;
     }
+
+    private boolean canRelance(String reference) {
+        long countR = reference.chars().filter(ch -> ch == 'R').count();
+        return countR <= 6;
+    }
+
+    private void updateTransactionRepatriationStatus(Boolean status, String transactionReference) {
+        Optional<Transaction> transactionFinal = transactionRepository.findByOperatorTransactionId(transactionReference);
+
+        transactionFinal.ifPresent(aFinal -> {
+            aFinal.setRepatriationIsDone(status);
+            transactionRepository.save(aFinal);
+        });
+    }
+
+    private RepatriationTransaction createNewRepatriationTransaction(RepatriationTransaction lastTransaction) {
+        String newReference = "R" + lastTransaction.getRepatriationTransactionId();
+
+        return RepatriationTransaction.builder()
+                .repatriationRequestId(lastTransaction.getRepatriationRequestId())
+                .repatriationRequestReference(lastTransaction.getRepatriationRequestReference())
+                .repatriationTransactionId(newReference)
+                .amount(lastTransaction.getAmount())
+                .fees(lastTransaction.getFees())
+                .phoneNumber(lastTransaction.getPhoneNumber())
+                .account(lastTransaction.getAccount())
+                .repatriationMode(lastTransaction.getRepatriationMode())
+                .status("PENDING")
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+    }
+
+    private void publishUpdateBalance(AccountOperation accountOperation, Double amount, Sens sens, boolean isMerchantFinalTransaction) {
+        applicationEventPublisher.publishEvent(new UpdateBalanceEvent(this, accountOperation, amount, sens, isMerchantFinalTransaction));
+    }
+
+    private RepatriationTransaction saveRepatriation(Long repatriationRequestId, String status, String repatriationRequestReference, RepatriationMode repatriationMode, Double amount, String phoneNumber, RepatriationAccount repatriationAccount, Double fees, String repatriationReference) {
+        RepatriationTransaction repatriationTransaction = repatriationMapper.toRepatriationTransaction(
+                repatriationRequestId,
+                status,
+                repatriationRequestReference,
+                repatriationMode,
+                amount,
+                phoneNumber,
+                repatriationAccount,
+                fees,
+                repatriationReference
+        );
+
+        return repatriationTransactionRepository.save(repatriationTransaction);
+    }
+
 
 }

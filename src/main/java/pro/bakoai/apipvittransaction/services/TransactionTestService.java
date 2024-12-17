@@ -63,11 +63,11 @@ public class TransactionTestService {
             log.info("### Voila transaction {}", transactionTest);
             transactionTest.setResponseCode(code);
             transactionTest.setMerchantResponseCode(callbackCode);
+
             return transactionTestRepository.save(transactionTest);
         }
 
         return null;
-
     }
 
     public TransactionInstantResponse toResponse(TransactionTest transactionTest) {
@@ -154,26 +154,46 @@ public class TransactionTestService {
 
     public void update(TransactionTest saved) {
         log.info("### TransactionTestService.update({})", saved);
-
         transactionTestRepository.save(saved);
     }
 
     public Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_Id(String transactionId, Long merchantId, TransactionOperation operation) {
         log.info("### TransactionTestService.findByTransactionIdAndAccountOperation_Merchant_Id({})", transactionId);
-        Optional<TransactionTest> trans = transactionTestRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation);
+        return transactionTestRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation);
+
+       /* Optional<TransactionTest> trans = transactionTestRepository
+                .findByTransactionId(transactionId);
 
         if (trans.isPresent()) {
-            log.info("Transaction test retrieved => {}", trans.get());
-        } else {
-            log.info("Transaction non trouvee");
+            AccountOperation accountOperation = trans.get().getAccountOperation();
+            if (accountOperation.getMerchant().getId().equals(merchantId) &&
+                    trans.get().getOperation().equals(operation)) {
+                return trans;
+            }
         }
 
-        return trans;
+        return Optional.empty();*/
     }
 
     public Optional<TransactionTest> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation) {
         log.info("#### TransactionTestService.findByTransactionIdAndOperation({}, {})", referenceId, operation);
 
         return transactionTestRepository.findByTransactionIdAndOperation(referenceId, operation);
+    }
+
+    public Optional<TransactionTest> findByTransactionIdAndOperationAndAccountOperationCode(String referenceId, TransactionOperation operation, String accountCode) {
+        log.info("#### TransactionTestService.findByTransactionIdAndOperation({}, {})", referenceId, operation);
+
+        return transactionTestRepository.findByTransactionIdAndOperationAndAccountOperationCode(referenceId, operation, accountCode);
+    }
+
+    public void updateSmsAndMerchantResponseCode(Long id, String sms, int code) {
+        int rowsUpdated = transactionTestRepository.updateSmsAndMerchantResponseCode(id, sms, code);
+
+        if (rowsUpdated > 0) {
+            log.info("TransactionTest mise à jour avec succès.");
+        } else {
+            log.info("Aucune mise à jour effectuée.");
+        }
     }
 }

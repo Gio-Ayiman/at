@@ -129,21 +129,36 @@ public abstract class AbstractTransaction {
     protected LocalDateTime expiresAt;
 
     @Column(name = "IS_USED")
-    protected boolean isUsed;
+    protected Boolean isUsed;
 
     @Column(name = "IS_OPENED")
-    protected boolean isOpened;
+    protected Boolean isOpened;
 
     @Column(name = "CALLBACK_CONTENT_TYPE")
     protected String callbackContentType;
 
     @Column(name = "VISA_REFERENCE")
-    private String visaReference;
+    protected String visaReference;
 
     @ManyToOne
     @JoinColumn(name = "ACCOUNT_OPERATION_ID", referencedColumnName = "ID")
-    private AccountOperation accountOperation;
+    protected AccountOperation accountOperation;
 
     @Column(name = "SMS")
-    private String sms;
+    protected String sms;
+
+    @Column(name = "TRANSACTION_DATE")
+    protected LocalDateTime transactionDate;
+
+    @Column(name = "REPATRIATION_IS_DONE")
+    protected Boolean repatriationIsDone;
+
+    @Column(name = "IS_MERCHANT_FINAL_TRANSACTION")
+    protected boolean isMerchantFinalTransaction;
+
+    @Column(name = "RESPONSE_CODE")
+    protected Integer responseCode;
+
+    @Column(name = "MERCHANT_RESPONSE_CODE")
+    protected Integer merchantResponseCode;
 }

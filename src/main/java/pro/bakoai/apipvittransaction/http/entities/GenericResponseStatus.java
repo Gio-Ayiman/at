@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.http.entities;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 
 @ToString
 @Getter
@@ -18,4 +19,6 @@ public class GenericResponseStatus {
 
     @Schema(name = "message", description = "Message", example = "Transaction successful")
     private String message;
+
+    private TransactionStatus status;
 }
