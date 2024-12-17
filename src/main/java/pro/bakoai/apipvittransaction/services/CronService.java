@@ -20,7 +20,7 @@ public class CronService {
         log.info("### CronService.resetSequences() ####");
 
         for (SequenceName sequenceName : SequenceName.values()) {
-            Helper.resetSequence(entityManager, sequenceName.getValue(), 0L);
+            Helper.resetSequence(entityManager, sequenceName, 0L);
         }
     }
 }
