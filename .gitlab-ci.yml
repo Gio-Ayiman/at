@@ -10,6 +10,7 @@ variables:
 
 stages:
   - build_image_and_push
+  - build_for_prod
 
 before_script:
   - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
@@ -17,12 +18,19 @@ before_script:
 build_image_and_push:
   stage: build_image_and_push
   script:
+    - IMAGE_TAG="dev"
+    - docker build -t "$CI_REGISTRY_IMAGE:$IMAGE_TAG"  .
+    - docker images
+    - docker push "$CI_REGISTRY_IMAGE:$IMAGE_TAG"
+  only:
+    - test
+
+build_for_prod:
+  stage: build_for_prod
+  script:
     - IMAGE_TAG="$CI_COMMIT_REF_NAME"
     - docker build -t "$CI_REGISTRY_IMAGE:$IMAGE_TAG"  .
     - docker images
     - docker push "$CI_REGISTRY_IMAGE:$IMAGE_TAG"
   only:
-    - dev
-    - dev-1
-    - refactoring-service
     - main

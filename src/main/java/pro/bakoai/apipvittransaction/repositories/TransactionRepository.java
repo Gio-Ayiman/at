@@ -32,11 +32,24 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByTransactionIdAndOperationAndAccountOperationCode(String referenceId, TransactionOperation operation, String accountOperationCode);
 
     List<Transaction> findAllByStatusAndOperator(TransactionStatus transactionStatus, Operator operator);
-    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.createdAt <= :timeLimit")
+    @Query("SELECT t FROM Transaction t " +
+            "WHERE t.status = :status AND t.createdAt <= :timeLimit")
     List<Transaction> findPendingTransactionsOlderThanTenMinutes(@Param("status") TransactionStatus status, @Param("timeLimit") LocalDateTime timeLimit, Pageable pageable);
 
-    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.transactionDate BETWEEN :startTime AND :timeLimit ORDER BY t.transactionDate ASC")
+    @Query("SELECT t FROM Transaction t " +
+            "WHERE t.status = :status " +
+            "AND t.transactionDate BETWEEN :startTime AND :timeLimit " +
+            "ORDER BY t.transactionDate ASC")
     List<Transaction> findTransactionsWithinDateRange(@Param("status") TransactionStatus status,
+                                                      @Param("startTime") LocalDateTime startTime,
+                                                      @Param("timeLimit") LocalDateTime timeLimit,
+                                                      Pageable pageable);
+
+    @Query("SELECT t FROM Transaction t " +
+            "WHERE t.status IN :statuses " +
+            "AND t.transactionDate BETWEEN :startTime AND :timeLimit " +
+            "ORDER BY t.transactionDate ASC")
+    List<Transaction> findTransactionsWithinDateRange(@Param("statuses") List<TransactionStatus> statuses,
                                                       @Param("startTime") LocalDateTime startTime,
                                                       @Param("timeLimit") LocalDateTime timeLimit,
                                                       Pageable pageable);

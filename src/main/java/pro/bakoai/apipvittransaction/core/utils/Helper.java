@@ -124,6 +124,17 @@ public class Helper {
                 .getSingleResult();
     }
 
+    public static void resetSequence(EntityManager entityManager, SequenceName sequence, Long restartValue) {
+        if (sequence == null) {
+            throw new IllegalArgumentException("Sequence must not be null");
+        }
+
+        String query = "ALTER SEQUENCE " + sequence.getValue() + " RESTART WITH " + restartValue;
+
+        entityManager.createNativeQuery(query)
+                .executeUpdate();
+    }
+
     public static String generateRef(Long number) {
         if (number < DIX) return "00000" + number;
         if (number < CENT) return "0000" + number;

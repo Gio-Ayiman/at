@@ -28,7 +28,7 @@ public class ExceptionMappers {
         ErrorResponse error = e.errorResponse;
         error.setPath(request.getRequestURI());
 
-        printTrace(e);
+        log.error("### ERROR {}", e.getMessage());
 
         return ResponseEntity
                 .status(error.getHttpStatusCode())

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.services.ApiMerchantService;
 import pro.bakoai.apipvittransaction.mappers.CallbackMapper;
 import pro.bakoai.apipvittransaction.repositories.CallbackRepository;
@@ -25,6 +26,7 @@ public class CallbackService {
     private final ApiMerchantService apiMerchantService;
     private final UrlService urlService;
     private final RepatriationService repatriationService;
+    private final ApplicationProperties applicationProperties;
 
     public void save(Callback callback) {
         log.info("### CallbackService.save({})", callback);
@@ -84,6 +86,7 @@ public class CallbackService {
     public CompletableFuture<CallbackResponse> sendTestCallbackV2(TransactionTest transaction) {
         String callbackMediaType = transaction.getCallbackContentType() == null ? MediaType.APPLICATION_JSON_VALUE : transaction.getCallbackContentType();
         log.info("CallbackMediaType: {}", callbackMediaType);
+
         CallbackResponse response = apiMerchantService.sendCallback(callbackMapper.toCallbackRequest(transaction, transaction.getResponseCode(), callbackMediaType));
 
         return CompletableFuture.completedFuture(response);

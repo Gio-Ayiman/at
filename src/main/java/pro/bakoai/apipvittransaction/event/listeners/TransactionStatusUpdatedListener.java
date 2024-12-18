@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
-import pro.bakoai.apipvittransaction.entities.CallbackResponse;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.Sens;
@@ -18,11 +17,10 @@ import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
+import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
-
-import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Component
@@ -32,6 +30,7 @@ public class TransactionStatusUpdatedListener {
     private final TransactionMapper transactionMapper;
     private final TransactionFinalRepository transactionFinalRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final ApplicationProperties applicationProperties;
 
     @EventListener
     public void onTransactionStatusUpdated(TransactionStatusUpdatedEvent event) {
@@ -47,6 +46,7 @@ public class TransactionStatusUpdatedListener {
         if (event.getStatus().equals(TransactionStatus.SUCCESS)) {
             transactionFinal = transactionMapper.toTransactionFinal(updated);
             transactionFinal.setSms(event.getSms());
+            transactionFinal.setResponseCode(applicationProperties.getTransactionSuccessCode());
             transactionFinalRepository.save(transactionFinal);
             transactionRepository.deleteById(updated.getId());
 
@@ -59,6 +59,7 @@ public class TransactionStatusUpdatedListener {
 
         } else {
             updated.setSms(event.getSms());
+            updated.setResponseCode(applicationProperties.getTransactionFailedCode());
             transactionRepository.save(updated);
         }
 
