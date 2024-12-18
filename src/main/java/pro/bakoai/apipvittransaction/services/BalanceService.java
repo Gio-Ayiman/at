@@ -21,8 +21,14 @@ public class BalanceService {
         log.info("### AccountOperationService.updateBalance({}, {})", accountOperation.getCode(), amount);
 
         if (isMerchantFinalTransaction) return;
+        AccountOperation lockedAccount = accountOperationRepository.findByIdWithLock(accountOperation.getId());
+        log.info("#### Current balance {}", lockedAccount.getBalance());
 
-        switch (sens) {
+        Double updatedBalance = calculateNewBalance(lockedAccount.getBalance(), amount, sens);
+        lockedAccount.setBalance(updatedBalance);
+
+
+        /*switch (sens) {
             case CREDIT -> accountOperation.setBalance(accountOperation.getBalance() + amount);
             case DEBIT -> {
                 if (accountOperation.getBalance() < amount) {
@@ -31,8 +37,31 @@ public class BalanceService {
 
                 accountOperation.setBalance(accountOperation.getBalance() - amount);
             }
+        }*/
+
+        AccountOperation saved = accountOperationRepository.save(lockedAccount);
+
+        log.info("#### After balance {}", saved.getBalance());
+    }
+
+    private Double calculateNewBalance(Double currentBalance, Double amount, Sens sens) {
+        if (currentBalance == null || amount == null || sens == null) {
+            throw new IllegalArgumentException("Arguments cannot be null");
         }
 
-        accountOperationRepository.save(accountOperation);
+        switch (sens) {
+            case CREDIT:
+                currentBalance += amount;
+                return currentBalance;
+            case DEBIT:
+                if (currentBalance.compareTo(amount) < 0) {
+                    throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+                }
+
+                currentBalance -= amount;
+                return currentBalance;
+            default:
+                throw new UnprocessableOperationException(ErrorEnum.UNPROCESSABLE_OPERATION);
+        }
     }
 }
