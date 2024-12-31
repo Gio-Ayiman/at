@@ -65,7 +65,8 @@ public class TransactionDispatcherService {
         transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
-        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+        Double amountPendingTransaction = commonTransactionService.getAmountPendingTransaction(accountOperation);
+        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, amountPendingTransaction);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
 
 
@@ -109,7 +110,7 @@ public class TransactionDispatcherService {
             visaFees = commonTransactionService.calculateFees(transaction);
         }
 
-        return transactionWebService.processTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, visaFees);
+        return transactionWebService.processWebTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, visaFees);
     }
 
 

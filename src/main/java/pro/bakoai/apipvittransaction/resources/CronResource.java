@@ -19,4 +19,12 @@ public class CronResource {
 
         return "Sequences reset successfully";
     }
+
+
+    @GetMapping("update-account-balance")
+    public String updateAccountBalance() {
+        cronService.updateAccountBalance();
+
+        return "Account balance update successfully";
+    }
 }

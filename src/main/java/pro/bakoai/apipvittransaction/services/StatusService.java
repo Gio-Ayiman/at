@@ -117,7 +117,7 @@ public class StatusService {
     }
 
     private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
-        if (status.equals(TransactionStatus.SUCCESS)) {
+        /*if (status.equals(TransactionStatus.SUCCESS)) {
             Sens sens = null;
 
             if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
@@ -127,7 +127,7 @@ public class StatusService {
             }
 
             eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), sens, transaction.isMerchantFinalTransaction()));
-        }
+        }*/
 
     }
 
@@ -154,9 +154,9 @@ public class StatusService {
             if ((transaction.getStatus().equals(TransactionStatus.PENDING) || transaction.getStatus().equals(TransactionStatus.AMBIGUOUS) && (status.equals(TransactionStatus.FAILED) || status.equals(TransactionStatus.SUCCESS)))) {
                 transaction.setStatus(status);
 
-                if (status.equals(TransactionStatus.FAILED)) {
+                /*if (status.equals(TransactionStatus.FAILED)) {
                     eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT, false));
-                }
+                }*/
 
                 if (transaction instanceof Transaction transaction1) {
                     moveAndDeleteTransaction(transaction1);
@@ -198,9 +198,9 @@ public class StatusService {
     }
 
     private void moveAndDeleteTransaction(Transaction transaction) {
-        TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
+       /* TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
         transactionFinalRepository.save(transactionFinal);
-        transactionRepository.delete(transaction);
+        transactionRepository.delete(transaction);*/
     }
 
     public TransactionStatus getStatus(String repatriationTransactionId, Operator operator, TransactionOperation operation) {
