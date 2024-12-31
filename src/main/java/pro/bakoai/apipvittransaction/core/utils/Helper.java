@@ -488,7 +488,9 @@ public class Helper {
 
 
     public static void writeBalanceLog(String logContent) {
-        Path file = Paths.get(getFilePath(LogFile.BALANCE_LOG_FILE));
+        String filePath = getFilePath(LogFile.BALANCE_LOG_FILE);
+        log.debug("FILEPATH {}", filePath);
+        Path file = Paths.get(filePath);
 
         try {
             if (!Files.exists(file.getParent())) {
@@ -511,7 +513,7 @@ public class Helper {
 
     public static String getFilePath(LogFile logFile) {
         return logFile.getParentDir() + File.separator + logFile.getSubDir() + File.separator + logFile.getFilePrefix() + "_"
-                + LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyy")) + logFile.getExt();
+                + LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyy")) + "." + logFile.getExt();
     }
 
 

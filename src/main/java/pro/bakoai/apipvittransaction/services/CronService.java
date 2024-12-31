@@ -18,6 +18,8 @@ import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -106,11 +108,11 @@ public class CronService {
 
     public void proceedUpdate(AccountOperation accountOperation, Double amount, Sens sens, boolean isMerchantFinalTransaction, String transactionIds, TransactionOperation operation) {
         log.debug("CronService.proceedUpdate({}, {}, {}, {})", accountOperation.getCode(), amount, sens, isMerchantFinalTransaction);
-        Helper.writeBalanceLog("BALANCE BEFORE " + accountOperation.getCode() + " " + accountOperation.getBalance());
+        Helper.writeBalanceLog("[" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + "] BALANCE BEFORE " + accountOperation.getCode() + " " + accountOperation.getBalance());
         String logContent = Helper.formatBalanceLogContent(accountOperation.getCode(), transactionIds, amount, sens, operation);
         Helper.writeBalanceLog(logContent);
         AccountOperation account = balanceService.updateBalance(accountOperation.getCode(), amount, sens, isMerchantFinalTransaction);
-        Helper.writeBalanceLog("BALANCE AFTER " + account.getCode() + " " + account.getBalance());
+        Helper.writeBalanceLog("[" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + "] BALANCE AFTER " + account.getCode() + " " + account.getBalance());
 
     }
 }
