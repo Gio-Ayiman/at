@@ -61,8 +61,8 @@ public class TransactionDispatcherService {
         transaction.setFees(fees);
         transaction.setOpFees(opFees);
         transaction.setAccountOperation(accountOperation);
-        transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
-        transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
+        transaction.setAmountReversed(Math.abs(transactionAmounts.getAmountToReversed()));
+        transaction.setAmountSentToOperator(Math.abs(transactionAmounts.getAmountSentToOperator()));
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
         Double amountPendingTransaction = commonTransactionService.getAmountPendingTransaction(accountOperation);
