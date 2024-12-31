@@ -13,12 +13,9 @@ import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
-import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
-import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
@@ -172,19 +169,13 @@ public class StatusService {
         if ((transaction.getOperation().equals(TransactionOperation.PAYMENT) && !transaction.getStatus().equals(TransactionStatus.SUCCESS))) {
             transaction.setStatus(status);
 
+            eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
+
             if (transaction instanceof Transaction transaction1) {
-                /*TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction1);
-                transactionFinal = transactionFinalRepository.save(transactionFinal);
-                transactionRepository.delete(transaction1);
-                updateBalanceFromTransaction(transactionFinal, status);
-
-                if (status.equals(TransactionStatus.SUCCESS))
-                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId(), transaction.getAccountOperation().getBalance() - transactionFinal.getAmountReversed()));*/
-
-                eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
+                transactionRepository.save(transaction1);
             }
 
-            if (transaction instanceof TransactionFinal transactionFinal) {
+            /*if (transaction instanceof TransactionFinal transactionFinal) {
                 transactionFinal.setStatus(status);
                 transactionFinal = transactionFinalRepository.save(transactionFinal);
                 updateBalanceFromTransaction(transactionFinal, transactionFinal.getStatus());
@@ -193,7 +184,7 @@ public class StatusService {
                     eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId(), transaction.getAccountOperation().getBalance() - transactionFinal.getAmountReversed()));
 
                 eventPublisher.publishEvent(new MerchantCallbackEvent(this, transactionFinal.getOperatorTransactionId()));
-            }
+            }*/
         }
     }
 
