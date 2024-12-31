@@ -15,6 +15,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -44,6 +45,8 @@ public class CommonTransactionService {
 
     public Transaction createTransactionFromRequest(TransactionRequest request, AccountOperation accountOperation) {
 
+        Double signedAmount = request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE) ? -request.getTransAmount() : request.getTransAmount();
+
         return Transaction.builder()
                 .createdAt(LocalDateTime.now())
                 .createdBy(accountOperation.getCode())
@@ -57,7 +60,7 @@ public class CommonTransactionService {
                 .opCharge(request.getTransOpCharge())
                 .freeInfo(request.getTransFree())
                 .transactionId(request.getTransRef())
-                .amount(request.getTransAmount())
+                .amount(signedAmount)
                 .msisdn(request.getTransMsisdn())
                 .currency(request.getTransCurrency())
                 .operation(request.getTransOperation())
@@ -75,15 +78,15 @@ public class CommonTransactionService {
     }
 
     public Double calculateFees(Transaction transaction, AccountOperation accountOperation) {
-        return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
     }
 
     public Double calculateFees(Transaction transaction) {
-        return feeScheduleService.feesCalculation(transaction.getAccountOperation(), transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return feeScheduleService.feesCalculation(transaction.getAccountOperation(), transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
     }
 
     public Double calculateOperatorFees(Transaction transaction) {
-        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
     }
 
     public Double getMinAmount(Operator operatorCode) {
@@ -130,5 +133,13 @@ public class CommonTransactionService {
 
     public String getUrlValue(String urlCode) {
         return urlService.getUrlValue(urlCode);
+    }
+
+    public Double getAmountPendingTransaction(AccountOperation accountOperation) {
+        List<Transaction> transactions = transactionRepository.findAllByAccountOperationAndStatus(accountOperation, TransactionStatus.PENDING);
+
+        return transactions.stream()
+                .mapToDouble(transaction -> Math.abs(transaction.getAmount()))
+                .sum();
     }
 }

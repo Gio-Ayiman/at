@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -55,4 +56,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
                                                       Pageable pageable);
 
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
+
+    List<Transaction> findAllByStatusAndChecked(TransactionStatus status, boolean checked);
+
+    List<Transaction> findAllByAccountOperationAndStatus(AccountOperation accountOperation, TransactionStatus transactionStatus);
 }
