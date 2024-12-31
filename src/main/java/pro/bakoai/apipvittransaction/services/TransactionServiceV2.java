@@ -73,10 +73,10 @@ public class TransactionServiceV2 {
 
         transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
 
-        /*if (saved.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+        if (saved.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             publishDebitBalance(saved);
         }
-*/
+
         TransactionMoovResponse response = moovService.createTransaction(transactionMoovRequest);
 
         if (saved.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
@@ -85,15 +85,15 @@ public class TransactionServiceV2 {
             saved.setStatus(status);
             saved.setUpdatedAt(LocalDateTime.now());
 
-//            if (status.equals(TransactionStatus.FAILED)) {
-//                publishCreditBalance(saved);
-//            }
+            if (status.equals(TransactionStatus.FAILED)) {
+                publishCreditBalance(saved);
+            }
 
             saved = transactionRepository.save(saved);
 
-            /*if (status.equals(TransactionStatus.SUCCESS)) {
+            if (status.equals(TransactionStatus.SUCCESS)) {
                 migrateTransactionSuccess(saved);
-            }*/
+            }
         }
 
         String message = getMessage(saved, response);
@@ -103,14 +103,14 @@ public class TransactionServiceV2 {
     }
 
     private Object giveChangeTransaction(Transaction transaction) {
-//        publishDebitBalance(transaction);
+        publishDebitBalance(transaction);
 
         DisbursementAirtelRequest disbursementRequest = transactionMapper.toDisbursementAirtelRequest(transaction);
         DisbursementResponse response = airtelService.disbursement(disbursementRequest, transaction.getCountry(), transaction.getCurrency());
 
-//        if (response.getStatus().getStatus().equals(TransactionStatus.FAILED)) {
-//            publishCreditBalance(transaction);
-//        }
+        if (response.getStatus().getStatus().equals(TransactionStatus.FAILED)) {
+            publishCreditBalance(transaction);
+        }
 
         TransactionStatus status = response.getStatus().getStatus();
         transaction.setStatus(status);
@@ -121,9 +121,9 @@ public class TransactionServiceV2 {
 
         Transaction updatedTransaction = transactionRepository.save(transaction);
 
-        /*if (response.getStatus().getStatus().equals(TransactionStatus.SUCCESS)) {
+        if (response.getStatus().getIsSuccess()) {
             migrateTransactionSuccess(updatedTransaction);
-        }*/
+        }
 
         return transactionMapper.toTransactionResponse(response, updatedTransaction.getOperationAccount(), updatedTransaction.getTransactionId(),
                 updatedTransaction.getOperatorTransactionId(), updatedTransaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
