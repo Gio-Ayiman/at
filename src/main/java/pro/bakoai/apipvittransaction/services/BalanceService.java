@@ -6,8 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.enums.Sens;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
 
 @Slf4j
@@ -42,6 +44,19 @@ public class BalanceService {
         AccountOperation saved = accountOperationRepository.save(lockedAccount);
 
         log.info("#### After balance {}", saved.getBalance());
+    }
+
+    @Transactional
+    public AccountOperation updateBalance(String accountOperationCode, Double amount, Sens sens, boolean isMerchantFinalTransaction) {
+        if (isMerchantFinalTransaction) return null;
+
+        AccountOperation lockedAccount = accountOperationRepository.findByCodeWithLock(accountOperationCode);
+
+
+        Double updatedBalance = calculateNewBalance(lockedAccount.getBalance(), amount, sens);
+        lockedAccount.setBalance(updatedBalance);
+
+        return accountOperationRepository.save(lockedAccount);
     }
 
     private Double calculateNewBalance(Double currentBalance, Double amount, Sens sens) {

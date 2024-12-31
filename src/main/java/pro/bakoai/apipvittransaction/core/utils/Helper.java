@@ -4,8 +4,10 @@ import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
+import org.hibernate.property.access.internal.PropertyAccessStrategyNoopImpl;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.consts.Message;
+import pro.bakoai.apipvittransaction.core.LogFile;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.*;
@@ -14,12 +16,21 @@ import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 
+import java.io.BufferedWriter;
+import java.io.File;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 @Component
 @Slf4j
@@ -474,6 +485,37 @@ public class Helper {
         log.info("### Helper.checkMinAmount({}, {})", amount, min);
         if (amount < min) throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_AMOUNT_TOO_LOW);
     }
+
+
+    public static void writeBalanceLog(String logContent) {
+        String filePath = getFilePath(LogFile.BALANCE_LOG_FILE);
+        log.debug("FILEPATH {}", filePath);
+        Path file = Paths.get(filePath);
+
+        try {
+            if (!Files.exists(file.getParent())) {
+                Files.createDirectories(file.getParent());
+            }
+
+            BufferedWriter writer = Files.newBufferedWriter(file, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            writer.append(logContent);
+            writer.newLine();
+            writer.close();
+        } catch (Exception e) {
+            throw new RuntimeException("Error while writing on balance log file => " + file.getFileName(), e);
+        }
+    }
+
+    public static String formatBalanceLogContent(String accountOperationCode, String transactionIds, Double totalAmount, Sens sens, TransactionOperation operation) {
+        return "[" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + "] "
+                + accountOperationCode + " | Transactions: " + transactionIds + " | Total Amount: " + totalAmount + " | " + sens +  " | " + operation;
+    }
+
+    public static String getFilePath(LogFile logFile) {
+        return logFile.getParentDir() + File.separator + logFile.getSubDir() + File.separator + logFile.getFilePrefix() + "_"
+                + LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyy")) + "." + logFile.getExt();
+    }
+
 
 
 }

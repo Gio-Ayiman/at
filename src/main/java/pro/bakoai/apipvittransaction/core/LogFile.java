@@ -1,0 +1,15 @@
+package pro.bakoai.apipvittransaction.core;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
+public enum LogFile {
+    BALANCE_LOG_FILE("logs", "balance", "balance",  "log");
+
+    private final String parentDir;
+    private final String subDir;
+    private final String filePrefix;
+    private final String ext;
+}

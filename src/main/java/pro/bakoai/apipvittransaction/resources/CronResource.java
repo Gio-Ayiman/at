@@ -3,6 +3,7 @@ package pro.bakoai.apipvittransaction.resources;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pro.bakoai.apipvittransaction.services.CronService;
 
@@ -22,8 +23,8 @@ public class CronResource {
 
 
     @GetMapping("update-account-balance")
-    public String updateAccountBalance() {
-        cronService.updateAccountBalance();
+    public String updateAccountBalance(@RequestParam int limit) {
+        cronService.updateAccountBalance(limit);
 
         return "Account balance update successfully";
     }
