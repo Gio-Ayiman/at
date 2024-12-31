@@ -161,7 +161,4 @@ public abstract class AbstractTransaction {
 
     @Column(name = "MERCHANT_RESPONSE_CODE")
     protected Integer merchantResponseCode;
-
-    @Column(name = "CHECKED")
-    protected boolean checked;
 }
