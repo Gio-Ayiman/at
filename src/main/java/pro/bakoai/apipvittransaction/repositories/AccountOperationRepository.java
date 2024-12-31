@@ -19,4 +19,8 @@ public interface AccountOperationRepository extends JpaRepository<AccountOperati
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM AccountOperation a WHERE a.id = :id")
     AccountOperation findByIdWithLock(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM AccountOperation a WHERE a.code = :code")
+    AccountOperation findByCodeWithLock(@Param("code") String code);
 }
