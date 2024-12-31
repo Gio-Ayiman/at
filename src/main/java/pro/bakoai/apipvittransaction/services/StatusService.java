@@ -173,15 +173,15 @@ public class StatusService {
             transaction.setStatus(status);
 
             if (transaction instanceof Transaction transaction1) {
-                TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction1);
+                /*TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction1);
                 transactionFinal = transactionFinalRepository.save(transactionFinal);
                 transactionRepository.delete(transaction1);
                 updateBalanceFromTransaction(transactionFinal, status);
 
                 if (status.equals(TransactionStatus.SUCCESS))
-                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId(), transaction.getAccountOperation().getBalance() - transactionFinal.getAmountReversed()));
+                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId(), transaction.getAccountOperation().getBalance() - transactionFinal.getAmountReversed()));*/
 
-                eventPublisher.publishEvent(new MerchantCallbackEvent(this, transactionFinal.getOperatorTransactionId()));
+                eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
             }
 
             if (transaction instanceof TransactionFinal transactionFinal) {
