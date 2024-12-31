@@ -45,7 +45,7 @@ public class CommonTransactionService {
 
     public Transaction createTransactionFromRequest(TransactionRequest request, AccountOperation accountOperation) {
 
-        Double signedAmount = request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE) ? -request.getTransAmount() : request.getTransAmount();
+//        Double signedAmount = request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE) ? -request.getTransAmount() : request.getTransAmount();
 
         return Transaction.builder()
                 .createdAt(LocalDateTime.now())
@@ -60,7 +60,7 @@ public class CommonTransactionService {
                 .opCharge(request.getTransOpCharge())
                 .freeInfo(request.getTransFree())
                 .transactionId(request.getTransRef())
-                .amount(signedAmount)
+                .amount(request.getTransAmount())
                 .msisdn(request.getTransMsisdn())
                 .currency(request.getTransCurrency())
                 .operation(request.getTransOperation())
