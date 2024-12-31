@@ -7,7 +7,7 @@ import lombok.Getter;
 @Getter
 public enum ErrorEnum {
     // SYSTEM EXCEPTION
-    INTERNAL_SERVER_ERROR(500, 500,"INTERNAL_SERVER_ERROR", "An internal server error occurred, please contact support."),
+    INTERNAL_SERVER_ERROR(500, 500,"SOMETHING_WENT_WRONG", "Something went wrong, please contact support."),
     NULL_ENTITY(400, 1111111, "NULL_ENTITY", "The entity passed is null"),
     ENTITY_NOT_FOUND(404, 1111112, "NOT_FOUND", "The entity passed is not found. %s"),
     UNPROCESSABLE_OPERATION(500, 1111113, "UNPROCESSABLE_OPERATION", null),

@@ -57,7 +57,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
 
-    List<Transaction> findAllByStatusAndChecked(TransactionStatus status, boolean checked);
+    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.checked = :checked ORDER BY t.transactionDate ASC")
+    List<Transaction> findByStatusAndCheckedSorted(
+            @Param("status") TransactionStatus status,
+            @Param("checked") boolean checked,
+            Pageable pageable
+    );
 
     List<Transaction> findAllByAccountOperationAndStatus(AccountOperation accountOperation, TransactionStatus transactionStatus);
 }

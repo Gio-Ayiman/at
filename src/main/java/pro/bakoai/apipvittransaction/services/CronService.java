@@ -5,6 +5,9 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.coyote.http2.HpackDecoder;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
@@ -16,6 +19,8 @@ import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -37,28 +42,75 @@ public class CronService {
         }
     }
 
-    @Transactional
-    public void updateAccountBalance() {
+    /*@Transactional
+    public void updateAccountBalance(int limit) {
         log.debug("CronService.updateAccountBalance");
+        Pageable pageable = PageRequest.of(0, limit);
 
-        List<Transaction> transactions = transactionRepository.findAllByStatusAndChecked(TransactionStatus.SUCCESS, false);
+        List<Transaction> transactions = transactionRepository.findByStatusAndCheckedSorted(TransactionStatus.SUCCESS, false, pageable);
 
         transactions.forEach(transaction -> {
             proceedUpdate(
                     transaction.getAccountOperation(),
                     transaction.getAmountReversed(),
                     transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? Sens.DEBIT : Sens.CREDIT,
-                    transaction.isMerchantFinalTransaction()
+                    transaction.isMerchantFinalTransaction(),
+                    transactions.stream()
+                            .map(Transaction::getOperatorTransactionId)
+                            .collect(Collectors.joining(", ")),
+                    transaction.getOperation()
             );
 
             transaction.setChecked(true);
             transactionRepository.save(transaction);
         });
+    }*/
+
+
+
+    @Transactional
+    public void updateAccountBalance(int limit) {
+        log.debug("CronService.updateAccountBalance");
+        Pageable pageable = PageRequest.of(0, limit);
+
+        List<Transaction> transactions = transactionRepository.findByStatusAndCheckedSorted(TransactionStatus.SUCCESS, false, pageable);
+
+        // Regrouper les transactions par type d'opération
+        Map<TransactionOperation, List<Transaction>> groupedTransactions = transactions.stream()
+                .collect(Collectors.groupingBy(Transaction::getOperation));
+
+        // Traiter chaque groupe de transactions
+        groupedTransactions.forEach((operation, transactionList) -> {
+            if (operation == TransactionOperation.GIVE_CHANGE || operation == TransactionOperation.PAYMENT) {
+                double totalAmount = transactionList.stream().mapToDouble(Transaction::getAmountReversed).sum();
+                String transactionIds = transactionList.stream()
+                        .map(Transaction::getOperatorTransactionId)
+                        .collect(Collectors.joining(", "));
+
+                // Choisir le sens en fonction du type d'opération
+                Sens sens = operation.equals(TransactionOperation.GIVE_CHANGE) ? Sens.DEBIT : Sens.CREDIT;
+
+                // Toutes les transactions partagent la même opération
+                AccountOperation accountOperation = transactionList.get(0).getAccountOperation();
+                boolean isMerchantFinalTransaction = transactionList.stream().anyMatch(Transaction::isMerchantFinalTransaction);
+
+                proceedUpdate(accountOperation, totalAmount, sens, isMerchantFinalTransaction, transactionIds, operation);
+
+                // Marquer les transactions comme vérifiées
+                transactionList.forEach(transaction -> transaction.setChecked(true));
+                transactionRepository.saveAll(transactionList);
+            }
+        });
     }
 
 
-    public void proceedUpdate(AccountOperation accountOperation, Double amount, Sens sens, boolean isMerchantFinalTransaction) {
+    public void proceedUpdate(AccountOperation accountOperation, Double amount, Sens sens, boolean isMerchantFinalTransaction, String transactionIds, TransactionOperation operation) {
         log.debug("CronService.proceedUpdate({}, {}, {}, {})", accountOperation.getCode(), amount, sens, isMerchantFinalTransaction);
-        balanceService.updateBalance(accountOperation, amount, sens, isMerchantFinalTransaction);
+        Helper.writeBalanceLog("BALANCE BEFORE " + accountOperation.getCode() + " " + accountOperation.getBalance());
+        String logContent = Helper.formatBalanceLogContent(accountOperation.getCode(), transactionIds, amount, sens, operation);
+        Helper.writeBalanceLog(logContent);
+        AccountOperation account = balanceService.updateBalance(accountOperation.getCode(), amount, sens, isMerchantFinalTransaction);
+        Helper.writeBalanceLog("BALANCE AFTER " + account.getCode() + " " + account.getBalance());
+
     }
 }
