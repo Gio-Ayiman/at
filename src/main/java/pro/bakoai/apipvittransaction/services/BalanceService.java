@@ -64,19 +64,19 @@ public class BalanceService {
             throw new IllegalArgumentException("Arguments cannot be null");
         }
 
-        switch (sens) {
-            case CREDIT:
+        return switch (sens) {
+            case CREDIT -> {
                 currentBalance += amount;
-                return currentBalance;
-            case DEBIT:
-                if (currentBalance.compareTo(amount) < 0) {
-                    throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
-                }
-
+                yield currentBalance;
+            }
+            case DEBIT -> {
                 currentBalance -= amount;
-                return currentBalance;
-            default:
-                throw new UnprocessableOperationException(ErrorEnum.UNPROCESSABLE_OPERATION);
-        }
+                yield currentBalance;
+                /*if (currentBalance.compareTo(amount) < 0) {
+                    throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+                }*/
+            }
+            default -> throw new UnprocessableOperationException(ErrorEnum.UNPROCESSABLE_OPERATION);
+        };
     }
 }
