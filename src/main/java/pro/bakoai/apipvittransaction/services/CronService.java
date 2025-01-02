@@ -76,7 +76,7 @@ public class CronService {
             }
         });
 
-        List<RepatriationTransaction> repatriationTransactions = repatriationService.getAllUnchecked(pageable);
+        List<RepatriationTransaction> repatriationTransactions = repatriationService.getAllUncheckedRepatriation(pageable);
 
         Map<String, List<RepatriationTransaction>> groupedByAccounts = repatriationTransactions.stream()
                         .collect(Collectors.groupingBy(RepatriationTransaction::getAccountOperationCode));

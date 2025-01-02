@@ -527,7 +527,7 @@ public class RepatriationService {
         });
     }
 
-    public List<RepatriationTransaction> getAllUnchecked(Pageable pageable) {
+    public List<RepatriationTransaction> getAllUncheckedRepatriation(Pageable pageable) {
         return repatriationTransactionRepository.findAllByChecked(false);
     }
 
