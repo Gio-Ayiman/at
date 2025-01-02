@@ -458,6 +458,11 @@ public class RepatriationService {
 
                     if (response.getStatus() != null) {
                         transaction.setStatus(response.getStatus().getStatus().name());
+                        if (transaction.getRepatriationMode().equals(RepatriationMode.MANUAL)) {
+                            RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(transaction.getRepatriationRequestReference()).orElseThrow();
+                            repatriationRequest.setStatus(response.getStatus().getStatus().name());
+                            repatriationRequestRepository.save(repatriationRequest);
+                        }
                     } else {
                         transaction.setStatus(RepatriationStatus.AMBIGUOUS.name());
                     }
@@ -469,9 +474,15 @@ public class RepatriationService {
 
                     if (response.getStatus() != null) {
                         transaction.setStatus(response.getStatus());
+                        if (transaction.getRepatriationMode().equals(RepatriationMode.MANUAL)) {
+                            RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(transaction.getRepatriationRequestReference()).orElseThrow();
+                            repatriationRequest.setStatus(response.getStatus());
+                            repatriationRequestRepository.save(repatriationRequest);
+                        }
                     } else {
                         transaction.setStatus(RepatriationStatus.AMBIGUOUS.name());
                     }
+
                 }
                 case UNKNOWN -> {
                     log.error("Operator not found for repatriation request with reference {}", transaction.getRepatriationRequestReference());
@@ -479,6 +490,8 @@ public class RepatriationService {
             }
 
             repatriationTransactionRepository.save(transaction);
+
+
         });
     }
 
