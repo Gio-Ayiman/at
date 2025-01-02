@@ -64,5 +64,5 @@ public class RepatriationTransaction {
     private String accountOperationCode;
 
     @Column(name = "CHECKED")
-    private boolean isChecked;
+    private boolean checked;
 }
