@@ -206,6 +206,10 @@ public class CommonTransactionService {
         Double sumUnchecked = transactionRepository.sumUnchecked(accountOperation);
         Double sumUncheckedRepatriation = repatriationTransactionRepository.sumUnchecked(accountOperation.getCode());
 
+        log.info("sumUnchecked {}", sumUnchecked);
+        log.info("sumSuccessPaymentUnchecked {}", sumSuccessPaymentUnchecked);
+        log.info("sumUncheckedRepatriation {}", sumUncheckedRepatriation);
+
         return (accountOperation.getBalance() - sumUnchecked) + sumSuccessPaymentUnchecked - (sumUncheckedRepatriation);
     }
 
