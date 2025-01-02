@@ -23,7 +23,7 @@ public interface RepatriationTransactionRepository extends JpaRepository<Repatri
 
     List<RepatriationTransaction> findAllByStatus(String status, Pageable pageable);
 
-    List<RepatriationTransaction> findAllByChecked(boolean b);
+    List<RepatriationTransaction> findAllByCheckedAndStatus(boolean b, String status, Pageable pageable);
 
     @Query("SELECT COALESCE(SUM(r.amount), 0) FROM RepatriationTransaction r WHERE r.accountOperationCode = :accountOperationCode AND r.status != 'FAILED' AND r.checked = false")
     Double sumUnchecked(@Param("accountOperationCode") String accountOperationCode);
