@@ -147,7 +147,8 @@ public class RepatriationService {
     private void switchOperator(Operator operator, AccountOperation accountOperation, RepatriationAccount repatriationAccount, Double amount, Double fees, Long repatriationRequestId, String reference, RepatriationMode repatriationMode, String transType, String repatriationReference) {
         log.info("### RepatriationService.switchOperator({}, {}, {})", accountOperation.getCode(), amount, operator);
         String repatriationTransactionId = repatriationReference != null ? repatriationReference : generateRef();
-        RepatriationTransaction repatriationTransaction = saveRepatriation(
+
+        saveRepatriation(
                 repatriationRequestId,
                 RepatriationStatus.WAITING.name(),
                 reference,
@@ -160,55 +161,9 @@ public class RepatriationService {
                 accountOperation.getCode()
         );
 
-        repatriationTransactionRepository.save(repatriationTransaction);
-
         if (repatriationMode.equals(RepatriationMode.MANUAL)) {
             RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(reference).orElseThrow();
             repatriationRequestRepository.save(repatriationRequest);
-        }
-
-//        publishUpdateBalance(accountOperation, amount, Sens.DEBIT, false);
-
-        switch (operator) {
-            case AIRTEL_MONEY -> {
-                log.info("AIRTEL REPATRIATION {}", reference);
-                DisbursementResponse response = airtelRepatriation(repatriationAccount.getAccountNumber(), amount, transType, repatriationTransactionId);
-
-                if (response.getStatus() != null) {
-                    if (!response.getStatus().getStatus().equals(TransactionStatus.SUCCESS)) {
-                        publishUpdateBalance(accountOperation, amount, Sens.CREDIT, false);
-                    }
-                    updateRepatriationStatus(repatriationTransaction, response.getStatus().getStatus());
-                } else {
-                    updateRepatriationStatus(repatriationTransaction, TransactionStatus.AMBIGUOUS);
-                }
-
-                if (repatriationMode.equals(RepatriationMode.MANUAL)) {
-                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(reference).orElseThrow();
-                    repatriationRequestRepository.save(repatriationRequest);
-                }
-            }
-            case MOOV_MONEY -> {
-                log.info("MOOV REPATRIATION {}", reference);
-                TransactionMoovResponse response = moovRepatriation(repatriationAccount.getAccountNumber(), amount, reference, repatriationTransactionId);
-
-                if (response.getStatus() != null) {
-                    if (!response.getStatus().equals(TransactionStatus.SUCCESS.name())) {
-                        publishUpdateBalance(accountOperation, amount, Sens.CREDIT, false);
-                    }
-                    updateRepatriationStatus(repatriationTransaction, TransactionStatus.valueOf(response.getStatus()));
-                } else {
-                    updateRepatriationStatus(repatriationTransaction, TransactionStatus.AMBIGUOUS);
-                }
-
-                if (repatriationMode.equals(RepatriationMode.MANUAL)) {
-                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(reference).orElseThrow();
-                    repatriationRequestRepository.save(repatriationRequest);
-                }
-            }
-            case UNKNOWN -> {
-                log.error("Operator not found for repatriation request with reference {}", reference);
-            }
         }
     }
 
@@ -528,7 +483,7 @@ public class RepatriationService {
     }
 
     public List<RepatriationTransaction> getAllUncheckedRepatriation(Pageable pageable) {
-        return repatriationTransactionRepository.findAllByChecked(false);
+        return repatriationTransactionRepository.findAllByCheckedAndStatus(false, RepatriationStatus.SUCCESS.name(), pageable);
     }
 
     public AccountOperation getAccountOperation(String code){
