@@ -434,6 +434,9 @@ public class Helper {
     }
 
     public static void checkAccountBalance(AbstractTransaction transaction, AccountOperation accountOperation, Double fees, Double opFees, Double currentAccountBalance) {
+        log.info("Current account balance {}", currentAccountBalance);
+        log.info("transaction amount {}", transaction.getAmount());
+
         if (isRepatriationAccountIsMoovMerchant(accountOperation)) return;
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
