@@ -68,6 +68,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findAllByAccountOperationAndStatus(AccountOperation accountOperation, TransactionStatus transactionStatus);
     List<Transaction> findAllByAccountOperationAndStatusAndOperation(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation);
     List<Transaction> findAllByAccountOperationAndStatusAndOperationAndChecked(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation, boolean isChecked);
-    @Query("SELECT COALESCE(SUM(t.amountReversed), 0) FROM Transaction t WHERE t.accountOperation = :accountOperation AND t.status != 'FAILED' AND t.checked = false ")
+    @Query("SELECT COALESCE(SUM(t.amountReversed), 0) FROM Transaction t WHERE t.accountOperation = :accountOperation AND t.status != 'FAILED' AND t.checked = false AND t.operation = 'GIVE_CHANGE'")
     Double sumUnchecked(@Param("accountOperation") AccountOperation accountOperation);
 }
