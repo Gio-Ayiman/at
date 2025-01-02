@@ -1,6 +1,9 @@
 package pro.bakoai.apipvittransaction.repositories;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.RepatriationTransaction;
 
@@ -15,4 +18,13 @@ public interface RepatriationTransactionRepository extends JpaRepository<Repatri
     List<RepatriationTransaction> findByRepatriationRequestReference(String reference);
 
     Optional<RepatriationTransaction> findByRepatriationRequestReferenceAndStatus(String repatriationRequestReference, String name);
+
+    List<RepatriationTransaction> findAllByStatusAndAccountOperationCode(String status, String accountOperationCode);
+
+    List<RepatriationTransaction> findAllByStatus(String status, Pageable pageable);
+
+    List<RepatriationTransaction> findAllByChecked(boolean b);
+
+    @Query("SELECT SUM(r.amount) FROM RepatriationTransaction r WHERE r.accountOperationCode = :accountOperationCode AND r.status != 'FAILED' AND r.isChecked = false")
+    Double sumUnchecked(@Param("accountOperationCode") String accountOperationCode);
 }

@@ -103,12 +103,12 @@ public class StatusService {
                         .getStatus();
             }
             case VISA_MASTERCARD -> {
-                if (transaction.getVisaReference() == null) return null;
+                if (transaction.getVisaReference() == null) return "AMBIGUOUS";
                 return visaService.getVisaStatus(transaction.getVisaReference()).getStatus();
             }
 
             default -> {
-                return null;
+                return "AMBIGUOUS";
             }
         }
     }
@@ -202,6 +202,26 @@ public class StatusService {
             case MOOV_MONEY -> {
                 String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
                 return TransactionStatus.valueOf(moovService.getStatus(repatriationTransactionId, reference).getStatus());
+            }
+            default -> {
+                log.error("error on get status unknown operator");
+                throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
+            }
+        }
+    }
+
+    public TransactionStatus getStatus(AbstractTransaction transaction) {
+        switch (transaction.getOperator()) {
+            case AIRTEL_MONEY -> {
+                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation()).getStatus();
+            }
+            case MOOV_MONEY -> {
+                String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
+                return TransactionStatus.valueOf(moovService.getStatus(transaction.getOperatorTransactionId(), reference).getStatus());
+            }
+            case VISA_MASTERCARD -> {
+                if (transaction.getVisaReference() == null) return TransactionStatus.AMBIGUOUS;
+                return TransactionStatus.valueOf(visaService.getVisaStatus(transaction.getVisaReference()).getStatus());
             }
             default -> {
                 log.error("error on get status unknown operator");

@@ -56,6 +56,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
                                                       Pageable pageable);
 
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
+    List<Transaction> findAllByStatus(TransactionStatus transactionStatus, Pageable pageable);
 
     @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.checked = :checked ORDER BY t.transactionDate ASC")
     List<Transaction> findByStatusAndCheckedSorted(
@@ -65,4 +66,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     );
 
     List<Transaction> findAllByAccountOperationAndStatus(AccountOperation accountOperation, TransactionStatus transactionStatus);
+    List<Transaction> findAllByAccountOperationAndStatusAndOperation(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation);
+    List<Transaction> findAllByAccountOperationAndStatusAndOperationAndChecked(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation, boolean isChecked);
+    @Query("SELECT SUM(t.amountReversed) FROM Transaction t WHERE t.accountOperation = :accountOperation AND t.status != 'FAILED' AND t.checked = false ")
+    Double sumUnchecked(@Param("accountOperation") AccountOperation accountOperation);
 }

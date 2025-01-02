@@ -28,4 +28,18 @@ public class CronResource {
 
         return "Account balance update successfully";
     }
+
+    @GetMapping("check-failed-transactions")
+    public String checkFailedTransaction(@RequestParam int limit) {
+        cronService.checkFailedTransaction(limit);
+
+        return "Failed transactions checked successfully";
+    }
+
+    @GetMapping("process-repatriation")
+    public String processRepatriation(@RequestParam int limit) {
+        cronService.processWaitingRepatriation(limit);
+
+        return "repatriation processing successfully";
+    }
 }

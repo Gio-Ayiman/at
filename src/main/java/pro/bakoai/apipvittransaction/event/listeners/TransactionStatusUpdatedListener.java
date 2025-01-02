@@ -40,26 +40,8 @@ public class TransactionStatusUpdatedListener {
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND));
 
         Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, event.getStatus(), "CALLBACK");
-//        TransactionFinal transactionFinal = null;
 
         if (proceedIfCallbackHasAlreadySent(updated, event.getStatus())) return;
-
-        /*if (event.getStatus().equals(TransactionStatus.SUCCESS)) {
-            transactionFinal = transactionMapper.toTransactionFinal(updated);
-            transactionFinal.setSms(event.getSms());
-            transactionFinal.setResponseCode(applicationProperties.getTransactionSuccessCode());
-            transactionFinalRepository.save(transactionFinal);
-            transactionRepository.deleteById(updated.getId());
-
-            try {
-                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transactionFinal.getAccountOperation(), transactionFinal.getAmountReversed(), Sens.CREDIT, transaction.isMerchantFinalTransaction()));
-            } catch (Exception e) {
-                log.error("Error on updating balance", e);
-            }
-
-
-        } else {
-        }*/
 
         updated.setSms(event.getSms());
         updated.setResponseCode(applicationProperties.getTransactionFailedCode());
