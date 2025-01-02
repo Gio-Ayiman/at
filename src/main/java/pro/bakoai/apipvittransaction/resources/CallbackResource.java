@@ -27,7 +27,6 @@ public class CallbackResource {
     @PostMapping
     public void receiveCallback(@RequestBody CallbackObject callback) {
         log.info("#### CallbackResource.receiveCallback({}, {}", callback.getStatus(), callback.getRealReferenceId());
-//        transactionService.updateTransactionV2(callback.getReferenceId(), TransactionStatus.valueOf(callback.getStatus()), Const.CALLBACK, callback.getReferenceId());
         callbackHandlerService.handleOperatorCallback(callback.getReferenceId(), TransactionStatus.valueOf(callback.getStatus()), callback.getSms());
     }
 

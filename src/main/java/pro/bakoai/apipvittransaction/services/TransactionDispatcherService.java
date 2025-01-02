@@ -65,8 +65,9 @@ public class TransactionDispatcherService {
         transaction.setAmountSentToOperator(Math.abs(transactionAmounts.getAmountSentToOperator()));
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
-        Double amountPendingTransaction = commonTransactionService.getAmountPendingTransaction(accountOperation);
-        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, amountPendingTransaction);
+
+        Double currentAccountBalance = commonTransactionService.getCurrentBalance(accountOperation);
+        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
 
 
