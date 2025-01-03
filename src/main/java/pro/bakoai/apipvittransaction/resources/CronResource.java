@@ -24,7 +24,7 @@ public class CronResource {
 
     @GetMapping("update-account-balance")
     public String updateAccountBalance(@RequestParam int limit) {
-        cronService.updateAccountBalance(limit);
+        cronService.updateAllAccountBalancesWithRepatriations(limit);
 
         return "Account balance update successfully";
     }
