@@ -19,7 +19,6 @@ import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.*;
-import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;

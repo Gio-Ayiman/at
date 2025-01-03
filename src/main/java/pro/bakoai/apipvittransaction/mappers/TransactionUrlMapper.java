@@ -4,7 +4,6 @@ import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.consts.Environment;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
-import pro.bakoai.apipvittransaction.enums.Operator;
 
 @Component
 public class TransactionUrlMapper {
@@ -46,7 +45,7 @@ public class TransactionUrlMapper {
                 .callbackContentType(transaction.getCallbackContentType())
                 .accountOperation(accountOperation)
                 .transactionDate(transaction.getTransactionDate())
-                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .merchantResponseCode(transaction.getMerchantResponseCode())
                 .responseCode(transaction.getResponseCode())
                 .build();
@@ -90,7 +89,7 @@ public class TransactionUrlMapper {
                 .callbackContentType(transaction.getCallbackContentType())
                 .accountOperation(transaction.getAccountOperation())
                 .transactionDate(transaction.getTransactionDate())
-                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .merchantResponseCode(transaction.getMerchantResponseCode())
                 .responseCode(transaction.getResponseCode())
                 .build();
@@ -138,7 +137,7 @@ public class TransactionUrlMapper {
                 .isUsed(transactionUrl.getIsUsed())
                 .isOpened(transactionUrl.getIsOpened())
                 .transactionDate(transactionUrl.getTransactionDate())
-                .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
                 .merchantResponseCode(transactionUrl.getMerchantResponseCode())
                 .responseCode(transactionUrl.getResponseCode())
                 .build();
@@ -186,7 +185,7 @@ public class TransactionUrlMapper {
                 .isUsed(transactionUrl.getIsUsed())
                 .isOpened(transactionUrl.getIsOpened())
                 .transactionDate(transactionUrl.getTransactionDate())
-                .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
                 .merchantResponseCode(transactionUrl.getMerchantResponseCode())
                 .responseCode(transactionUrl.getResponseCode())
                 .build();
