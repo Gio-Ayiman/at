@@ -167,7 +167,7 @@ public class CommonTransactionService {
     public Double sumSuccessUncheckedDebit(AccountOperation accountOperation) {
         log.debug("### CommonTransactionService.sumSuccessUncheckedDebit({})", accountOperation.getCode());
 
-        return transactionRepository.findAllByAccountOperationAndStatusAndOperationAndChecked(accountOperation, TransactionStatus.SUCCESS, TransactionOperation.GIVE_CHANGE, false)
+        return transactionRepository.findAllByAccountOperationAndStatusAndOperationAndCheckedAndMerchantFinalTransactionFalse(accountOperation, TransactionStatus.SUCCESS, TransactionOperation.GIVE_CHANGE, false)
                 .stream()
                 .mapToDouble(transaction -> (transaction.getAmount() + transaction.getFees() + transaction.getOpFees()))
                 .sum();
@@ -176,7 +176,7 @@ public class CommonTransactionService {
     public Double sumSuccessPaymentUnchecked(AccountOperation accountOperation) {
         log.debug("### CommonTransactionService.sumSuccessPaymentUnchecked({})", accountOperation.getCode());
 
-        return transactionRepository.findAllByAccountOperationAndStatusAndOperationAndChecked(accountOperation, TransactionStatus.SUCCESS, TransactionOperation.PAYMENT, false)
+        return transactionRepository.findAllByAccountOperationAndStatusAndOperationAndCheckedAndMerchantFinalTransactionFalse(accountOperation, TransactionStatus.SUCCESS, TransactionOperation.PAYMENT, false)
                 .stream()
                 .mapToDouble(transaction -> (transaction.getAmount() + transaction.getFees() + transaction.getOpFees()))
                 .sum();
