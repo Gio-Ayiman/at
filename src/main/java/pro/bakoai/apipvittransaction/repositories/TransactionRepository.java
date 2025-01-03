@@ -58,7 +58,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus, Pageable pageable);
 
-    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.checked = :checked AND t.isMerchantFinalTransaction = false ORDER BY t.transactionDate ASC")
+    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.checked = :checked AND t.merchantFinalTransaction = false ORDER BY t.transactionDate ASC")
     List<Transaction> findByStatusAndCheckedSorted(
             @Param("status") TransactionStatus status,
             @Param("checked") boolean checked,
@@ -79,7 +79,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     @Query("SELECT t.accountOperation, t.operation, SUM(t.amountReversed) " +
             "FROM Transaction t " +
             "WHERE t.checked = false " +
-            "AND t.status = 'SUCCESS' AND t.isMerchantFinalTransaction = false " +
+            "AND t.status = 'SUCCESS' AND t.merchantFinalTransaction = false " +
             "GROUP BY t.accountOperation, t.operation")
     List<Object[]> findGroupedTransactions(Pageable pageable);
 
@@ -87,6 +87,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findAllByAccountOperationAndStatus(AccountOperation accountOperation, TransactionStatus transactionStatus);
     List<Transaction> findAllByAccountOperationAndStatusAndOperation(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation);
     List<Transaction> findAllByAccountOperationAndStatusAndOperationAndCheckedAndMerchantFinalTransactionFalse(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation, boolean isChecked);
-    @Query("SELECT COALESCE(SUM(t.amountReversed), 0) FROM Transaction t WHERE t.accountOperation = :accountOperation AND t.status != 'FAILED' AND t.checked = false AND t.operation = 'GIVE_CHANGE' AND t.isMerchantFinalTransaction = false ")
+    @Query("SELECT COALESCE(SUM(t.amountReversed), 0) FROM Transaction t WHERE t.accountOperation = :accountOperation AND t.status != 'FAILED' AND t.checked = false AND t.operation = 'GIVE_CHANGE' AND t.merchantFinalTransaction = false ")
     Double sumUnchecked(@Param("accountOperation") AccountOperation accountOperation);
 }
