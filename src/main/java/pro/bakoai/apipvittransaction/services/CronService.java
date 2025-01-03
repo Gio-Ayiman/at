@@ -20,6 +20,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -47,7 +48,7 @@ public class CronService {
     }
 
 
-    @Transactional
+    /*@Transactional
     public void updateAccountBalance(int limit) {
         log.debug("CronService.updateAccountBalance");
         Pageable pageable = PageRequest.of(0, limit);
@@ -59,6 +60,9 @@ public class CronService {
 
         groupedTransactions.forEach((operation, transactionList) -> {
             if (operation == TransactionOperation.GIVE_CHANGE || operation == TransactionOperation.PAYMENT) {
+
+                Map<AccountOperation, List<Transaction>> groupByAccountOperation =
+
                 double totalAmount = transactionList.stream().mapToDouble(Transaction::getAmountReversed).sum();
                 String transactionIds = transactionList.stream()
                         .map(Transaction::getOperatorTransactionId)
@@ -92,7 +96,7 @@ public class CronService {
             repatriations.forEach(repatriationTransaction -> repatriationTransaction.setChecked(true));
             repatriationService.saveAll(repatriations);
         });
-    }
+    }*/
 
 
     public void proceedUpdate(AccountOperation accountOperation, Double amount, Sens sens, boolean isMerchantFinalTransaction, String transactionIds, TransactionOperation operation) {
@@ -104,6 +108,94 @@ public class CronService {
         Helper.writeBalanceLog("[" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + "] BALANCE AFTER " + account.getCode() + " " + account.getBalance());
 
     }
+
+    @Transactional
+    public void updateAllAccountBalancesWithRepatriations(int limit) {
+        Pageable pageable = PageRequest.of(0, limit);
+
+        // Récupérer toutes les transactions normales non vérifiées
+        List<Transaction> transactions = transactionRepository.findByStatusAndCheckedSorted(TransactionStatus.SUCCESS, false, pageable);
+
+        // Regrouper par compte et type pour les transactions normales
+        Map<AccountOperation, Map<TransactionOperation, List<Transaction>>> groupedTransactions =
+                transactions.stream()
+                        .collect(Collectors.groupingBy(
+                                Transaction::getAccountOperation,
+                                Collectors.groupingBy(Transaction::getOperation)
+                        ));
+
+        // Traiter les transactions normales
+        groupedTransactions.forEach((accountOperation, operationMap) -> {
+            operationMap.forEach((operation, transactionList) -> {
+                processNormalTransactions(accountOperation, operation, transactionList);
+            });
+        });
+
+        // Sauvegarder les transactions normales mises à jour
+        transactionRepository.saveAll(transactions);
+
+        // Récupérer les transactions de rapatriement non vérifiées
+        List<RepatriationTransaction> repatriations = repatriationService.getAllUncheckedRepatriation(pageable);
+
+        // Regrouper par compte pour les rapatriements
+        Map<String, List<RepatriationTransaction>> groupedRepatriations =
+                repatriations.stream()
+                        .collect(Collectors.groupingBy(RepatriationTransaction::getAccountOperationCode));
+
+        // Traiter les rapatriements
+        groupedRepatriations.forEach((account, repatriationList) -> {
+            AccountOperation accountOperation = repatriationService.getAccountOperation(account);
+            processRepatriationTransactions(accountOperation, repatriationList);
+        });
+
+        // Sauvegarder les transactions de rapatriement mises à jour
+        repatriationService.saveAll(repatriations);
+    }
+
+
+    private void processNormalTransactions(AccountOperation accountOperation, TransactionOperation operation, List<Transaction> transactionList) {
+        // Calculer le total des montants
+        double totalAmount = transactionList.stream()
+                .mapToDouble(Transaction::getAmountReversed)
+                .sum();
+
+        // Collecter les IDs des transactions affectées
+        String transactionIds = transactionList.stream()
+                .map(Transaction::getOperatorTransactionId)
+                .collect(Collectors.joining(", "));
+
+        // Déterminer le sens (crédit ou débit)
+        Sens sens = operation == TransactionOperation.PAYMENT ? Sens.CREDIT : Sens.DEBIT;
+
+
+        // Appeler proceedUpdate pour mettre à jour le solde
+        proceedUpdate(accountOperation, totalAmount, sens, false, transactionIds, operation);
+
+        // Marquer les transactions comme vérifiées
+        transactionList.forEach(transaction -> transaction.setChecked(true));
+    }
+
+
+    private void processRepatriationTransactions(AccountOperation accountOperation, List<RepatriationTransaction> repatriationList) {
+        // Calculer le total des montants
+        double totalAmount = repatriationList.stream()
+                .mapToDouble(RepatriationTransaction::getAmount)
+                .sum();
+
+        // Collecter les IDs des transactions affectées
+        String transactionIds = repatriationList.stream()
+                .map(RepatriationTransaction::getRepatriationTransactionId)
+                .collect(Collectors.joining(", "));
+
+        // Appeler proceedUpdate pour débiter le compte
+        proceedUpdate(accountOperation, totalAmount, Sens.DEBIT, false, transactionIds, TransactionOperation.GIVE_CHANGE);
+
+        // Marquer les transactions comme vérifiées
+        repatriationList.forEach(repatriation -> repatriation.setChecked(true));
+    }
+
+
+
 
     public void checkFailedTransaction(int limit) {
         log.debug("### CronService.checkFailedTransaction()");

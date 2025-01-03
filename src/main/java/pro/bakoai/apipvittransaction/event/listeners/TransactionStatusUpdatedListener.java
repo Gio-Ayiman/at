@@ -7,6 +7,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
@@ -42,6 +43,10 @@ public class TransactionStatusUpdatedListener {
         Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, event.getStatus(), "CALLBACK");
 
         if (proceedIfCallbackHasAlreadySent(updated, event.getStatus())) return;
+
+        if (Helper.isRepatriationAccountIsMoovMerchant(updated.getAccountOperation())) {
+            updated.setChecked(true);
+        }
 
         updated.setSms(event.getSms());
         updated.setResponseCode(applicationProperties.getTransactionFailedCode());

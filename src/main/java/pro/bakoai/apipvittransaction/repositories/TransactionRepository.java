@@ -58,12 +58,31 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus, Pageable pageable);
 
-    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.checked = :checked ORDER BY t.transactionDate ASC")
+    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.checked = :checked AND t.isMerchantFinalTransaction = false ORDER BY t.transactionDate ASC")
     List<Transaction> findByStatusAndCheckedSorted(
             @Param("status") TransactionStatus status,
             @Param("checked") boolean checked,
             Pageable pageable
     );
+
+    @Query("SELECT COALESCE(SUM(t.amountReversed), 0) FROM Transaction t " +
+            "WHERE t.accountOperation = :accountOperation " +
+            "AND t.checked = false " +
+            "AND t.operation = :operation " +
+            "AND t.status = 'SUCCESS'")
+    Double sumSuccessUncheckedByAccountOperationAndOperation(
+            @Param("accountOperation") AccountOperation accountOperation,
+            @Param("operation") TransactionOperation operation,
+            Pageable pageable
+    );
+
+    @Query("SELECT t.accountOperation, t.operation, SUM(t.amountReversed) " +
+            "FROM Transaction t " +
+            "WHERE t.checked = false " +
+            "AND t.status = 'SUCCESS' AND t.isMerchantFinalTransaction = false " +
+            "GROUP BY t.accountOperation, t.operation")
+    List<Object[]> findGroupedTransactions(Pageable pageable);
+
 
     List<Transaction> findAllByAccountOperationAndStatus(AccountOperation accountOperation, TransactionStatus transactionStatus);
     List<Transaction> findAllByAccountOperationAndStatusAndOperation(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation);
