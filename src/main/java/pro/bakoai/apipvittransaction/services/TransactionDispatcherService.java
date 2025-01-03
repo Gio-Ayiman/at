@@ -9,7 +9,11 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -29,13 +33,13 @@ public class TransactionDispatcherService {
         commonTransactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
         Boolean isTestAccount = commonTransactionService.isTestAccount(request.getTransAccountOperation());
 
-        if (isTestAccount) {
+        if (isTestAccount && request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.RESTFUL)) {
             log.info("Detected test account for operation code: {}", request.getTransAccountOperation());
             return processTestTransaction(request);
         }
 
         return switch (request.getTransService()) {
-            case WEB, RESTLINK, VISA_MASTERCARD -> processWebTransaction(request);
+            case WEB, RESTLINK, VISA_MASTERCARD -> processWebTransaction(request, isTestAccount);
             case RESTFUL -> processRestTransaction(request);
         };
     }
@@ -98,7 +102,7 @@ public class TransactionDispatcherService {
         }
     }
 
-    public Object processWebTransaction(TransactionRequest request) {
+    public Object processWebTransaction(TransactionRequest request, boolean isTest) {
         Transaction transaction = initiateTransaction(request);
 
         Long nextSequenceValue = Helper.getSequenceNextVal(entityManager, SequenceName.TRANSACTION_URL_REF_SEQ.getValue());
@@ -111,8 +115,56 @@ public class TransactionDispatcherService {
             visaFees = commonTransactionService.calculateFees(transaction);
         }
 
-        return transactionWebService.processWebTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, visaFees);
+        return transactionWebService.processWebTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, visaFees, isTest);
     }
 
 
+    public TransactionUrlResponse findByUrlKey(String urlKey) {
+        return transactionWebService.findByUrlKey(urlKey);
+    }
+
+    public void triggerTransactionUrl(String urlKey) {
+        transactionWebService.initiateTransactionUrl(urlKey);
+    }
+
+    public Object validateWebTransaction(String urlKey, String customerAccountNumber, String operatorCode) {
+        log.info("### TransactionWebServiceV2.validateTransactionLink({})", urlKey);
+
+        AbstractTransaction transaction = null;
+        Optional<Transaction> transactionUrl = commonTransactionService.findTransactionByUrlKey(urlKey);
+
+
+        if (transactionUrl.isPresent()) {
+            transaction = transactionUrl.get();
+            pro.bakoai.apipvittransaction.enums.Operator operator = null;
+
+            if (customerAccountNumber != null)
+                operator = Helper.getGabonRightOperator(customerAccountNumber);
+
+            if (operatorCode != null) operator = Operator.valueOf(operatorCode);
+
+
+            if (transaction.getExpiresAt().isBefore(LocalDateTime.now()))
+                throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_EXPIRED);
+            if (transaction.getIsUsed())
+                throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_LINK_USED);
+
+            /*transaction.setIsUsed(Boolean.TRUE);
+            transaction.setOperator(operator);
+            transaction.setMsisdn(customerAccountNumber);
+            TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
+            transaction.setFees(fees);
+            transaction.setOpFees(opFees);
+            transaction.setAccountOperation(accountOperation);
+            transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
+            transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
+
+            Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
+
+            return transactionWebService.validateTransactionUrl(transaction, customerAccountNumber, operator);*/
+        }
+
+        throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
+
+    }
 }

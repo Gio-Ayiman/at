@@ -7,16 +7,20 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
-import pro.bakoai.apipvittransaction.entities.AccountOperation;
-import pro.bakoai.apipvittransaction.entities.TransactionInstantResponse;
-import pro.bakoai.apipvittransaction.entities.TransactionTest;
+import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackTestEvent;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
+import pro.bakoai.apipvittransaction.mappers.TransactionUrlMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
+import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Slf4j
 @Service
@@ -26,6 +30,8 @@ public class TransactionTestServiceV2 {
     private Double transactionTestFailedAmount;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTestRepository transactionTestRepository;
+    private final TransactionUrlMapper transactionUrlMapper;
+    private final TransactionUrlRepo transactionUrlRepo;
 
 
     public TransactionInstantResponse processTransaction(TransactionTest transaction) {
@@ -102,4 +108,31 @@ public class TransactionTestServiceV2 {
     }
 
 
+   /* public Object processWebTransaction(Transaction transaction, String failedRedirectionUrl, String redirectionUrl, Long nextSequenceValue, Double visaFees) {
+        log.debug("### TransactionTestServiceV2.processWebTransaction()");
+
+        TransactionUrl transactionUrl = transactionUrlMapper.toTransactionUrl(transaction, failedRedirectionUrl, redirectionUrl);
+        transactionUrl.setIsUsed(Boolean.FALSE);
+        transactionUrl.setIsOpened(Boolean.FALSE);
+
+        if (transaction.getService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
+            Double fees = BigDecimal.valueOf(visaFees)
+                    .setScale(2, RoundingMode.HALF_UP)
+                    .doubleValue();
+
+            transactionUrl.setFees(fees);
+        }
+
+        transactionUrlRepo.save(transactionUrl);
+
+        return WebUrlResponse.builder()
+                .url()
+                .merchantReferenceId(transactionUrl.getTransactionId())
+                .status(TransactionStatus.SUCCESS)
+                .statusCode(200)
+                .build();
+    }*/
+
+    public void triggerTransactionUrlTest(TransactionTest transactionTest) {
+    }
 }
