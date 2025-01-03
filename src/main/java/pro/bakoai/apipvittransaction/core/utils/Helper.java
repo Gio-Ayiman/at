@@ -135,6 +135,62 @@ public class Helper {
                 .getSingleResult();
     }
 
+
+    public static Double getCurrentAccountBalance(EntityManager entityManager, AccountOperation accountOperation) {
+        Double sumSuccessPaymentUnchecked = sumSuccessUncheckedPayment(entityManager, accountOperation);
+        Double sumUnchecked = sumDebitUnchecked(entityManager, accountOperation);
+        Double sumUncheckedRepatriation = sumRepatriationUnchecked(entityManager, accountOperation.getCode());
+
+        log.info("sumUnchecked {}", sumUnchecked);
+        log.info("sumSuccessPaymentUnchecked {}", sumSuccessPaymentUnchecked);
+        log.info("sumUncheckedRepatriation {}", sumUncheckedRepatriation);
+
+        return (accountOperation.getBalance() - sumUnchecked) + sumSuccessPaymentUnchecked - (sumUncheckedRepatriation);
+    }
+
+    private static Double sumSuccessUncheckedPayment(EntityManager entityManager, AccountOperation accountOperation) {
+        String queryStr = "SELECT COALESCE(SUM(t.amountReversed), 0) " +
+                "FROM Transaction t " +
+                "WHERE t.accountOperation = :accountOperation " +
+                "AND t.status = :status " +
+                "AND t.operation = :operation " +
+                "AND t.checked = :checked " +
+                "AND t.merchantFinalTransaction = false";
+
+        return (Double) entityManager.createQuery(queryStr)
+                .setParameter("accountOperation", accountOperation)
+                .setParameter("status", TransactionStatus.SUCCESS)
+                .setParameter("operation", TransactionOperation.PAYMENT)
+                .setParameter("checked", false)
+                .getSingleResult();
+    }
+
+    private static Double sumDebitUnchecked(EntityManager entityManager, AccountOperation accountOperation) {
+        String query = "SELECT COALESCE(SUM(t.amountReversed), 0) " +
+                "FROM Transaction t " +
+                "WHERE t.accountOperation = :accountOperation " +
+                "AND t.status != 'FAILED' " +
+                "AND t.checked = false " +
+                "AND t.operation = 'GIVE_CHANGE' " +
+                "AND t.merchantFinalTransaction = false";
+
+        return (Double) entityManager.createQuery(query)
+                .setParameter("accountOperation", accountOperation)
+                .getSingleResult();
+    }
+
+    private static Double sumRepatriationUnchecked(EntityManager entityManager, String accountOperationCode) {
+        String query = "SELECT COALESCE(SUM(r.amount), 0) " +
+                "FROM RepatriationTransaction r " +
+                "WHERE r.accountOperationCode = :accountOperationCode " +
+                "AND r.status != 'FAILED' " +
+                "AND r.checked = false";
+
+        return (Double) entityManager.createQuery(query)
+                .setParameter("accountOperationCode", accountOperationCode)
+                .getSingleResult();
+    }
+
     public static void resetSequence(EntityManager entityManager, SequenceName sequence, Long restartValue) {
         if (sequence == null) {
             throw new IllegalArgumentException("Sequence must not be null");

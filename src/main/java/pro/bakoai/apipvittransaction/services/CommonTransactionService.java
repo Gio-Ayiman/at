@@ -178,7 +178,7 @@ public class CommonTransactionService {
 
         return transactionRepository.findAllByAccountOperationAndStatusAndOperationAndCheckedAndMerchantFinalTransactionFalse(accountOperation, TransactionStatus.SUCCESS, TransactionOperation.PAYMENT, false)
                 .stream()
-                .mapToDouble(transaction -> (transaction.getAmount() + transaction.getFees() + transaction.getOpFees()))
+                .mapToDouble(Transaction::getAmountReversed)
                 .sum();
     }
 
