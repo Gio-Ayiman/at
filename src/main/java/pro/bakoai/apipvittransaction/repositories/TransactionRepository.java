@@ -65,17 +65,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             Pageable pageable
     );
 
-    @Query("SELECT COALESCE(SUM(t.amountReversed), 0) FROM Transaction t " +
-            "WHERE t.accountOperation = :accountOperation " +
-            "AND t.checked = false " +
-            "AND t.operation = :operation " +
-            "AND t.status = 'SUCCESS'")
-    Double sumSuccessUncheckedByAccountOperationAndOperation(
-            @Param("accountOperation") AccountOperation accountOperation,
-            @Param("operation") TransactionOperation operation,
-            Pageable pageable
-    );
-
     @Query("SELECT t.accountOperation, t.operation, SUM(t.amountReversed) " +
             "FROM Transaction t " +
             "WHERE t.checked = false " +
