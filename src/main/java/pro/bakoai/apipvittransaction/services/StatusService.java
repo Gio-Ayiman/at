@@ -16,6 +16,8 @@ import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
+import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
+import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
@@ -134,58 +136,13 @@ public class StatusService {
             if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.equals(TransactionStatus.SUCCESS)) {
                 //TODO send notification email and whatsapp
             }
-
-            if ((transaction.getStatus().equals(TransactionStatus.PENDING) || transaction.getStatus().equals(TransactionStatus.AMBIGUOUS) || transaction.getStatus().equals(TransactionStatus.FAILED)) && status.equals(TransactionStatus.FAILED)) {
-                transaction.setStatus(status);
-
-                if (transaction instanceof Transaction transaction1) {
-                    moveAndDeleteTransaction(transaction1);
-                }
-
-                if (transaction instanceof TransactionFinal transactionFinal) {
-                    transactionFinal.setStatus(status);
-                    transactionFinalRepository.save(transactionFinal);
-                }
-            }
-
-            if ((transaction.getStatus().equals(TransactionStatus.PENDING) || transaction.getStatus().equals(TransactionStatus.AMBIGUOUS) && (status.equals(TransactionStatus.FAILED) || status.equals(TransactionStatus.SUCCESS)))) {
-                transaction.setStatus(status);
-
-                /*if (status.equals(TransactionStatus.FAILED)) {
-                    eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT, false));
-                }*/
-
-                if (transaction instanceof Transaction transaction1) {
-                    moveAndDeleteTransaction(transaction1);
-                }
-
-                if (transaction instanceof TransactionFinal transactionFinal) {
-                    transactionFinal.setStatus(status);
-                    transactionFinalRepository.save(transactionFinal);
-                }
-            }
         }
 
-        if ((transaction.getOperation().equals(TransactionOperation.PAYMENT) && !transaction.getStatus().equals(TransactionStatus.SUCCESS))) {
-            transaction.setStatus(status);
-
+        if ((transaction.getOperation().equals(TransactionOperation.PAYMENT) && !status.equals(TransactionStatus.SUCCESS))) {
             eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
-
-            if (transaction instanceof Transaction transaction1) {
-                transactionRepository.save(transaction1);
-            }
-
-            /*if (transaction instanceof TransactionFinal transactionFinal) {
-                transactionFinal.setStatus(status);
-                transactionFinal = transactionFinalRepository.save(transactionFinal);
-                updateBalanceFromTransaction(transactionFinal, transactionFinal.getStatus());
-
-                if (status.equals(TransactionStatus.SUCCESS))
-                    eventPublisher.publishEvent(new RepatriationInitiatedEvent(this, transactionFinal.getAccountOperation().getCode(), transactionFinal.getAmountReversed(), transactionFinal.getOperatorTransactionId(), transaction.getAccountOperation().getBalance() - transactionFinal.getAmountReversed()));
-
-                eventPublisher.publishEvent(new MerchantCallbackEvent(this, transactionFinal.getOperatorTransactionId()));
-            }*/
         }
+
+        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transaction.getOperatorTransactionId(), status, null));
     }
 
     private void moveAndDeleteTransaction(Transaction transaction) {
