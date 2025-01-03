@@ -70,7 +70,8 @@ public class TransactionDispatcherService {
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
 
-        Double currentAccountBalance = commonTransactionService.getCurrentBalance(accountOperation);
+//        Double currentAccountBalance = commonTransactionService.getCurrentBalance(accountOperation);
+        Double currentAccountBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
 

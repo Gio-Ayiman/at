@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.services;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -26,7 +28,6 @@ import pro.bakoai.apipvittransaction.mappers.RepatriationMapper;
 import pro.bakoai.apipvittransaction.repositories.*;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,6 +49,8 @@ public class RepatriationService {
     private final TransactionRepository transactionRepository;
     private final StatusService statusService;
 
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public void validateRepatriationRequest(ValidateRepatriationRequest validateRepatriationRequest) {
         log.info("### RepatriationService.validateRepatriationRequest({}) ###", validateRepatriationRequest);
@@ -111,14 +114,15 @@ public class RepatriationService {
             return;
         }
 
+        Double currentBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
         if (repatriationMode.equals(RepatriationMode.AUTO)) {
-            if (!amountHasReachedThreshold(previousBalance, accountOperation.getRepatriationThresholdAmount())) {
+            if (!amountHasReachedThreshold(currentBalance, accountOperation.getRepatriationThresholdAmount())) {
                 log.error("Threshold hasn't reached");
                 return;
             }
         }
 
-        if (accountOperation.getBalance().compareTo(amount + fees) < 0) {
+        if (currentBalance > amount) {
             log.error("Insufficient funds for repatriation request for repatriation with reference {}", reference);
             return;
         }
@@ -203,7 +207,7 @@ public class RepatriationService {
 
 
     public void recallRepatriation() {
-        log.info("### RepatriationService.recallRepatriation() ###");
+        /*log.info("### RepatriationService.recallRepatriation() ###");
 
         List<TransactionFinal> transactions = transactionFinalRepository.findAllByRepatriationIsDoneAndStatus(Boolean.FALSE, TransactionStatus.SUCCESS);
 
@@ -271,7 +275,7 @@ public class RepatriationService {
                     }
                 }
             }
-        });
+        });*/
 
     }
 
@@ -500,7 +504,7 @@ public class RepatriationService {
         return repatriationTransactionRepository.findAllByCheckedAndStatus(false, RepatriationStatus.SUCCESS.name(), pageable);
     }
 
-    public AccountOperation getAccountOperation(String code){
+    public AccountOperation getAccountOperation(String code) {
         return accountOperationRepository.findByCodeWithLock(code);
     }
 
