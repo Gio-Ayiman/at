@@ -122,7 +122,7 @@ public class RepatriationService {
             }
         }
 
-        if (currentBalance > amount) {
+        if (!(currentBalance >= amount)) {
             log.error("Insufficient funds for repatriation request for repatriation with reference {}", reference);
             return;
         }
