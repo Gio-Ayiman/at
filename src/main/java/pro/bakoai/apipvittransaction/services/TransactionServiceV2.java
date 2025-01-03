@@ -68,6 +68,7 @@ public class TransactionServiceV2 {
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
             saved.setMerchantFinalTransaction(Boolean.TRUE);
+            saved.setChecked(true);
             saved = transactionRepository.save(saved);
         }
 
