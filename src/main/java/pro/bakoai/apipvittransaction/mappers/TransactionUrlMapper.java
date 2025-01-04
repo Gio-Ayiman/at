@@ -223,6 +223,7 @@ public class TransactionUrlMapper {
                 .internalReference(transactionUrl.getOperatorTransactionId())
                 .merchantNickname(transactionUrl.getAccountOperation().getMerchant().getNickname())
                 .isTest(transactionUrl.getAccountOperation().getEnvironment().equals(Environment.TEST))
+                .accountOperationCode(transactionUrl.getAccountOperation().getCode())
                 .build();
     }
 
