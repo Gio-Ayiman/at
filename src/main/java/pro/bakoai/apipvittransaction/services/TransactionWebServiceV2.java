@@ -5,14 +5,24 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Const;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.TransactionCharge;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackTestEvent;
+import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
+import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
+import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
+import pro.bakoai.apipvittransaction.http.services.AirtelService;
+import pro.bakoai.apipvittransaction.http.services.MoovService;
+import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.mappers.TransactionUrlMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
@@ -35,6 +45,9 @@ public class TransactionWebServiceV2 {
     private final TransactionTestRepository transactionTestRepository;
     private final UrlService urlService;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final TransactionMapper transactionMapper;
+    private final MoovService moovService;
+    private final AirtelService airtelService;
 
     @Value("${application.transaction-url.base-path}")
     private String transactionUrlBasePath;
@@ -134,31 +147,48 @@ public class TransactionWebServiceV2 {
     }
 
 
-    public Object validateTransactionUrl(AbstractTransaction transaction) {
+    public Object validateTransactionUrl(Transaction transaction) {
         log.info("### TransactionWebService.validateTransactionUrl({})", transaction);
 
-        AccountOperation accountOperation = transaction.getAccountOperation();
-
-
-/*
-//        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
-
-
         if (transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
-            return validateAirtelTransactionUrl(transaction, transactionAmounts.getAmountToReversed());
+            return validateAirtelTransactionUrl(transaction);
         }
 
         if (transaction.getOperator().equals(Operator.MOOV_MONEY)) {
-            return validateMoovTransactionUrl(transaction, transactionAmounts.getAmountToReversed(), transaction.getOpCharge());
+            return validateMoovTransactionUrl(transaction);
 
-        }*/
+        }
 
 
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
 
     }
 
+    private Object validateAirtelTransactionUrl(Transaction transaction) {
+        CollectionAirtelRequest request = transactionMapper.toCollectionAirtelRequest(transaction, transaction.getCountry(), transaction.getAmountReversed());
+
+        CollectionResponse response = airtelService.collection(request, transaction.getCountry(), transaction.getCurrency());
+        return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.PAYMENT, 200);
+    }
+
     private void publishSendCallback(TransactionTest transactionTest) {
         applicationEventPublisher.publishEvent(new MerchantCallbackTestEvent(this, transactionTest));
+    }
+
+    private Object validateMoovTransactionUrl(AbstractTransaction transactionUrl) {
+        log.info("### TransactionWebServiceV2.validateMoovTransactionUrl({})", transactionUrl);
+
+        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transactionUrl, transactionUrl.getAmountSentToOperator(), transactionUrl.getOpCharge());
+
+        String phoneNumber = Helper.normalizeGabonPhoneNumber(transactionUrl.getMsisdn());
+        log.info("Phone number normalized: {}", phoneNumber);
+
+        transactionMoovRequest.setCustomerPhoneNumber(phoneNumber);
+        transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
+
+        TransactionMoovResponse response = moovService.createTransaction(transactionMoovRequest);
+        String message = String.format(Message.PAYMENT_PENDING, transactionUrl.getTransactionId());
+
+        return transactionMapper.toTransactionResponse(response, transactionUrl.getOperator(), transactionUrl.getOperationAccount(), transactionUrl.getTransactionId(), transactionUrl.getOperatorTransactionId(), message, transactionUrl.getOperation(), response.getCode() == 200 ? 200 : 400);
     }
 }
