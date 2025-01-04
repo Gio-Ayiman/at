@@ -35,5 +35,8 @@ public interface TransactionTestRepository extends JpaRepository<TransactionTest
                                          @Param("merchantResponseCode") int merchantResponseCode);
 
     @Query("SELECT t FROM TransactionTest t WHERE t.status = :status AND t.checked = :checked ORDER BY t.transactionDate ASC")
-    List<TransactionTest> findByStatusAndCheckedSorted(TransactionStatus transactionStatus, boolean b, Pageable pageable);
+    List<TransactionTest> findByStatusAndCheckedSorted(
+            @Param("status") TransactionStatus transactionStatus,
+            @Param("checked") boolean checked,
+            Pageable pageable);
 }
