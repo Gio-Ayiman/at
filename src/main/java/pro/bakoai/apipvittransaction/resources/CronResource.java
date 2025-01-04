@@ -29,6 +29,13 @@ public class CronResource {
         return "Account balance update successfully";
     }
 
+    @GetMapping("update-account-test-balance")
+    public String updateAccountTestBalance(@RequestParam int limit) {
+        cronService.updateAccountTestBalances(limit);
+
+        return "Account Test balance update successfully";
+    }
+
     @GetMapping("check-failed-transactions")
     public String checkFailedTransaction(@RequestParam int limit, @RequestParam(defaultValue = "15") int hoursAgo) {
         cronService.checkFailedTransaction(limit, hoursAgo);
