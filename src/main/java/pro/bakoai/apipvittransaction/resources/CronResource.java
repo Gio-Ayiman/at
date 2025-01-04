@@ -30,8 +30,8 @@ public class CronResource {
     }
 
     @GetMapping("check-failed-transactions")
-    public String checkFailedTransaction(@RequestParam int limit) {
-        cronService.checkFailedTransaction(limit);
+    public String checkFailedTransaction(@RequestParam int limit, @RequestParam(defaultValue = "15") int hoursAgo) {
+        cronService.checkFailedTransaction(limit, hoursAgo);
 
         return "Failed transactions checked successfully";
     }

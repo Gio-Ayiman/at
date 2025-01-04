@@ -197,12 +197,13 @@ public class CronService {
 
 
 
-    public void checkFailedTransaction(int limit) {
+    public void checkFailedTransaction(int limit, int hoursAgo) {
         log.debug("### CronService.checkFailedTransaction()");
 
         Pageable pageable = PageRequest.of(0, limit);
 
-        List<Transaction> transactions = transactionRepository.findAllByStatus(TransactionStatus.FAILED, pageable);
+        LocalDateTime hours = LocalDateTime.now().minusHours(hoursAgo);
+        List<Transaction> transactions = transactionRepository.findAllByStatus(TransactionStatus.FAILED, hours,pageable);
 
         transactions.forEach(transaction -> {
             TransactionStatus status = statusService.getStatus(transaction);
