@@ -165,6 +165,7 @@ public class TransactionWebServiceV2 {
     }
 
     private Object validateAirtelTransactionUrl(Transaction transaction) {
+        log.info("### TransactionWebServiceV2.validateAirtelTransactionUrl({})", transaction);
         CollectionAirtelRequest request = transactionMapper.toCollectionAirtelRequest(transaction, transaction.getCountry(), transaction.getAmountReversed());
 
         CollectionResponse response = airtelService.collection(request, transaction.getCountry(), transaction.getCurrency());
