@@ -3,6 +3,7 @@ package pro.bakoai.apipvittransaction.resources;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pro.bakoai.apipvittransaction.services.CronService;
 
@@ -18,5 +19,34 @@ public class CronResource {
         cronService.resetSequences();
 
         return "Sequences reset successfully";
+    }
+
+
+    @GetMapping("update-account-balance")
+    public String updateAccountBalance(@RequestParam int limit) {
+        cronService.updateAllAccountBalancesWithRepatriations(limit);
+
+        return "Account balance update successfully";
+    }
+
+    @GetMapping("update-account-test-balance")
+    public String updateAccountTestBalance(@RequestParam int limit) {
+        cronService.updateAccountTestBalances(limit);
+
+        return "Account Test balance update successfully";
+    }
+
+    @GetMapping("check-failed-transactions")
+    public String checkFailedTransaction(@RequestParam int limit, @RequestParam(defaultValue = "15") int hoursAgo) {
+        cronService.checkFailedTransaction(limit, hoursAgo);
+
+        return "Failed transactions checked successfully";
+    }
+
+    @GetMapping("process-repatriation")
+    public String processRepatriation(@RequestParam int limit) {
+        cronService.processWaitingRepatriation(limit);
+
+        return "repatriation processing successfully";
     }
 }

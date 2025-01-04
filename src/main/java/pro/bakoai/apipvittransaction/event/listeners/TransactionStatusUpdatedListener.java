@@ -7,6 +7,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
@@ -38,42 +39,28 @@ public class TransactionStatusUpdatedListener {
 
         Transaction transaction = transactionRepository.findByOperatorTransactionId(event.getTransactionId())
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND));
+
         Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, event.getStatus(), "CALLBACK");
-        TransactionFinal transactionFinal = null;
 
         if (proceedIfCallbackHasAlreadySent(updated, event.getStatus())) return;
 
-        if (event.getStatus().equals(TransactionStatus.SUCCESS)) {
-            transactionFinal = transactionMapper.toTransactionFinal(updated);
-            transactionFinal.setSms(event.getSms());
-            transactionFinal.setResponseCode(applicationProperties.getTransactionSuccessCode());
-            transactionFinalRepository.save(transactionFinal);
-            transactionRepository.deleteById(updated.getId());
-
-            try {
-                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transactionFinal.getAccountOperation(), transactionFinal.getAmountReversed(), Sens.CREDIT, transaction.isMerchantFinalTransaction()));
-            } catch (Exception e) {
-                log.error("Error on updating balance", e);
-            }
-
-
-        } else {
-            updated.setSms(event.getSms());
-            updated.setResponseCode(applicationProperties.getTransactionFailedCode());
-            transactionRepository.save(updated);
+        if (Helper.isRepatriationAccountIsMoovMerchant(updated.getAccountOperation())) {
+            updated.setChecked(true);
         }
 
-        AbstractTransaction transactionToSendCallback = transactionFinal != null ? transactionFinal : updated;
+        updated.setSms(event.getSms());
+        updated.setResponseCode(applicationProperties.getTransactionFailedCode());
+        transactionRepository.save(updated);
 
 
         try {
-            if (event.getStatus().equals(TransactionStatus.SUCCESS) && transactionToSendCallback.getOperation().equals(TransactionOperation.PAYMENT)) {
+            if (event.getStatus().equals(TransactionStatus.SUCCESS) && updated.getOperation().equals(TransactionOperation.PAYMENT)) {
                 eventPublisher.publishEvent(new RepatriationInitiatedEvent(
                         this,
-                        transactionToSendCallback.getAccountOperation().getCode(),
-                        transactionToSendCallback.getAmountReversed(),
-                        transactionToSendCallback.getOperatorTransactionId(),
-                        transactionToSendCallback.getAccountOperation().getBalance() - transaction.getAmountReversed()
+                        updated.getAccountOperation().getCode(),
+                        updated.getAmountReversed(),
+                        updated.getOperatorTransactionId(),
+                        updated.getAccountOperation().getBalance() - transaction.getAmountReversed()
                 ));
             }
 
@@ -82,7 +69,7 @@ public class TransactionStatusUpdatedListener {
         }
 
         try {
-            eventPublisher.publishEvent(new MerchantCallbackEvent(this, transactionToSendCallback.getOperatorTransactionId()));
+            eventPublisher.publishEvent(new MerchantCallbackEvent(this, updated.getOperatorTransactionId()));
         } catch (Exception e) {
             log.error("Error on sending callback to merchant", e);
         }

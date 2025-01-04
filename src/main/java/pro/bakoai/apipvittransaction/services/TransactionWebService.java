@@ -240,7 +240,6 @@ public class TransactionWebService {
 
         AccountOperation accountOperation = accountOperationService.getOneByCode(transaction.getOperationAccount());
 
-
         if (operator != null) transaction.setOperator(operator);
 
         if (customerAccountNumber != null) transaction.setMsisdn(customerAccountNumber);
@@ -259,7 +258,7 @@ public class TransactionWebService {
         transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
         transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
 
-        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+//        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
 
         if (accountOperation.getEnvironment().equals(Environment.TEST)) {
@@ -294,7 +293,6 @@ public class TransactionWebService {
             }
 
         }
-
 
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
 

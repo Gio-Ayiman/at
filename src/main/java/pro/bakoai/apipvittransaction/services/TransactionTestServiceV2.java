@@ -7,16 +7,15 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
-import pro.bakoai.apipvittransaction.entities.AccountOperation;
-import pro.bakoai.apipvittransaction.entities.TransactionInstantResponse;
-import pro.bakoai.apipvittransaction.entities.TransactionTest;
+import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackTestEvent;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
-import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
+import pro.bakoai.apipvittransaction.mappers.TransactionUrlMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
+import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
 
 @Slf4j
 @Service
@@ -26,6 +25,8 @@ public class TransactionTestServiceV2 {
     private Double transactionTestFailedAmount;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTestRepository transactionTestRepository;
+    private final TransactionUrlMapper transactionUrlMapper;
+    private final TransactionUrlRepo transactionUrlRepo;
 
 
     public TransactionInstantResponse processTransaction(TransactionTest transaction) {
@@ -39,11 +40,6 @@ public class TransactionTestServiceV2 {
 
         transaction.setResponseCode(code);
         TransactionTest saved = transactionTestRepository.save(transaction);
-
-        if (saved.getStatus().equals(TransactionStatus.SUCCESS)) {
-            Sens sens = saved.getOperation().equals(TransactionOperation.PAYMENT) ? Sens.CREDIT : Sens.DEBIT;
-            publishUpdateBalanceEvent(saved, sens);
-        }
 
         if (saved.getOperation().equals(TransactionOperation.PAYMENT)) publishSendCallback(saved);
 
@@ -60,11 +56,6 @@ public class TransactionTestServiceV2 {
             log.info("Aucune mise à jour effectuée.");
         }
     }
-
-    private void publishUpdateBalanceEvent(TransactionTest transactionTest, Sens sens) {
-        eventPublisher.publishEvent(new UpdateBalanceEvent(this, transactionTest.getAccountOperation(), transactionTest.getAmountReversed(), sens, transactionTest.isMerchantFinalTransaction()));
-    }
-
     private void publishSendCallback(TransactionTest transactionTest) {
         eventPublisher.publishEvent(new MerchantCallbackTestEvent(this, transactionTest));
     }
@@ -100,6 +91,4 @@ public class TransactionTestServiceV2 {
                 .internalReferenceId(test.getOperatorTransactionId())
                 .build();
     }
-
-
 }

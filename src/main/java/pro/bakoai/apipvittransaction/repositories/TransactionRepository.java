@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -55,4 +56,33 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
                                                       Pageable pageable);
 
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
+
+    @Query("SELECT t FROM Transaction t " +
+            "WHERE t.status = :transactionStatus " +
+            "AND t.transactionDate >= :hoursAgo " +
+            "ORDER BY t.transactionDate DESC")
+    List<Transaction> findAllByStatus(@Param("transactionStatus") TransactionStatus transactionStatus,
+                                      @Param("hoursAgo") LocalDateTime hoursAgo,
+                                      Pageable pageable);
+
+    @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.checked = :checked AND t.merchantFinalTransaction = false ORDER BY t.transactionDate ASC")
+    List<Transaction> findByStatusAndCheckedSorted(
+            @Param("status") TransactionStatus status,
+            @Param("checked") boolean checked,
+            Pageable pageable
+    );
+
+    @Query("SELECT t.accountOperation, t.operation, SUM(t.amountReversed) " +
+            "FROM Transaction t " +
+            "WHERE t.checked = false " +
+            "AND t.status = 'SUCCESS' AND t.merchantFinalTransaction = false " +
+            "GROUP BY t.accountOperation, t.operation")
+    List<Object[]> findGroupedTransactions(Pageable pageable);
+
+
+    List<Transaction> findAllByAccountOperationAndStatus(AccountOperation accountOperation, TransactionStatus transactionStatus);
+    List<Transaction> findAllByAccountOperationAndStatusAndOperation(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation);
+    List<Transaction> findAllByAccountOperationAndStatusAndOperationAndCheckedAndMerchantFinalTransactionFalse(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation, boolean isChecked);
+    @Query("SELECT COALESCE(SUM(t.amountReversed), 0) FROM Transaction t WHERE t.accountOperation = :accountOperation AND t.status != 'FAILED' AND t.checked = false AND t.operation = 'GIVE_CHANGE' AND t.merchantFinalTransaction = false ")
+    Double sumUnchecked(@Param("accountOperation") AccountOperation accountOperation);
 }

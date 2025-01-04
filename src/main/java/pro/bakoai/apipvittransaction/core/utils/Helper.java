@@ -4,8 +4,10 @@ import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
+import org.hibernate.property.access.internal.PropertyAccessStrategyNoopImpl;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.consts.Message;
+import pro.bakoai.apipvittransaction.core.LogFile;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.*;
@@ -14,12 +16,21 @@ import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 
+import java.io.BufferedWriter;
+import java.io.File;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 @Component
 @Slf4j
@@ -121,6 +132,62 @@ public class Helper {
     public static Long getSequenceNextVal(EntityManager entityManager, String sequenceName) {
         return (Long) entityManager.createNativeQuery("SELECT NEXTVAL(:sequenceName)")
                 .setParameter("sequenceName", sequenceName)
+                .getSingleResult();
+    }
+
+
+    public static Double getCurrentAccountBalance(EntityManager entityManager, AccountOperation accountOperation) {
+        Double sumSuccessPaymentUnchecked = sumSuccessUncheckedPayment(entityManager, accountOperation);
+        Double sumUnchecked = sumDebitUnchecked(entityManager, accountOperation);
+        Double sumUncheckedRepatriation = sumRepatriationUnchecked(entityManager, accountOperation.getCode());
+
+        log.info("sumUnchecked {}", sumUnchecked);
+        log.info("sumSuccessPaymentUnchecked {}", sumSuccessPaymentUnchecked);
+        log.info("sumUncheckedRepatriation {}", sumUncheckedRepatriation);
+
+        return (accountOperation.getBalance() - sumUnchecked) + sumSuccessPaymentUnchecked - (sumUncheckedRepatriation);
+    }
+
+    private static Double sumSuccessUncheckedPayment(EntityManager entityManager, AccountOperation accountOperation) {
+        String queryStr = "SELECT COALESCE(SUM(t.amountReversed), 0) " +
+                "FROM Transaction t " +
+                "WHERE t.accountOperation = :accountOperation " +
+                "AND t.status = :status " +
+                "AND t.operation = :operation " +
+                "AND t.checked = :checked " +
+                "AND t.merchantFinalTransaction = false";
+
+        return (Double) entityManager.createQuery(queryStr)
+                .setParameter("accountOperation", accountOperation)
+                .setParameter("status", TransactionStatus.SUCCESS)
+                .setParameter("operation", TransactionOperation.PAYMENT)
+                .setParameter("checked", false)
+                .getSingleResult();
+    }
+
+    private static Double sumDebitUnchecked(EntityManager entityManager, AccountOperation accountOperation) {
+        String query = "SELECT COALESCE(SUM(t.amountReversed), 0) " +
+                "FROM Transaction t " +
+                "WHERE t.accountOperation = :accountOperation " +
+                "AND t.status != 'FAILED' " +
+                "AND t.checked = false " +
+                "AND t.operation = 'GIVE_CHANGE' " +
+                "AND t.merchantFinalTransaction = false";
+
+        return (Double) entityManager.createQuery(query)
+                .setParameter("accountOperation", accountOperation)
+                .getSingleResult();
+    }
+
+    private static Double sumRepatriationUnchecked(EntityManager entityManager, String accountOperationCode) {
+        String query = "SELECT COALESCE(SUM(r.amount), 0) " +
+                "FROM RepatriationTransaction r " +
+                "WHERE r.accountOperationCode = :accountOperationCode " +
+                "AND r.status != 'FAILED' " +
+                "AND r.checked = false";
+
+        return (Double) entityManager.createQuery(query)
+                .setParameter("accountOperationCode", accountOperationCode)
                 .getSingleResult();
     }
 
@@ -422,23 +489,26 @@ public class Helper {
 
     }
 
-    public static void checkAccountBalance(AbstractTransaction transaction, AccountOperation accountOperation, Double fees, Double opFees) {
+    public static void checkAccountBalance(AbstractTransaction transaction, AccountOperation accountOperation, Double fees, Double opFees, Double currentAccountBalance) {
+        log.info("Current account balance {}", currentAccountBalance);
+        log.info("transaction amount {}", transaction.getAmount());
+
         if (isRepatriationAccountIsMoovMerchant(accountOperation)) return;
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount() > accountOperation.getBalance())) {
+            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount()  > currentAccountBalance)) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
 
-            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + opFees) > accountOperation.getBalance())) {
+            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount()  + opFees) > currentAccountBalance)) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
 
-            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + fees + opFees) > accountOperation.getBalance())) {
+            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount()  + fees + opFees) > currentAccountBalance)) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
 
-            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && ((transaction.getAmount() + fees) > accountOperation.getBalance())) {
+            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && ((transaction.getAmount()  + fees) > currentAccountBalance)) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
         }
@@ -474,6 +544,37 @@ public class Helper {
         log.info("### Helper.checkMinAmount({}, {})", amount, min);
         if (amount < min) throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_AMOUNT_TOO_LOW);
     }
+
+
+    public static void writeBalanceLog(String logContent) {
+        String filePath = getFilePath(LogFile.BALANCE_LOG_FILE);
+        log.debug("FILEPATH {}", filePath);
+        Path file = Paths.get(filePath);
+
+        try {
+            if (!Files.exists(file.getParent())) {
+                Files.createDirectories(file.getParent());
+            }
+
+            BufferedWriter writer = Files.newBufferedWriter(file, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            writer.append(logContent);
+            writer.newLine();
+            writer.close();
+        } catch (Exception e) {
+            throw new RuntimeException("Error while writing on balance log file => " + file.getFileName(), e);
+        }
+    }
+
+    public static String formatBalanceLogContent(String accountOperationCode, String transactionIds, Double totalAmount, Sens sens, TransactionOperation operation) {
+        return "[" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + "] "
+                + accountOperationCode + " | Transactions: " + transactionIds + " | Total Amount: " + totalAmount + " | " + sens +  " | " + operation;
+    }
+
+    public static String getFilePath(LogFile logFile) {
+        return logFile.getParentDir() + File.separator + logFile.getSubDir() + File.separator + logFile.getFilePrefix() + "_"
+                + LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyy")) + "." + logFile.getExt();
+    }
+
 
 
 }

@@ -9,7 +9,11 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -29,13 +33,13 @@ public class TransactionDispatcherService {
         commonTransactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
         Boolean isTestAccount = commonTransactionService.isTestAccount(request.getTransAccountOperation());
 
-        if (isTestAccount) {
+        if (isTestAccount && request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.RESTFUL)) {
             log.info("Detected test account for operation code: {}", request.getTransAccountOperation());
             return processTestTransaction(request);
         }
 
         return switch (request.getTransService()) {
-            case WEB, RESTLINK, VISA_MASTERCARD -> processWebTransaction(request);
+            case WEB, RESTLINK, VISA_MASTERCARD -> processWebTransaction(request, isTestAccount);
             case RESTFUL -> processRestTransaction(request);
         };
     }
@@ -56,16 +60,21 @@ public class TransactionDispatcherService {
         TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
         log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
 
+        if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) transaction.setOperator(Operator.VISA_MASTERCARD);
+
         String reference = Helper.generateOperatorReference(entityManager, transaction);
         transaction.setOperatorTransactionId(reference);
         transaction.setFees(fees);
         transaction.setOpFees(opFees);
         transaction.setAccountOperation(accountOperation);
-        transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
-        transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
+        transaction.setAmountReversed(Math.abs(transactionAmounts.getAmountToReversed()));
+        transaction.setAmountSentToOperator(Math.abs(transactionAmounts.getAmountSentToOperator()));
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
-        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+
+//        Double currentAccountBalance = commonTransactionService.getCurrentBalance(accountOperation);
+        Double currentAccountBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
+        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
 
 
@@ -96,21 +105,44 @@ public class TransactionDispatcherService {
         }
     }
 
-    public Object processWebTransaction(TransactionRequest request) {
+    public Object processWebTransaction(TransactionRequest request, boolean isTest) {
         Transaction transaction = initiateTransaction(request);
 
         Long nextSequenceValue = Helper.getSequenceNextVal(entityManager, SequenceName.TRANSACTION_URL_REF_SEQ.getValue());
         String failedRedirectionUrl = commonTransactionService.getUrlValue(transaction.getFailedRedirectionUrlCode());
         String redirectionUrl = commonTransactionService.getUrlValue(transaction.getRedirectionUrlCode());
 
-        Double visaFees = 0.0;
-
-        if (transaction.getService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
-            visaFees = commonTransactionService.calculateFees(transaction);
-        }
-
-        return transactionWebService.processTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, visaFees);
+        return transactionWebService.processWebTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, isTest);
     }
 
 
+    public TransactionUrlResponse findByUrlKey(String urlKey) {
+        return transactionWebService.findByUrlKey(urlKey);
+    }
+
+    public void triggerTransactionUrl(String urlKey) {
+        transactionWebService.initiateTransactionUrl(urlKey);
+    }
+
+    public Object validateWebTransaction(String urlKey, String customerAccountNumber, String operatorCode) {
+        log.info("### TransactionWebServiceV2.validateTransactionLink({})", urlKey);
+
+        Transaction transaction = null;
+        Optional<Transaction> transactionUrl = commonTransactionService.findTransactionByUrlKey(urlKey);
+
+
+        if (transactionUrl.isPresent()) {
+            transaction = transactionUrl.get();
+
+            if (transaction.getExpiresAt().isBefore(LocalDateTime.now()))
+                throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_EXPIRED);
+            if (transaction.getIsUsed())
+                throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_LINK_USED);
+
+            return transactionWebService.validateTransactionUrl(transaction);
+        }
+
+        throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
+
+    }
 }

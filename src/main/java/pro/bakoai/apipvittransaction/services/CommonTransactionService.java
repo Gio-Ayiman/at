@@ -10,11 +10,14 @@ import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.mappers.TransactionTestMapper;
+import pro.bakoai.apipvittransaction.repositories.RepatriationTransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -28,6 +31,7 @@ public class CommonTransactionService {
     private final TransactionFinalRepository transactionFinalRepository;
     private final TransactionTestRepository transactionTestRepository;
     private final UrlService urlService;
+    private final RepatriationTransactionRepository repatriationTransactionRepository;
 
     public Boolean isTestAccount(String operationCode) {
         log.info("Checking if account is a test account for operation code: {}", operationCode);
@@ -43,6 +47,8 @@ public class CommonTransactionService {
     }
 
     public Transaction createTransactionFromRequest(TransactionRequest request, AccountOperation accountOperation) {
+
+//        Double signedAmount = request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE) ? -request.getTransAmount() : request.getTransAmount();
 
         return Transaction.builder()
                 .createdAt(LocalDateTime.now())
@@ -75,15 +81,15 @@ public class CommonTransactionService {
     }
 
     public Double calculateFees(Transaction transaction, AccountOperation accountOperation) {
-        return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
     }
 
     public Double calculateFees(Transaction transaction) {
-        return feeScheduleService.feesCalculation(transaction.getAccountOperation(), transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return feeScheduleService.feesCalculation(transaction.getAccountOperation(), transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
     }
 
     public Double calculateOperatorFees(Transaction transaction) {
-        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
     }
 
     public Double getMinAmount(Operator operatorCode) {
@@ -130,5 +136,86 @@ public class CommonTransactionService {
 
     public String getUrlValue(String urlCode) {
         return urlService.getUrlValue(urlCode);
+    }
+
+    public Double getAmountPendingTransaction(AccountOperation accountOperation) {
+        List<Transaction> transactions = transactionRepository.findAllByAccountOperationAndStatus(accountOperation, TransactionStatus.PENDING);
+
+        return transactions.stream()
+                .mapToDouble(transaction -> Math.abs(transaction.getAmount()))
+                .sum();
+    }
+
+    public Double sumPendingDebit(AccountOperation accountOperation) {
+        log.debug("### CommonTransactionService.sumPendingDebit({})", accountOperation.getCode());
+
+        return transactionRepository.findAllByAccountOperationAndStatusAndOperation(accountOperation, TransactionStatus.PENDING, TransactionOperation.GIVE_CHANGE)
+                .stream()
+                .mapToDouble(transaction -> (transaction.getAmount() + transaction.getFees() + transaction.getOpFees()))
+                .sum();
+    }
+
+    public Double sumAmbiguousDebit(AccountOperation accountOperation) {
+        log.debug("### CommonTransactionService.sumAmbiguousDebit({})", accountOperation.getCode());
+
+        return transactionRepository.findAllByAccountOperationAndStatusAndOperation(accountOperation, TransactionStatus.AMBIGUOUS, TransactionOperation.GIVE_CHANGE)
+                .stream()
+                .mapToDouble(transaction -> (transaction.getAmount() + transaction.getFees() + transaction.getOpFees()))
+                .sum();
+    }
+
+    public Double sumSuccessUncheckedDebit(AccountOperation accountOperation) {
+        log.debug("### CommonTransactionService.sumSuccessUncheckedDebit({})", accountOperation.getCode());
+
+        return transactionRepository.findAllByAccountOperationAndStatusAndOperationAndCheckedAndMerchantFinalTransactionFalse(accountOperation, TransactionStatus.SUCCESS, TransactionOperation.GIVE_CHANGE, false)
+                .stream()
+                .mapToDouble(transaction -> (transaction.getAmount() + transaction.getFees() + transaction.getOpFees()))
+                .sum();
+    }
+
+    public Double sumSuccessPaymentUnchecked(AccountOperation accountOperation) {
+        log.debug("### CommonTransactionService.sumSuccessPaymentUnchecked({})", accountOperation.getCode());
+
+        return transactionRepository.findAllByAccountOperationAndStatusAndOperationAndCheckedAndMerchantFinalTransactionFalse(accountOperation, TransactionStatus.SUCCESS, TransactionOperation.PAYMENT, false)
+                .stream()
+                .mapToDouble(Transaction::getAmountReversed)
+                .sum();
+    }
+
+    public Double sumPendingRepatriation(AccountOperation accountOperation) {
+        log.debug("### CommonTransactionService.sumPendingRepatriation({})", accountOperation.getCode());
+
+        return repatriationTransactionRepository.findAllByStatusAndAccountOperationCode(TransactionStatus.PENDING.name(), accountOperation.getCode())
+                .stream()
+                .mapToDouble(repatriation -> (repatriation.getAmount() + repatriation.getFees()))
+                .sum();
+    }
+
+    public Double sumAmbiguousRepatriation(AccountOperation accountOperation) {
+        log.debug("### CommonTransactionService.sumAmbiguousRepatriation({})", accountOperation.getCode());
+
+        return repatriationTransactionRepository.findAllByStatusAndAccountOperationCode(TransactionStatus.AMBIGUOUS.name(), accountOperation.getCode())
+                .stream()
+                .mapToDouble(repatriation -> (repatriation.getAmount() + repatriation.getFees()))
+                .sum();
+    }
+
+    public Double getCurrentBalance(AccountOperation accountOperation) {
+        log.debug("### CommonTransactionService.getCurrentBalance({})", accountOperation.getCode());
+
+        Double sumSuccessPaymentUnchecked = sumSuccessPaymentUnchecked(accountOperation);
+        Double sumUnchecked = transactionRepository.sumUnchecked(accountOperation);
+        Double sumUncheckedRepatriation = repatriationTransactionRepository.sumUnchecked(accountOperation.getCode());
+
+        log.info("sumUnchecked {}", sumUnchecked);
+        log.info("sumSuccessPaymentUnchecked {}", sumSuccessPaymentUnchecked);
+        log.info("sumUncheckedRepatriation {}", sumUncheckedRepatriation);
+
+        return (accountOperation.getBalance() - sumUnchecked) + sumSuccessPaymentUnchecked - (sumUncheckedRepatriation);
+    }
+
+
+    public Optional<Transaction> findTransactionByUrlKey(String urlKey) {
+        return transactionRepository.findByUrlKey(urlKey);
     }
 }

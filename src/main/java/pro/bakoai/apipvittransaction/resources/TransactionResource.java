@@ -38,17 +38,6 @@ public class TransactionResource {
     @ApiResponse(responseCode = "400", description = "Bad request", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Object> transaction(@Valid @RequestBody TransactionRequest request) {
-        /*Object response = null;
-        transactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
-
-        log.info("Transaction received {} ==> ", request);
-
-        if  (request.getTransService().equals(Service.WEB) || request.getTransService().equals(Service.RESTLINK) || request.getTransService().equals(Service.VISA_MASTERCARD)) {
-            response = transactionWebService.createWebTransaction(request);
-        } else {
-            response = transactionService.createTransaction(request);
-        }
-*/
         Object response = transactionDispatcherService.dispatchTransaction(request);
 
         return ResponseEntity.ok(response);
@@ -56,24 +45,28 @@ public class TransactionResource {
 
     @PostMapping("/transaction-url/validate")
     public ResponseEntity<Object> validateTransactionUrl(@RequestBody @Valid ValidationTransactionUrlRequest request) {
-        Object object = transactionWebService.validateWebTransaction(request.getUrlKey(), request.getCustomerAccountNumber(), request.getOperatorCode());
+        log.info("### TransactionResource.validateTransactionUrl({})", request);
+//        Object object = transactionWebService.validateWebTransaction(request.getUrlKey(), request.getCustomerAccountNumber(), request.getOperatorCode());
+        Object object = transactionDispatcherService.validateWebTransaction(request.getUrlKey(), request.getCustomerAccountNumber(), request.getOperatorCode());
         return ResponseEntity.ok(object);
     }
 
     @PostMapping("/transaction-url/initiate")
     public void initiate(@RequestParam String urlKey) {
-        transactionWebService.initiateTransaction(urlKey);
+        transactionDispatcherService.triggerTransactionUrl(urlKey);
     }
 
     @PostMapping(value = "/transaction-url/validate/link")
     public ResponseEntity<Object> validateTransactionLink(@RequestParam String urlKey) {
-        Object object =transactionWebService.validateWebTransaction(urlKey, null, null);
+//        Object object =transactionWebService.validateWebTransaction(urlKey, null, null);
+        log.info("### TransactionResource.validateTransactionLink({})", urlKey);
+        Object object = transactionDispatcherService.validateWebTransaction(urlKey, null, null);
         return ResponseEntity.ok(object);
     }
 
     @GetMapping("/urlKey/{urlKey}")
     public ResponseEntity<TransactionUrlResponse> findTransactionUrlKey(@PathVariable String urlKey) {
-        TransactionUrlResponse transactionUrl = transactionWebService.findByUrlKey(urlKey);
+        TransactionUrlResponse transactionUrl = transactionDispatcherService.findByUrlKey(urlKey);
         return ResponseEntity.ok(transactionUrl);
     }
 

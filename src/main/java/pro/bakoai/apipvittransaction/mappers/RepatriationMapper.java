@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @Component
 public class RepatriationMapper {
 
-    public RepatriationTransaction toRepatriationTransaction(Long repatriationRequestId, String status, String repatriationRequestReference, RepatriationMode repatriationMode, Double amount, String phoneNumber, RepatriationAccount repatriationAccount, Double fees, String repatriationReference) {
+    public RepatriationTransaction toRepatriationTransaction(Long repatriationRequestId, String status, String repatriationRequestReference, RepatriationMode repatriationMode, Double amount, String phoneNumber, RepatriationAccount repatriationAccount, Double fees, String repatriationReference, String accountOperationCode) {
         return RepatriationTransaction.builder()
                 .transactionDate(LocalDateTime.now())
                 .createdAt(LocalDateTime.now())
@@ -27,6 +27,7 @@ public class RepatriationMapper {
                 .phoneNumber(phoneNumber)
                 .fees(fees)
                 .repatriationTransactionId(repatriationReference)
+                .accountOperationCode(accountOperationCode)
                 .build();
     }
 }

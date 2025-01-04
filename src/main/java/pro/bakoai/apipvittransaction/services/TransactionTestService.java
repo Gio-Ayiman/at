@@ -24,8 +24,6 @@ import java.util.Optional;
 public class TransactionTestService {
     private final TransactionTestRepository transactionTestRepository;
     private final TransactionTestMapper transactionTestMapper;
-    private final TypeTransactionService typeTransactionService;
-    private final TestService testService;
 
     @Value("${application.transaction-test.failed-amount}")
     private Double transactionTestFailedAmount;
