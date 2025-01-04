@@ -175,8 +175,11 @@ public class CronService {
 
                 Sens sens = operation == TransactionOperation.PAYMENT ? Sens.CREDIT : Sens.DEBIT;
                 balanceService.updateBalance(accountOperation.getCode(), totalAmount, sens, false);
+                transactionList.forEach(transaction -> transaction.setChecked(true));
+                transactionTestRepository.saveAll(transactionList);
             });
         });
+
 
     }
 

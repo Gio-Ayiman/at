@@ -60,6 +60,8 @@ public class TransactionDispatcherService {
         TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
         log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
 
+        if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) transaction.setOperator(Operator.VISA_MASTERCARD);
+
         String reference = Helper.generateOperatorReference(entityManager, transaction);
         transaction.setOperatorTransactionId(reference);
         transaction.setFees(fees);
@@ -110,26 +112,7 @@ public class TransactionDispatcherService {
         String failedRedirectionUrl = commonTransactionService.getUrlValue(transaction.getFailedRedirectionUrlCode());
         String redirectionUrl = commonTransactionService.getUrlValue(transaction.getRedirectionUrlCode());
 
-        Double visaFees = 0.0;
-        Operator operator = null;
-
-        if (transaction.getService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
-            visaFees = commonTransactionService.calculateFees(transaction);
-            operator = Operator.VISA_MASTERCARD;
-        }
-
-        Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, transaction.getAccountOperation()));
-        Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
-
-        transaction.setOperator(operator);
-        transaction.setIsUsed(Boolean.TRUE);
-        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
-        transaction.setFees(fees);
-        transaction.setOpFees(opFees);
-        transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
-        transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
-
-        return transactionWebService.processWebTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, visaFees, isTest);
+        return transactionWebService.processWebTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, isTest);
     }
 
 
