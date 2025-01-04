@@ -188,6 +188,8 @@ public class TransactionUrlMapper {
                 .merchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
                 .merchantResponseCode(transactionUrl.getMerchantResponseCode())
                 .responseCode(transactionUrl.getResponseCode())
+                .amountReversed(transactionUrl.getAmountReversed())
+                .amountSentToOperator(transactionUrl.getAmountSentToOperator())
                 .build();
     }
 

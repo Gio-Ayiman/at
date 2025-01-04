@@ -57,7 +57,7 @@ public class TransactionWebServiceV2 {
     @Value("${application.transaction-url.expiration-time}")
     private int transactionUrlExpirationTime;
 
-    public Object processWebTransaction(Transaction transaction, String failedRedirectionUrl, String redirectionUrl, Long nextSeqValue, Double visaFees, boolean isTest) {
+    public Object processWebTransaction(Transaction transaction, String failedRedirectionUrl, String redirectionUrl, Long nextSeqValue, boolean isTest) {
         String urlKey = Helper.generateUniqueTransUrlRef(transaction.getAccountOperation().getCode(), nextSeqValue);
         String encodedUrlKey = Helper.encodeBase64UrlSafe(urlKey);
         LocalDateTime expirationDate = LocalDateTime.now().plusMinutes(transactionUrlExpirationTime);
@@ -66,14 +66,6 @@ public class TransactionWebServiceV2 {
         transactionUrl.setExpiresAt(expirationDate);
         transactionUrl.setIsUsed(Boolean.FALSE);
         transactionUrl.setIsOpened(Boolean.FALSE);
-
-        if (transaction.getService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
-            Double fees = BigDecimal.valueOf(visaFees)
-                    .setScale(2, RoundingMode.HALF_UP)
-                    .doubleValue();
-
-            transactionUrl.setFees(fees);
-        }
 
         String url = transactionUrlBasePath + encodedUrlKey + transactionUrlPaymentPath;
 
