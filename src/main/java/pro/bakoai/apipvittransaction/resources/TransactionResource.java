@@ -45,7 +45,8 @@ public class TransactionResource {
 
     @PostMapping("/transaction-url/validate")
     public ResponseEntity<Object> validateTransactionUrl(@RequestBody @Valid ValidationTransactionUrlRequest request) {
-        Object object = transactionWebService.validateWebTransaction(request.getUrlKey(), request.getCustomerAccountNumber(), request.getOperatorCode());
+//        Object object = transactionWebService.validateWebTransaction(request.getUrlKey(), request.getCustomerAccountNumber(), request.getOperatorCode());
+        Object object = transactionDispatcherService.validateWebTransaction(request.getUrlKey(), request.getCustomerAccountNumber(), request.getOperatorCode());
         return ResponseEntity.ok(object);
     }
 

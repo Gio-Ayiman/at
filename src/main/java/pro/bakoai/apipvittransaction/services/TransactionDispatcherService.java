@@ -131,7 +131,7 @@ public class TransactionDispatcherService {
     public Object validateWebTransaction(String urlKey, String customerAccountNumber, String operatorCode) {
         log.info("### TransactionWebServiceV2.validateTransactionLink({})", urlKey);
 
-        AbstractTransaction transaction = null;
+        Transaction transaction = null;
         Optional<Transaction> transactionUrl = commonTransactionService.findTransactionByUrlKey(urlKey);
 
 
@@ -150,19 +150,22 @@ public class TransactionDispatcherService {
             if (transaction.getIsUsed())
                 throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_LINK_USED);
 
-            /*transaction.setIsUsed(Boolean.TRUE);
+            Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, transaction.getAccountOperation()));
+            Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
+
+            transaction.setIsUsed(Boolean.TRUE);
             transaction.setOperator(operator);
             transaction.setMsisdn(customerAccountNumber);
             TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
             transaction.setFees(fees);
             transaction.setOpFees(opFees);
-            transaction.setAccountOperation(accountOperation);
             transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
             transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
 
-            Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
+            Double currentBalance = Helper.getCurrentAccountBalance(entityManager, transaction.getAccountOperation());
+            Helper.checkMinAmount(transaction.getAmountSentToOperator(), currentBalance);
 
-            return transactionWebService.validateTransactionUrl(transaction, customerAccountNumber, operator);*/
+            return transactionWebService.validateTransactionUrl(transaction);
         }
 
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
