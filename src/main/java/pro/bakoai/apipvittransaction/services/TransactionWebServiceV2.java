@@ -165,7 +165,7 @@ public class TransactionWebServiceV2 {
 
     private Object validateAirtelTransactionUrl(Transaction transaction) {
         log.info("### TransactionWebServiceV2.validateAirtelTransactionUrl({})", transaction);
-        CollectionAirtelRequest request = transactionMapper.toCollectionAirtelRequest(transaction, transaction.getCountry(), transaction.getAmountReversed());
+        CollectionAirtelRequest request = transactionMapper.toCollectionAirtelRequest(transaction);
 
         CollectionResponse response = airtelService.collection(request, transaction.getCountry(), transaction.getCurrency());
         return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(), transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.PAYMENT, 200);
@@ -178,7 +178,7 @@ public class TransactionWebServiceV2 {
     private Object validateMoovTransactionUrl(AbstractTransaction transactionUrl) {
         log.info("### TransactionWebServiceV2.validateMoovTransactionUrl({})", transactionUrl);
 
-        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transactionUrl, transactionUrl.getAmountSentToOperator(), transactionUrl.getOpCharge());
+        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transactionUrl);
 
         String phoneNumber = Helper.normalizeGabonPhoneNumber(transactionUrl.getMsisdn());
         log.info("Phone number normalized: {}", phoneNumber);

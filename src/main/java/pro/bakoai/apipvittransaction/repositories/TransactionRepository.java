@@ -56,7 +56,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
                                                       Pageable pageable);
 
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
-    List<Transaction> findAllByStatus(TransactionStatus transactionStatus, Pageable pageable);
+
+    @Query("SELECT t FROM Transaction t " +
+            "WHERE t.status = :transactionStatus " +
+            "AND t.transactionDate >= :hoursAgo " +
+            "ORDER BY t.transactionDate DESC")
+    List<Transaction> findAllByStatus(@Param("transactionStatus") TransactionStatus transactionStatus,
+                                      @Param("hoursAgo") LocalDateTime hoursAgo,
+                                      Pageable pageable);
 
     @Query("SELECT t FROM Transaction t WHERE t.status = :status AND t.checked = :checked AND t.merchantFinalTransaction = false ORDER BY t.transactionDate ASC")
     List<Transaction> findByStatusAndCheckedSorted(
