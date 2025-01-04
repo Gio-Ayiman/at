@@ -111,20 +111,17 @@ public class TransactionDispatcherService {
         String redirectionUrl = commonTransactionService.getUrlValue(transaction.getRedirectionUrlCode());
 
         Double visaFees = 0.0;
+        Operator operator = null;
 
         if (transaction.getService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
             visaFees = commonTransactionService.calculateFees(transaction);
-        }
-
-        if (request.getTransMsisdn() != null) {
-            Operator operator = Helper.getGabonRightOperator(request.getTransMsisdn());
-            transaction.setMsisdn(request.getTransMsisdn());
-            transaction.setOperator(operator);
+            operator = Operator.VISA_MASTERCARD;
         }
 
         Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, transaction.getAccountOperation()));
         Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
 
+        transaction.setOperator(operator);
         transaction.setIsUsed(Boolean.TRUE);
         TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
         transaction.setFees(fees);
