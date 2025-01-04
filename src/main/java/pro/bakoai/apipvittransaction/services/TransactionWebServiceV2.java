@@ -159,7 +159,6 @@ public class TransactionWebServiceV2 {
 
         }
 
-
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
 
     }
