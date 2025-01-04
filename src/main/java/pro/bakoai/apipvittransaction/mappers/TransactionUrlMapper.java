@@ -92,6 +92,8 @@ public class TransactionUrlMapper {
                 .merchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .merchantResponseCode(transaction.getMerchantResponseCode())
                 .responseCode(transaction.getResponseCode())
+                .amountSentToOperator(transaction.getAmountSentToOperator())
+                .amountReversed(transaction.getAmountReversed())
                 .build();
     }
 

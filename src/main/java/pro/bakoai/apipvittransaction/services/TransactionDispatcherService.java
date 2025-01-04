@@ -139,8 +139,6 @@ public class TransactionDispatcherService {
             if (transaction.getIsUsed())
                 throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_LINK_USED);
 
-
-            Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
             return transactionWebService.validateTransactionUrl(transaction);
         }
 
