@@ -9,6 +9,7 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
 
 import java.time.LocalDateTime;
@@ -115,6 +116,22 @@ public class TransactionDispatcherService {
             visaFees = commonTransactionService.calculateFees(transaction);
         }
 
+        if (request.getTransMsisdn() != null) {
+            Operator operator = Helper.getGabonRightOperator(request.getTransMsisdn());
+            transaction.setMsisdn(request.getTransMsisdn());
+            transaction.setOperator(operator);
+        }
+
+        Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, transaction.getAccountOperation()));
+        Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
+
+        transaction.setIsUsed(Boolean.TRUE);
+        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
+        transaction.setFees(fees);
+        transaction.setOpFees(opFees);
+        transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
+        transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
+
         return transactionWebService.processWebTransaction(transaction, failedRedirectionUrl, redirectionUrl, nextSequenceValue, visaFees, isTest);
     }
 
@@ -136,33 +153,14 @@ public class TransactionDispatcherService {
 
         if (transactionUrl.isPresent()) {
             transaction = transactionUrl.get();
-            pro.bakoai.apipvittransaction.enums.Operator operator = null;
-
-            if (customerAccountNumber != null) {
-                operator = Helper.getGabonRightOperator(customerAccountNumber);
-                transaction.setMsisdn(customerAccountNumber);
-                transaction.setOperator(operator);
-            }
-
 
             if (transaction.getExpiresAt().isBefore(LocalDateTime.now()))
                 throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_EXPIRED);
             if (transaction.getIsUsed())
                 throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_LINK_USED);
 
-            Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, transaction.getAccountOperation()));
-            Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
 
-            transaction.setIsUsed(Boolean.TRUE);
-            TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
-            transaction.setFees(fees);
-            transaction.setOpFees(opFees);
-            transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
-            transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
-
-            Double currentBalance = Helper.getCurrentAccountBalance(entityManager, transaction.getAccountOperation());
             Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
-
             return transactionWebService.validateTransactionUrl(transaction);
         }
 

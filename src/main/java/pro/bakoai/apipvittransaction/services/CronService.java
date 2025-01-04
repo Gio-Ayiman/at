@@ -12,15 +12,16 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.RepatriationTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.entities.TransactionTest;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
+import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -34,6 +35,7 @@ public class CronService {
     private final BalanceService balanceService;
     private final StatusService statusService;
     private final RepatriationService repatriationService;
+    private final TransactionTestRepository transactionTestRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -152,6 +154,32 @@ public class CronService {
         repatriationService.saveAll(repatriations);
     }
 
+    @Transactional
+    public void updateAccountTestBalances(int limit) {
+        Pageable pageable = PageRequest.of(0, limit);
+
+        List<TransactionTest> transactions = transactionTestRepository.findByStatusAndCheckedSorted(TransactionStatus.SUCCESS, false, pageable);
+        Map<AccountOperation, Map<TransactionOperation, List<TransactionTest>>> groupedTransactions =
+                transactions.stream()
+                        .collect(Collectors.groupingBy(
+                                TransactionTest::getAccountOperation,
+                                Collectors.groupingBy(TransactionTest::getOperation)
+                        ));
+
+
+        groupedTransactions.forEach((accountOperation, operationMap) -> {
+            operationMap.forEach((operation, transactionList) -> {
+                Double totalAmount = transactionList.stream()
+                        .mapToDouble(TransactionTest::getAmountReversed)
+                        .sum();
+
+                Sens sens = operation == TransactionOperation.PAYMENT ? Sens.CREDIT : Sens.DEBIT;
+                balanceService.updateBalance(accountOperation.getCode(), totalAmount, sens, false);
+            });
+        });
+
+    }
+
 
     private void processNormalTransactions(AccountOperation accountOperation, TransactionOperation operation, List<Transaction> transactionList) {
         // Calculer le total des montants
@@ -195,15 +223,13 @@ public class CronService {
     }
 
 
-
-
     public void checkFailedTransaction(int limit, int hoursAgo) {
         log.debug("### CronService.checkFailedTransaction()");
 
         Pageable pageable = PageRequest.of(0, limit);
 
         LocalDateTime hours = LocalDateTime.now().minusHours(hoursAgo);
-        List<Transaction> transactions = transactionRepository.findAllByStatus(TransactionStatus.FAILED, hours,pageable);
+        List<Transaction> transactions = transactionRepository.findAllByStatus(TransactionStatus.FAILED, hours, pageable);
 
         transactions.forEach(transaction -> {
             TransactionStatus status = statusService.getStatus(transaction);

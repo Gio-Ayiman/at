@@ -41,11 +41,6 @@ public class TransactionTestServiceV2 {
         transaction.setResponseCode(code);
         TransactionTest saved = transactionTestRepository.save(transaction);
 
-        if (saved.getStatus().equals(TransactionStatus.SUCCESS)) {
-            Sens sens = saved.getOperation().equals(TransactionOperation.PAYMENT) ? Sens.CREDIT : Sens.DEBIT;
-            publishUpdateBalanceEvent(saved, sens);
-        }
-
         if (saved.getOperation().equals(TransactionOperation.PAYMENT)) publishSendCallback(saved);
 
         return toResponse(saved);
@@ -61,11 +56,6 @@ public class TransactionTestServiceV2 {
             log.info("Aucune mise à jour effectuée.");
         }
     }
-
-    private void publishUpdateBalanceEvent(TransactionTest transactionTest, Sens sens) {
-        eventPublisher.publishEvent(new UpdateBalanceEvent(this, transactionTest.getAccountOperation(), transactionTest.getAmountReversed(), sens, transactionTest.isMerchantFinalTransaction()));
-    }
-
     private void publishSendCallback(TransactionTest transactionTest) {
         eventPublisher.publishEvent(new MerchantCallbackTestEvent(this, transactionTest));
     }
@@ -100,34 +90,5 @@ public class TransactionTestServiceV2 {
                 .operator(test.getOperator())
                 .internalReferenceId(test.getOperatorTransactionId())
                 .build();
-    }
-
-
-   /* public Object processWebTransaction(Transaction transaction, String failedRedirectionUrl, String redirectionUrl, Long nextSequenceValue, Double visaFees) {
-        log.debug("### TransactionTestServiceV2.processWebTransaction()");
-
-        TransactionUrl transactionUrl = transactionUrlMapper.toTransactionUrl(transaction, failedRedirectionUrl, redirectionUrl);
-        transactionUrl.setIsUsed(Boolean.FALSE);
-        transactionUrl.setIsOpened(Boolean.FALSE);
-
-        if (transaction.getService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
-            Double fees = BigDecimal.valueOf(visaFees)
-                    .setScale(2, RoundingMode.HALF_UP)
-                    .doubleValue();
-
-            transactionUrl.setFees(fees);
-        }
-
-        transactionUrlRepo.save(transactionUrl);
-
-        return WebUrlResponse.builder()
-                .url()
-                .merchantReferenceId(transactionUrl.getTransactionId())
-                .status(TransactionStatus.SUCCESS)
-                .statusCode(200)
-                .build();
-    }*/
-
-    public void triggerTransactionUrlTest(TransactionTest transactionTest) {
     }
 }
