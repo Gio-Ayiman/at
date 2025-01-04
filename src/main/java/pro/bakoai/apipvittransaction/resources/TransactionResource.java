@@ -57,7 +57,8 @@ public class TransactionResource {
 
     @PostMapping(value = "/transaction-url/validate/link")
     public ResponseEntity<Object> validateTransactionLink(@RequestParam String urlKey) {
-        Object object =transactionWebService.validateWebTransaction(urlKey, null, null);
+//        Object object =transactionWebService.validateWebTransaction(urlKey, null, null);
+        Object object = transactionWebService.validateWebTransaction(urlKey, null, null);
         return ResponseEntity.ok(object);
     }
 
