@@ -161,7 +161,7 @@ public class TransactionDispatcherService {
             transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
 
             Double currentBalance = Helper.getCurrentAccountBalance(entityManager, transaction.getAccountOperation());
-            Helper.checkMinAmount(transaction.getAmountSentToOperator(), currentBalance);
+            Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
 
             return transactionWebService.validateTransactionUrl(transaction);
         }
