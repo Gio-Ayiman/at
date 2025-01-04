@@ -9,7 +9,6 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
-import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
 
 import java.time.LocalDateTime;
@@ -139,10 +138,11 @@ public class TransactionDispatcherService {
             transaction = transactionUrl.get();
             pro.bakoai.apipvittransaction.enums.Operator operator = null;
 
-            if (customerAccountNumber != null)
+            if (customerAccountNumber != null) {
                 operator = Helper.getGabonRightOperator(customerAccountNumber);
-
-            if (operatorCode != null) operator = Operator.valueOf(operatorCode);
+                transaction.setMsisdn(customerAccountNumber);
+                transaction.setOperator(operator);
+            }
 
 
             if (transaction.getExpiresAt().isBefore(LocalDateTime.now()))
@@ -154,8 +154,6 @@ public class TransactionDispatcherService {
             Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
 
             transaction.setIsUsed(Boolean.TRUE);
-            transaction.setOperator(operator);
-            transaction.setMsisdn(customerAccountNumber);
             TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
             transaction.setFees(fees);
             transaction.setOpFees(opFees);
