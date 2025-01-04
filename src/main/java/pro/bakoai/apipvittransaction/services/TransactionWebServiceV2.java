@@ -13,7 +13,6 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.TransactionCharge;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackTestEvent;
@@ -91,10 +90,16 @@ public class TransactionWebServiceV2 {
             TransactionTest transactionTest = transactionUrlMapper.toTransactionTest(transactionUrl);
             TransactionTest saved = transactionTestRepository.save(transactionTest);
             if (saved.getOperation().equals(TransactionOperation.PAYMENT)) publishSendCallback(saved);
+
+            return WebUrlResponse.builder()
+                    .url(url)
+                    .statusCode(isFailed ? 400 : 200)
+                    .status(isFailed ? TransactionStatus.FAILED : TransactionStatus.SUCCESS)
+                    .merchantReferenceId(transactionUrl.getTransactionId())
+                    .build();
         }
 
-        if (!isTest)
-            transactionUrlRepo.save(transactionUrl);
+        transactionUrlRepo.save(transactionUrl);
 
         return WebUrlResponse.builder()
                 .url(url)
