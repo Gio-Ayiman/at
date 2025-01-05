@@ -21,7 +21,6 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class MerchantCallbackListener {
     private final CallbackService callbackService;
-    private final TransactionFinalRepository transactionFinalRepository;
     private final TransactionRepository transactionRepository;
 
     @EventListener
@@ -36,11 +35,12 @@ public class MerchantCallbackListener {
                 transaction.get().setMerchantResponseCode(callbackResponse1.getResponseCode());
                 transactionRepository.save(transaction.get());
             });
+
             return;
         }
 
 
-        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(event.getTransactionId());
+        /*Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(event.getTransactionId());
         if (transactionFinal.isPresent()) {
             CompletableFuture<CallbackResponse> callbackResponse = callbackService.sendCallback(transactionFinal.get());
 
@@ -48,7 +48,7 @@ public class MerchantCallbackListener {
                 transactionFinal.get().setMerchantResponseCode(callbackResponse1.getResponseCode());
                 transactionFinalRepository.save(transactionFinal.get());
             });
-        }
+        }*/
     }
 
 }
