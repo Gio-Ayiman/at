@@ -49,7 +49,13 @@ public class TransactionStatusUpdatedListener {
         }
 
         updated.setSms(event.getSms());
-        updated.setResponseCode(applicationProperties.getTransactionFailedCode());
+
+        if (event.getStatus().equals(TransactionStatus.SUCCESS)) {
+            updated.setResponseCode(applicationProperties.getTransactionSuccessCode());
+        } else {
+            updated.setResponseCode(applicationProperties.getTransactionFailedCode());
+        }
+
         transactionRepository.save(updated);
 
 
@@ -90,19 +96,10 @@ public class TransactionStatusUpdatedListener {
 
             if (transToSendCallback != null) {
                 try {
-                    eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT, transaction.isMerchantFinalTransaction()));
-                } catch (Exception e) {
-                    log.error("Error on updating balance", e);
-                }
-
-                try {
                     eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
                 } catch (Exception e) {
                     log.error("Error on sending callback to merchant", e);
                 }
-
-                if (transaction instanceof TransactionFinal trans)
-                    transactionFinalRepository.save(trans);
 
                 if (transaction instanceof Transaction trans)
                     transactionRepository.save(trans);
