@@ -9,19 +9,18 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
-import pro.bakoai.apipvittransaction.entities.AccountOperation;
-import pro.bakoai.apipvittransaction.entities.RepatriationTransaction;
-import pro.bakoai.apipvittransaction.entities.Transaction;
-import pro.bakoai.apipvittransaction.entities.TransactionTest;
+import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -36,6 +35,7 @@ public class CronService {
     private final StatusService statusService;
     private final RepatriationService repatriationService;
     private final TransactionTestRepository transactionTestRepository;
+    private final TransactionFinalRepository transactionFinalRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -249,5 +249,23 @@ public class CronService {
 
         Pageable pageable = PageRequest.of(0, limit);
         repatriationService.processWaitingRepatriation(pageable);
+    }
+
+    public void updateRealOperatorTransactionId(int limit) {
+        log.debug("### CronService.updateRealOperatorTransactionId({})", limit);
+
+        Pageable pageable = PageRequest.of(0, limit);
+
+        List<TransactionFinal> transactions = transactionFinalRepository.findAllByRealOperatorTransactionIdIsNull(pageable);
+
+        List<TransactionFinal> transactionsToUpdate = new ArrayList<>();
+
+        transactions.forEach(transaction -> {
+            String realOperatorId = statusService.getRealOperatorTransactionId(transaction);
+            transaction.setRealOperatorTransactionId(realOperatorId);
+            transactionsToUpdate.add(transaction);
+        });
+
+        transactionFinalRepository.saveAll(transactionsToUpdate);
     }
 }

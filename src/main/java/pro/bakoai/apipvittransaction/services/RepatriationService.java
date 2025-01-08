@@ -44,10 +44,8 @@ public class RepatriationService {
     private final AirtelService airtelService;
     private final MoovService moovService;
     private final RepatriationMapper repatriationMapper;
-    private final TransactionFinalRepository transactionFinalRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final TransactionRepository transactionRepository;
-    private final StatusService statusService;
 
     @PersistenceContext
     private EntityManager entityManager;

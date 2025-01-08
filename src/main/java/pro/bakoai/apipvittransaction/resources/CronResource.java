@@ -49,4 +49,11 @@ public class CronResource {
 
         return "repatriation processing successfully";
     }
+
+    @GetMapping("update-operator-transaction-id")
+    public String updateOperationTransactionId(@RequestParam int limit) {
+        cronService.updateRealOperatorTransactionId(limit);
+
+        return "Update success";
+    }
 }

@@ -49,6 +49,7 @@ public class TransactionStatusUpdatedListener {
         }
 
         updated.setSms(event.getSms());
+        updated.setRealOperatorTransactionId(event.getRealOperatorTransactionId());
 
         if (event.getStatus().equals(TransactionStatus.SUCCESS)) {
             updated.setResponseCode(applicationProperties.getTransactionSuccessCode());

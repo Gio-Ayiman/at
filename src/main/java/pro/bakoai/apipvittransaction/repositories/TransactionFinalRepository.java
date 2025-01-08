@@ -1,5 +1,6 @@
 package pro.bakoai.apipvittransaction.repositories;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
@@ -27,4 +28,5 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
 
     Optional<TransactionFinal> findByOperatorTransactionId(String transactionReference);
 
+    List<TransactionFinal> findAllByRealOperatorTransactionIdIsNull(Pageable pageable);
 }

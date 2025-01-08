@@ -16,12 +16,10 @@ import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
-import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
-import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
@@ -39,9 +37,7 @@ public class StatusService {
     private final VisaService visaService;
     private final Helper helper;
     private final TransactionRepository transactionRepository;
-    private final AccountOperationService accountOperationService;
     private final TransactionFinalRepository transactionFinalRepository;
-    private final TransactionMapper transactionMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     public void refreshStatus(String operatorTransactionId) {
@@ -142,7 +138,7 @@ public class StatusService {
             eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
         }
 
-        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transaction.getOperatorTransactionId(), status, null));
+        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transaction.getOperatorTransactionId(), status, transaction.getSms(),transaction.getRealOperatorTransactionId()));
     }
 
     private void moveAndDeleteTransaction(Transaction transaction) {
@@ -179,6 +175,26 @@ public class StatusService {
             case VISA_MASTERCARD -> {
                 if (transaction.getVisaReference() == null) return TransactionStatus.AMBIGUOUS;
                 return TransactionStatus.valueOf(visaService.getVisaStatus(transaction.getVisaReference()).getStatus());
+            }
+            default -> {
+                log.error("error on get status unknown operator");
+                throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
+            }
+        }
+    }
+
+    public String getRealOperatorTransactionId(AbstractTransaction transaction) {
+        switch (transaction.getOperator()) {
+            case AIRTEL_MONEY -> {
+                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation()).getRealReferenceId();
+            }
+            case MOOV_MONEY -> {
+                String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
+                return moovService.getStatus(transaction.getOperatorTransactionId(), reference).getRealReferenceId();
+            }
+            case VISA_MASTERCARD -> {
+                if (transaction.getVisaReference() == null) return TransactionStatus.AMBIGUOUS.name();
+                return visaService.getVisaStatus(transaction.getVisaReference()).getRealReferenceId();
             }
             default -> {
                 log.error("error on get status unknown operator");
