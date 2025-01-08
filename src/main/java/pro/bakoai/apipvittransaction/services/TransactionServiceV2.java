@@ -80,6 +80,7 @@ public class TransactionServiceV2 {
             TransactionStatus status = TransactionStatus.valueOf(response.getStatus());
             saved.setStatus(status);
             saved.setUpdatedAt(LocalDateTime.now());
+            saved.setSms(response.getMessage());
             saved = transactionRepository.save(saved);
         }
 
@@ -134,9 +135,10 @@ public class TransactionServiceV2 {
         String message = String.format(Message.PAYMENT_PENDING, transaction.getTransactionId());
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            message = response.getStatus().equals(TransactionStatus.SUCCESS.name()) ?
+            /*message = response.getStatus().equals(TransactionStatus.SUCCESS.name()) ?
                     String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId()) :
-                    String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
+                    String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());*/
+            message = response.getMessage();
         }
         return message;
     }
