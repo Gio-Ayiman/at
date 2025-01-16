@@ -10,15 +10,21 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
+import pro.bakoai.apipvittransaction.http.services.AirtelService;
+import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +42,8 @@ public class CronService {
     private final RepatriationService repatriationService;
     private final TransactionTestRepository transactionTestRepository;
     private final TransactionFinalRepository transactionFinalRepository;
+    private final TransactionMapper transactionMapper;
+    private final TransactionServiceV2 transactionService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -48,57 +56,6 @@ public class CronService {
             Helper.resetSequence(entityManager, sequenceName, 1L);
         }
     }
-
-
-    /*@Transactional
-    public void updateAccountBalance(int limit) {
-        log.debug("CronService.updateAccountBalance");
-        Pageable pageable = PageRequest.of(0, limit);
-
-        List<Transaction> transactions = transactionRepository.findByStatusAndCheckedSorted(TransactionStatus.SUCCESS, false, pageable);
-
-        Map<TransactionOperation, List<Transaction>> groupedTransactions = transactions.stream()
-                .collect(Collectors.groupingBy(Transaction::getOperation));
-
-        groupedTransactions.forEach((operation, transactionList) -> {
-            if (operation == TransactionOperation.GIVE_CHANGE || operation == TransactionOperation.PAYMENT) {
-
-                Map<AccountOperation, List<Transaction>> groupByAccountOperation =
-
-                double totalAmount = transactionList.stream().mapToDouble(Transaction::getAmountReversed).sum();
-                String transactionIds = transactionList.stream()
-                        .map(Transaction::getOperatorTransactionId)
-                        .collect(Collectors.joining(", "));
-
-                Sens sens = operation.equals(TransactionOperation.GIVE_CHANGE) ? Sens.DEBIT : Sens.CREDIT;
-
-                AccountOperation accountOperation = transactionList.get(0).getAccountOperation();
-                boolean isMerchantFinalTransaction = transactionList.stream().anyMatch(Transaction::isMerchantFinalTransaction);
-
-                proceedUpdate(accountOperation, totalAmount, sens, isMerchantFinalTransaction, transactionIds, operation);
-
-                transactionList.forEach(transaction -> transaction.setChecked(true));
-                transactionRepository.saveAll(transactionList);
-            }
-        });
-
-        List<RepatriationTransaction> repatriationTransactions = repatriationService.getAllUncheckedRepatriation(pageable);
-
-        Map<String, List<RepatriationTransaction>> groupedByAccounts = repatriationTransactions.stream()
-                        .collect(Collectors.groupingBy(RepatriationTransaction::getAccountOperationCode));
-
-        groupedByAccounts.forEach((account, repatriations) ->  {
-            AccountOperation accountOperation = repatriationService.getAccountOperation(account);
-            double totalAmount = repatriations.stream().mapToDouble(RepatriationTransaction::getAmount).sum();
-            String transactionIds = repatriations.stream()
-                    .map(RepatriationTransaction::getRepatriationTransactionId)
-                    .collect(Collectors.joining(", "));
-
-            proceedUpdate(accountOperation, totalAmount, Sens.DEBIT, false, transactionIds, TransactionOperation.GIVE_CHANGE);
-            repatriations.forEach(repatriationTransaction -> repatriationTransaction.setChecked(true));
-            repatriationService.saveAll(repatriations);
-        });
-    }*/
 
 
     public void proceedUpdate(AccountOperation accountOperation, Double amount, Sens sens, boolean isMerchantFinalTransaction, String transactionIds, TransactionOperation operation) {
@@ -267,5 +224,41 @@ public class CronService {
         });
 
         transactionFinalRepository.saveAll(transactionsToUpdate);
+    }
+
+    public void proceedPVitAirtelCommission(int limit, String phoneNumber, String type) {
+        log.info("### CronService.proceedPVitAirtelCommission({}, {})", limit, phoneNumber);
+
+        Pageable pageable = PageRequest.of(0, limit);
+
+        LocalDateTime startDate = LocalDateTime.now().minusDays(1).with(LocalTime.MIN);
+        LocalDateTime endDate = LocalDateTime.now().minusDays(1).with(LocalTime.MAX);
+
+        List<TransactionFinal> transactions = transactionFinalRepository.findAllByOperatorAndCommissionCheckedAndTransactionDateBetween(Operator.AIRTEL_MONEY, false, startDate, endDate, pageable);
+
+        Double amount = transactions.stream()
+                .mapToDouble(TransactionFinal::getAmount)
+                .sum();
+
+        Long nextVal = Helper.getSequenceNextVal(entityManager, SequenceName.COMMISSION_REF_SEQ.getValue());
+        String ref = Helper.generateComRef(nextVal);
+
+        DisbursementAirtelRequest request = DisbursementAirtelRequest.builder()
+                .xCountry("GA")
+                .currency("CFA")
+                .amount(amount)
+                .type(type)
+                .msisdn(phoneNumber)
+                .transactionId(ref)
+                .reference(ref)
+                .build();
+
+        DisbursementResponse response = transactionService.proceedDisbursementAirtel(request);
+
+        if (response.getStatus().getStatus().equals(TransactionStatus.SUCCESS)) {
+            transactions.forEach(transaction -> transaction.setCommissionChecked(true));
+            transactionFinalRepository.saveAll(transactions);
+        }
+
     }
 }

@@ -202,6 +202,15 @@ public class Helper {
                 .executeUpdate();
     }
 
+    public static String generateComRef(Long number) {
+        LocalDate now = LocalDate.now();
+        String ref = generateRef(number);
+
+        return Const.COMMISSION_REF_CODE
+                .concat(DateUtils.toLocalDateOfPattern(now, DateTimeFormatterPattern.ddMMYY))
+                .concat(ref);
+    }
+
     public static String generateRef(Long number) {
         if (number < DIX) return "00000" + number;
         if (number < CENT) return "0000" + number;

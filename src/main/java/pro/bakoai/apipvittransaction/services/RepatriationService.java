@@ -450,49 +450,55 @@ public class RepatriationService {
 
 
         transactions.forEach(transaction -> {
-            Operator operator = Helper.getGabonRightOperator(transaction.getPhoneNumber());
+            try {
+                Operator operator = Helper.getGabonRightOperator(transaction.getPhoneNumber());
 
-            if (operator != Operator.UNKNOWN) {
+                if (operator != Operator.UNKNOWN) {
 
-                String transType = getType(transaction.getAccount());
+                    String transType = getType(transaction.getAccount());
 
-                transaction.setStatus(RepatriationStatus.PENDING.name());
-                repatriationTransactionRepository.save(transaction);
+                    transaction.setStatus(RepatriationStatus.PENDING.name());
+                    repatriationTransactionRepository.save(transaction);
 
-                switch (operator) {
-                    case AIRTEL_MONEY -> {
-                        log.info("AIRTEL REPATRIATION {}", transaction.getRepatriationTransactionId());
-                        DisbursementResponse response = airtelRepatriation(transaction.getAccount().getAccountNumber(), transaction.getAmount(), transType, transaction.getRepatriationTransactionId());
+                    switch (operator) {
+                        case AIRTEL_MONEY -> {
+                            log.info("AIRTEL REPATRIATION {}", transaction.getRepatriationTransactionId());
+                            DisbursementResponse response = airtelRepatriation(transaction.getAccount().getAccountNumber(), transaction.getAmount(), transType, transaction.getRepatriationTransactionId());
 
-                        if (response.getStatus() != null) {
-                            transaction.setStatus(response.getStatus().getStatus().name());
-                            if (transaction.getRepatriationMode().equals(RepatriationMode.MANUAL) && !response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS)) {
-                                RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(transaction.getRepatriationRequestReference()).orElseThrow();
-                                repatriationRequest.setStatus(response.getStatus().getStatus().name());
-                                repatriationRequestRepository.save(repatriationRequest);
+                            if (response.getStatus() != null) {
+                                transaction.setStatus(response.getStatus().getStatus().name());
+                                if (transaction.getRepatriationMode().equals(RepatriationMode.MANUAL) && !response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS)) {
+                                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(transaction.getRepatriationRequestReference()).orElseThrow();
+                                    repatriationRequest.setStatus(response.getStatus().getStatus().name());
+                                    repatriationRequestRepository.save(repatriationRequest);
+                                }
+                            } else {
+                                transaction.setStatus(RepatriationStatus.AMBIGUOUS.name());
                             }
-                        } else {
-                            transaction.setStatus(RepatriationStatus.AMBIGUOUS.name());
+
                         }
+                        case MOOV_MONEY -> {
+                            log.info("MOOV REPATRIATION {}", transaction.getRepatriationTransactionId());
+                            TransactionMoovResponse response = moovRepatriation(transaction.getAccount().getAccountNumber(), transaction.getAmount(), transaction.getRepatriationRequestReference(), transaction.getRepatriationTransactionId());
 
-                    }
-                    case MOOV_MONEY -> {
-                        log.info("MOOV REPATRIATION {}", transaction.getRepatriationTransactionId());
-                        TransactionMoovResponse response = moovRepatriation(transaction.getAccount().getAccountNumber(), transaction.getAmount(), transaction.getRepatriationRequestReference(), transaction.getRepatriationTransactionId());
-
-                        if (response.getStatus() != null) {
-                            transaction.setStatus(response.getStatus());
-                            if (transaction.getRepatriationMode().equals(RepatriationMode.MANUAL) && !response.getStatus().equals(RepatriationStatus.AMBIGUOUS.name())) {
-                                RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(transaction.getRepatriationRequestReference()).orElseThrow();
-                                repatriationRequest.setStatus(response.getStatus());
-                                repatriationRequestRepository.save(repatriationRequest);
+                            if (response.getStatus() != null) {
+                                transaction.setStatus(response.getStatus());
+                                if (transaction.getRepatriationMode().equals(RepatriationMode.MANUAL) && !response.getStatus().equals(RepatriationStatus.AMBIGUOUS.name())) {
+                                    RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(transaction.getRepatriationRequestReference()).orElseThrow();
+                                    repatriationRequest.setStatus(response.getStatus());
+                                    repatriationRequestRepository.save(repatriationRequest);
+                                }
+                            } else {
+                                transaction.setStatus(RepatriationStatus.AMBIGUOUS.name());
                             }
-                        } else {
-                            transaction.setStatus(RepatriationStatus.AMBIGUOUS.name());
-                        }
 
+                        }
                     }
+                    repatriationTransactionRepository.save(transaction);
                 }
+            } catch (Exception e) {
+                log.error("An exception occurred on cron repatriation", e);
+                transaction.setStatus(TransactionStatus.AMBIGUOUS.name());
                 repatriationTransactionRepository.save(transaction);
             }
         });

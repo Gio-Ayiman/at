@@ -165,6 +165,9 @@ public abstract class AbstractTransaction {
     @Column(name = "CHECKED")
     protected boolean checked;
 
+    @Column(name = "COMMISSION_CHECKED")
+    protected boolean commissionChecked;
+
     @Column(name = "REAL_OPERATOR_TRANSACTION_ID")
     protected String realOperatorTransactionId;
 }

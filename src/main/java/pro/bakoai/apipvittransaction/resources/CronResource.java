@@ -56,4 +56,11 @@ public class CronResource {
 
         return "Update success";
     }
+
+    @GetMapping("process-commission")
+    public String proceedCommission(@RequestParam int limit, @RequestParam String phoneNumber, @RequestParam String type) {
+        cronService.proceedPVitAirtelCommission(limit, phoneNumber, type);
+
+        return "Commission proceed successfully";
+    }
 }

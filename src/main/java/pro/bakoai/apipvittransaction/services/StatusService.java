@@ -91,7 +91,7 @@ public class StatusService {
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
                 return airtelService
-                        .getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation())
+                        .getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C")
                         .getStatus()
                         .name();
             }
@@ -147,7 +147,7 @@ public class StatusService {
         transactionRepository.delete(transaction);*/
     }
 
-    public TransactionStatus getStatus(String repatriationTransactionId, Operator operator, TransactionOperation operation) {
+    /*public TransactionStatus getStatus(String repatriationTransactionId, Operator operator, TransactionOperation operation) {
         switch (operator) {
             case AIRTEL_MONEY -> {
                 return airtelService.getAirtelStatus(repatriationTransactionId, "GABON", "CFA", operation).getStatus();
@@ -161,12 +161,12 @@ public class StatusService {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
             }
         }
-    }
+    }*/
 
     public TransactionStatus getStatus(AbstractTransaction transaction) {
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
-                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation()).getStatus();
+                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C").getStatus();
             }
             case MOOV_MONEY -> {
                 String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
@@ -186,7 +186,7 @@ public class StatusService {
     public String getRealOperatorTransactionId(AbstractTransaction transaction) {
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
-                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation()).getRealReferenceId();
+                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C").getRealReferenceId();
             }
             case MOOV_MONEY -> {
                 String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());

@@ -4,6 +4,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 
@@ -29,4 +30,8 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
     Optional<TransactionFinal> findByOperatorTransactionId(String transactionReference);
 
     List<TransactionFinal> findAllByRealOperatorTransactionIdIsNull(Pageable pageable);
+
+    List<TransactionFinal> findAllByOperatorAndCommissionChecked(Operator operator, boolean b);
+
+    List<TransactionFinal> findAllByOperatorAndCommissionCheckedAndTransactionDateBetween(Operator operator, boolean b, LocalDateTime startDate, LocalDateTime endDate, Pageable pageable);
 }

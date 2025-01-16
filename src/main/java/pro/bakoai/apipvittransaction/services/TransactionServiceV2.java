@@ -42,7 +42,7 @@ public class TransactionServiceV2 {
     private final MoovService moovService;
     private final TransactionFinalRepository transactionFinalRepository;
 
-    
+
     public Object processAirtelTransaction(Transaction transaction) {
         Transaction saved = transactionRepository.save(transaction);
 
@@ -81,6 +81,7 @@ public class TransactionServiceV2 {
             saved.setStatus(status);
             saved.setUpdatedAt(LocalDateTime.now());
             saved.setSms(response.getMessage());
+            saved.setRealOperatorTransactionId(response.getTransactionId());
             saved = transactionRepository.save(saved);
         }
 
@@ -135,11 +136,10 @@ public class TransactionServiceV2 {
         String message = String.format(Message.PAYMENT_PENDING, transaction.getTransactionId());
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            /*message = response.getStatus().equals(TransactionStatus.SUCCESS.name()) ?
-                    String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId()) :
-                    String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());*/
-            message = response.getMessage();
+            message = response.getStatus().equals("SUCCESS") ? (response.getMessage() != null ? response.getMessage() : String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId())) :
+                    String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
         }
+
         return message;
     }
 
@@ -151,5 +151,9 @@ public class TransactionServiceV2 {
             transactionFinalRepository.save(transactionFinal.get());
         }
 
+    }
+
+    public DisbursementResponse proceedDisbursementAirtel(DisbursementAirtelRequest request) {
+        return airtelService.disbursement(request, request.getXCountry(), request.getCurrency());
     }
 }
