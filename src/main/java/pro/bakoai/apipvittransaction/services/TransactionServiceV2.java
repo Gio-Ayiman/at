@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.services;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -43,6 +45,9 @@ public class TransactionServiceV2 {
     private final MoovService moovService;
     private final TransactionFinalRepository transactionFinalRepository;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
 
     public Object processAirtelTransaction(Transaction transaction) {
         if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
@@ -71,7 +76,7 @@ public class TransactionServiceV2 {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
         AccountOperation accountOperation = saved.getAccountOperation();
 
-        if (Helper.isRepatriationAccountIsMerchant(accountOperation)) {
+        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);

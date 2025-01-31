@@ -24,6 +24,6 @@ public class TypeTransaction {
     private boolean isActive;
 
     @ManyToMany(mappedBy = "typeTransactions")
-    private List<AccountOperation> accountOperations;
+    private List<Operator> operators;
 
 }

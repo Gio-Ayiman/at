@@ -83,7 +83,7 @@ public class RepatriationService {
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND));
 
         if (accountOperation.isAutoRepatriation()) {
-            if (!Helper.isRepatriationAccountIsMerchant(accountOperation)) {
+            if (!Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
                 RepatriationAccount repatriationAccount = accountOperation.getRepatriationAccount();
                 proceedRepatriation(
                         accountOperation,

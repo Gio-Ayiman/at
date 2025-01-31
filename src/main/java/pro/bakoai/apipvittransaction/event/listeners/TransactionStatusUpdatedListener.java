@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.event.listeners;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -31,6 +33,9 @@ public class TransactionStatusUpdatedListener {
     private final ApplicationEventPublisher eventPublisher;
     private final ApplicationProperties applicationProperties;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     @EventListener
     public void onTransactionStatusUpdated(TransactionStatusUpdatedEvent event) {
         log.info("Processing TransactionStatusUpdatedEvent for transaction: {}", event.getTransactionId());
@@ -42,7 +47,7 @@ public class TransactionStatusUpdatedListener {
 
         if (proceedIfCallbackHasAlreadySent(updated, event.getStatus())) return;
 
-        if (Helper.isRepatriationAccountIsMerchant(updated.getAccountOperation())) {
+        if (Helper.isRepatriationAccountIsMerchant(entityManager, updated.getAccountOperation())) {
             updated.setChecked(true);
         }
 

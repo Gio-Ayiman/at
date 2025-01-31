@@ -1,11 +1,10 @@
 package pro.bakoai.apipvittransaction.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+
+import java.util.List;
 
 @Getter
 @Setter
@@ -24,4 +23,12 @@ public class Operator {
 
     @Column(name = "ACTIVE")
     private boolean active;
+
+    @ManyToMany
+    @JoinTable(
+            name = "operation_account_type_transaction",
+            joinColumns = @JoinColumn(name = "operation_account_id"),
+            inverseJoinColumns = @JoinColumn(name = "type_transaction_id")
+    )
+    private List<TypeTransaction> typeTransactions;
 }

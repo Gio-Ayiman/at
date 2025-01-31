@@ -71,11 +71,7 @@ public class AccountOperation {
     @Column(name = "MERCHANT_ACCOUNT_NUMBER")
     private String merchantAccountNumber;
 
-    @ManyToMany
-    @JoinTable(
-            name = "operation_account_type_transaction",
-            joinColumns = @JoinColumn(name = "operation_account_id"),
-            inverseJoinColumns = @JoinColumn(name = "type_transaction_id")
-    )
-    private List<TypeTransaction> typeTransactions;
+    @ManyToOne
+    @JoinColumn(name = "operator_id", referencedColumnName = "id")
+    private Operator operator;
 }

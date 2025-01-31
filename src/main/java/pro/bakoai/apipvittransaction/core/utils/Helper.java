@@ -1,6 +1,7 @@
 package pro.bakoai.apipvittransaction.core.utils;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
@@ -41,6 +42,7 @@ public class Helper {
     private static final int MILLE = 1000;
     private static final int DIX_MILLE = 10000;
     private static final int CENT_MILLE = 100000;
+
 
     private static final List<String> MOOV_PREFIX_PHONE_NUMBERS = Arrays.asList(
             "24166", "24165", "24162", "24160", "066", "065", "062", "060"
@@ -247,12 +249,27 @@ public class Helper {
     }
 
 
-    public static Boolean isRepatriationAccountIsMerchant(AccountOperation accountOperation) {
+    public static Boolean isRepatriationAccountIsMerchant(EntityManager entityManager, AccountOperation accountOperation) {
         if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive() && accountOperation.isAutoRepatriation())
             return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
 
-        return accountOperation.getTypeTransactions().stream()
-                .anyMatch(typeTransaction -> typeTransaction.getName().equalsIgnoreCase(TransactionOperation.PHYSICAL_PAYMENT.name()));
+        return supportsPhysicalPayment(entityManager, accountOperation.getId());
+    }
+
+    private static Boolean supportsPhysicalPayment(EntityManager entityManager, Long accountId) {
+        String sql = """
+                    SELECT tt.name FROM type_transaction tt
+                    JOIN operator_type_transaction ott ON ott.type_transaction_id = tt.id
+                    JOIN operation_account_type_transaction oatt ON oatt.operator_type_transaction_id = ott.id
+                    WHERE oatt.operation_account_id = :accountId
+                """;
+
+        Query query = entityManager.createNativeQuery(sql);
+        query.setParameter("accountId", accountId);
+
+        List<String> transactionNames = query.getResultList();
+
+        return transactionNames.stream().anyMatch(name -> name.equalsIgnoreCase("PHYSICAL_PAYMENT"));
     }
 
     public static String getPhoneNumberOfRepatriationAccountFromOperationAccount(AccountOperation accountOperation) {
@@ -497,26 +514,26 @@ public class Helper {
 
     }
 
-    public static void checkAccountBalance(AbstractTransaction transaction, AccountOperation accountOperation, Double fees, Double opFees, Double currentAccountBalance) {
+    public static void checkAccountBalance(AbstractTransaction transaction, AccountOperation accountOperation, Double fees, Double opFees, Double currentAccountBalance, EntityManager entityManager) {
         log.info("Current account balance {}", currentAccountBalance);
         log.info("transaction amount {}", transaction.getAmount());
 
-        if (isRepatriationAccountIsMerchant(accountOperation)) return;
+        if (isRepatriationAccountIsMerchant(entityManager, accountOperation)) return;
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount()  > currentAccountBalance)) {
+            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount() > currentAccountBalance)) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
 
-            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount()  + opFees) > currentAccountBalance)) {
+            if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + opFees) > currentAccountBalance)) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
 
-            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount()  + fees + opFees) > currentAccountBalance)) {
+            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.MERCHANT)) && ((transaction.getAmount() + fees + opFees) > currentAccountBalance)) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
 
-            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && ((transaction.getAmount()  + fees) > currentAccountBalance)) {
+            if ((!transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && ((transaction.getAmount() + fees) > currentAccountBalance)) {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
             }
         }
@@ -575,14 +592,13 @@ public class Helper {
 
     public static String formatBalanceLogContent(String accountOperationCode, String transactionIds, Double totalAmount, Sens sens, TransactionOperation operation) {
         return "[" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + "] "
-                + accountOperationCode + " | Transactions: " + transactionIds + " | Total Amount: " + totalAmount + " | " + sens +  " | " + operation;
+                + accountOperationCode + " | Transactions: " + transactionIds + " | Total Amount: " + totalAmount + " | " + sens + " | " + operation;
     }
 
     public static String getFilePath(LogFile logFile) {
         return logFile.getParentDir() + File.separator + logFile.getSubDir() + File.separator + logFile.getFilePrefix() + "_"
                 + LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyy")) + "." + logFile.getExt();
     }
-
 
 
 }
