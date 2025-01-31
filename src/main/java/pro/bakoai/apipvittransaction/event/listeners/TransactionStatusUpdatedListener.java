@@ -11,13 +11,11 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
-import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
-import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
@@ -44,7 +42,7 @@ public class TransactionStatusUpdatedListener {
 
         if (proceedIfCallbackHasAlreadySent(updated, event.getStatus())) return;
 
-        if (Helper.isRepatriationAccountIsMoovMerchant(updated.getAccountOperation())) {
+        if (Helper.isRepatriationAccountIsMerchant(updated.getAccountOperation())) {
             updated.setChecked(true);
         }
 

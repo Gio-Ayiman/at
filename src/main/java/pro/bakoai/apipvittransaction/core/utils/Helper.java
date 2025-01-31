@@ -4,7 +4,6 @@ import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
-import org.hibernate.property.access.internal.PropertyAccessStrategyNoopImpl;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.LogFile;
@@ -30,7 +29,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
 
 @Component
 @Slf4j
@@ -249,11 +247,12 @@ public class Helper {
     }
 
 
-    public static Boolean isRepatriationAccountIsMoovMerchant(AccountOperation accountOperation) {
+    public static Boolean isRepatriationAccountIsMerchant(AccountOperation accountOperation) {
         if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive() && accountOperation.isAutoRepatriation())
             return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
 
-        return false;
+        return accountOperation.getTypeTransactions().stream()
+                .anyMatch(typeTransaction -> typeTransaction.getName().equalsIgnoreCase(TransactionOperation.PHYSICAL_PAYMENT.name()));
     }
 
     public static String getPhoneNumberOfRepatriationAccountFromOperationAccount(AccountOperation accountOperation) {
@@ -502,7 +501,7 @@ public class Helper {
         log.info("Current account balance {}", currentAccountBalance);
         log.info("transaction amount {}", transaction.getAmount());
 
-        if (isRepatriationAccountIsMoovMerchant(accountOperation)) return;
+        if (isRepatriationAccountIsMerchant(accountOperation)) return;
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount()  > currentAccountBalance)) {

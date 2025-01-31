@@ -298,7 +298,7 @@ public class TransactionService {
     private TransactionInstantResponse moovTransaction(Transaction transaction, Double amount, AccountOperation accountOperation, TransactionCharge chargeOwner) {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner);
 
-        if (Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
+        if (Helper.isRepatriationAccountIsMerchant(accountOperation)) {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, transaction.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner, phoneNumber);

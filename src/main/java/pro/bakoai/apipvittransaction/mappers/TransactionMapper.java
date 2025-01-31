@@ -6,6 +6,7 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
+import pro.bakoai.apipvittransaction.entities.request.MerchantRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionCharge;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -88,6 +89,14 @@ public class TransactionMapper {
         }
         String transactionId = Helper.generateTransactionIdForAirtel(transaction.getTransactionId(), transaction.getAccountOperation().getMerchant().getNickname());
 
+        MerchantRequest merchant = null;
+
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            merchant = MerchantRequest.builder()
+                    .msisdn(transaction.getAccountOperation().getMerchantAccountNumber())
+                    .build();
+        }
+
         return CollectionAirtelRequest.builder()
                 .msisdn(transaction.getMsisdn())
                 .reference(transactionId)
@@ -95,6 +104,7 @@ public class TransactionMapper {
                 .currency(transaction.getCurrency())
                 .country(transaction.getCountry())
                 .transactionId(transaction.getOperatorTransactionId())
+                .merchant(merchant)
                 .build();
     }
 

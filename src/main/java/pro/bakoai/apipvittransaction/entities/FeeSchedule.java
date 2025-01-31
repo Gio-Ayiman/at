@@ -50,5 +50,4 @@ public class FeeSchedule {
 
     @Column (name = "TYPE_TRANSACTION_CODE")
     private String typeTransactionCode;
-
 }

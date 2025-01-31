@@ -17,6 +17,7 @@ import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.enums.TransactionType;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
@@ -44,6 +45,13 @@ public class TransactionServiceV2 {
 
 
     public Object processAirtelTransaction(Transaction transaction) {
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            log.info("AIRTEL MERCHANT TRANSACTION");
+            transaction.setType(TransactionType.B2B);
+            transaction.setMerchantFinalTransaction(Boolean.TRUE);
+            transaction.setChecked(Boolean.TRUE);
+        }
+
         Transaction saved = transactionRepository.save(transaction);
 
         switch (saved.getOperation()) {
@@ -63,7 +71,7 @@ public class TransactionServiceV2 {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
         AccountOperation accountOperation = saved.getAccountOperation();
 
-        if (Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
+        if (Helper.isRepatriationAccountIsMerchant(accountOperation)) {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
@@ -93,6 +101,7 @@ public class TransactionServiceV2 {
     private Object giveChangeTransaction(Transaction transaction) {
 
         DisbursementAirtelRequest disbursementRequest = transactionMapper.toDisbursementAirtelRequest(transaction);
+
         DisbursementResponse response = airtelService.disbursement(disbursementRequest, transaction.getCountry(), transaction.getCurrency());
 
 

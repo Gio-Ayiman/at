@@ -1,10 +1,9 @@
 package pro.bakoai.apipvittransaction.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
+
+import java.util.List;
 
 @Entity
 @Table(name = "TYPE_TRANSACTIONS")
@@ -24,5 +23,7 @@ public class TypeTransaction {
     @Column(name = "ACTIVE")
     private boolean isActive;
 
+    @ManyToMany(mappedBy = "typeTransactions")
+    private List<AccountOperation> accountOperations;
 
 }

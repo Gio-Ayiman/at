@@ -11,6 +11,7 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
