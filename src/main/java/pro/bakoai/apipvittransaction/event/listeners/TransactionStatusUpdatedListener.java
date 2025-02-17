@@ -63,13 +63,13 @@ public class TransactionStatusUpdatedListener {
 
 
         try {
-            if (event.getStatus().equals(TransactionStatus.SUCCESS) && transactionToSendCallback.getOperation().equals(TransactionOperation.PAYMENT)) {
+            if (event.getStatus().equals(TransactionStatus.SUCCESS) && transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
                 eventPublisher.publishEvent(new RepatriationInitiatedEvent(
                         this,
-                        transactionToSendCallback.getAccountOperation().getCode(),
-                        transactionToSendCallback.getAmountReversed(),
-                        transactionToSendCallback.getOperatorTransactionId(),
-                        transactionToSendCallback.getAccountOperation().getBalance() - transaction.getAmountReversed()
+                        transaction.getAccountOperation().getCode(),
+                        transaction.getAmountReversed(),
+                        transaction.getOperatorTransactionId(),
+                        transaction.getAccountOperation().getBalance() - transaction.getAmountReversed()
                 ));
             }
 
@@ -78,7 +78,7 @@ public class TransactionStatusUpdatedListener {
         }
 
         try {
-            eventPublisher.publishEvent(new MerchantCallbackEvent(this, transactionToSendCallback.getOperatorTransactionId()));
+            eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
         } catch (Exception e) {
             log.error("Error on sending callback to merchant", e);
         }

@@ -60,7 +60,7 @@ public class TransactionServiceV2 {
         Transaction saved = transactionRepository.save(transaction);
 
         switch (saved.getOperation()) {
-            case PAYMENT -> {
+            case PAYMENT, PHYSICAL_PAYMENT -> {
                 return paymentTransaction(saved);
             }
             case GIVE_CHANGE -> {
