@@ -154,11 +154,20 @@ public abstract class AbstractTransaction {
     protected Boolean repatriationIsDone;
 
     @Column(name = "IS_MERCHANT_FINAL_TRANSACTION")
-    protected boolean isMerchantFinalTransaction;
+    protected boolean merchantFinalTransaction;
 
     @Column(name = "RESPONSE_CODE")
     protected Integer responseCode;
 
     @Column(name = "MERCHANT_RESPONSE_CODE")
     protected Integer merchantResponseCode;
+
+    @Column(name = "CHECKED")
+    protected boolean checked;
+
+    @Column(name = "COMMISSION_CHECKED")
+    protected boolean commissionChecked;
+
+    @Column(name = "REAL_OPERATOR_TRANSACTION_ID")
+    protected String realOperatorTransactionId;
 }

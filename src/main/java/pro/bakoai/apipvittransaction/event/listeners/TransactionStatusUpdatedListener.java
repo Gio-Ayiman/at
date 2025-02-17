@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.event.listeners;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -7,16 +9,15 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
-import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
-import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
@@ -32,6 +33,9 @@ public class TransactionStatusUpdatedListener {
     private final ApplicationEventPublisher eventPublisher;
     private final ApplicationProperties applicationProperties;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     @EventListener
     public void onTransactionStatusUpdated(TransactionStatusUpdatedEvent event) {
         log.info("Processing TransactionStatusUpdatedEvent for transaction: {}", event.getTransactionId());
@@ -39,31 +43,23 @@ public class TransactionStatusUpdatedListener {
         Transaction transaction = transactionRepository.findByOperatorTransactionId(event.getTransactionId())
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND));
         Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, event.getStatus(), "CALLBACK");
-        TransactionFinal transactionFinal = null;
 
         if (proceedIfCallbackHasAlreadySent(updated, event.getStatus())) return;
 
-        if (event.getStatus().equals(TransactionStatus.SUCCESS)) {
-            transactionFinal = transactionMapper.toTransactionFinal(updated);
-            transactionFinal.setSms(event.getSms());
-            transactionFinal.setResponseCode(applicationProperties.getTransactionSuccessCode());
-            transactionFinalRepository.save(transactionFinal);
-            transactionRepository.deleteById(updated.getId());
-
-            try {
-                eventPublisher.publishEvent(new UpdateBalanceEvent(this, transactionFinal.getAccountOperation(), transactionFinal.getAmountReversed(), Sens.CREDIT, transaction.isMerchantFinalTransaction()));
-            } catch (Exception e) {
-                log.error("Error on updating balance", e);
-            }
-
-
-        } else {
-            updated.setSms(event.getSms());
-            updated.setResponseCode(applicationProperties.getTransactionFailedCode());
-            transactionRepository.save(updated);
+        if (Helper.isRepatriationAccountIsMerchant(entityManager, updated.getAccountOperation())) {
+            updated.setChecked(true);
         }
 
-        AbstractTransaction transactionToSendCallback = transactionFinal != null ? transactionFinal : updated;
+        updated.setSms(event.getSms());
+        updated.setRealOperatorTransactionId(event.getRealOperatorTransactionId());
+
+        if (event.getStatus().equals(TransactionStatus.SUCCESS)) {
+            updated.setResponseCode(applicationProperties.getTransactionSuccessCode());
+        } else {
+            updated.setResponseCode(applicationProperties.getTransactionFailedCode());
+        }
+
+        transactionRepository.save(updated);
 
 
         try {
@@ -103,19 +99,10 @@ public class TransactionStatusUpdatedListener {
 
             if (transToSendCallback != null) {
                 try {
-                    eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT, transaction.isMerchantFinalTransaction()));
-                } catch (Exception e) {
-                    log.error("Error on updating balance", e);
-                }
-
-                try {
                     eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
                 } catch (Exception e) {
                     log.error("Error on sending callback to merchant", e);
                 }
-
-                if (transaction instanceof TransactionFinal trans)
-                    transactionFinalRepository.save(trans);
 
                 if (transaction instanceof Transaction trans)
                     transactionRepository.save(trans);

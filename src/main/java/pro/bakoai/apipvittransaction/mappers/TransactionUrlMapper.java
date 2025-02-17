@@ -1,9 +1,9 @@
 package pro.bakoai.apipvittransaction.mappers;
 
 import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.consts.Environment;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
-import pro.bakoai.apipvittransaction.enums.Operator;
 
 @Component
 public class TransactionUrlMapper {
@@ -45,7 +45,7 @@ public class TransactionUrlMapper {
                 .callbackContentType(transaction.getCallbackContentType())
                 .accountOperation(accountOperation)
                 .transactionDate(transaction.getTransactionDate())
-                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .merchantResponseCode(transaction.getMerchantResponseCode())
                 .responseCode(transaction.getResponseCode())
                 .build();
@@ -89,9 +89,11 @@ public class TransactionUrlMapper {
                 .callbackContentType(transaction.getCallbackContentType())
                 .accountOperation(transaction.getAccountOperation())
                 .transactionDate(transaction.getTransactionDate())
-                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .merchantResponseCode(transaction.getMerchantResponseCode())
                 .responseCode(transaction.getResponseCode())
+                .amountSentToOperator(transaction.getAmountSentToOperator())
+                .amountReversed(transaction.getAmountReversed())
                 .build();
     }
 
@@ -121,6 +123,7 @@ public class TransactionUrlMapper {
                 .failedRedirectionUrlCode(transactionUrl.getFailedRedirectionUrlCode())
                 .redirectionUrlCode(transactionUrl.getRedirectionUrlCode())
                 .fees(transactionUrl.getFees())
+                .opFees(transactionUrl.getOpFees())
                 .freeInfo(transactionUrl.getFreeInfo())
                 .operationAccount(transactionUrl.getOperationAccount())
                 .accountOperation(transactionUrl.getAccountOperation())
@@ -137,9 +140,11 @@ public class TransactionUrlMapper {
                 .isUsed(transactionUrl.getIsUsed())
                 .isOpened(transactionUrl.getIsOpened())
                 .transactionDate(transactionUrl.getTransactionDate())
-                .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
                 .merchantResponseCode(transactionUrl.getMerchantResponseCode())
                 .responseCode(transactionUrl.getResponseCode())
+                .amountSentToOperator(transactionUrl.getAmountSentToOperator())
+                .amountReversed(transactionUrl.getAmountReversed())
                 .build();
     }
 
@@ -185,9 +190,11 @@ public class TransactionUrlMapper {
                 .isUsed(transactionUrl.getIsUsed())
                 .isOpened(transactionUrl.getIsOpened())
                 .transactionDate(transactionUrl.getTransactionDate())
-                .isMerchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transactionUrl.isMerchantFinalTransaction())
                 .merchantResponseCode(transactionUrl.getMerchantResponseCode())
                 .responseCode(transactionUrl.getResponseCode())
+                .amountReversed(transactionUrl.getAmountReversed())
+                .amountSentToOperator(transactionUrl.getAmountSentToOperator())
                 .build();
     }
 
@@ -222,6 +229,8 @@ public class TransactionUrlMapper {
                 .customerAccountNumber(transactionUrl.getMsisdn())
                 .internalReference(transactionUrl.getOperatorTransactionId())
                 .merchantNickname(transactionUrl.getAccountOperation().getMerchant().getNickname())
+                .isTest(transactionUrl.getAccountOperation().getEnvironment().equals(Environment.TEST))
+                .accountOperationCode(transactionUrl.getAccountOperation().getCode())
                 .build();
     }
 
@@ -241,6 +250,7 @@ public class TransactionUrlMapper {
                 .callbackUrl(transactionUrl.getCallbackUrl())
                 .customerAccountNumber(transactionUrl.getMsisdn())
                 .internalReference(transactionUrl.getOperatorTransactionId())
+                .isTest(transactionUrl.getAccountOperation().getEnvironment().equals(Environment.TEST))
                 .build();
     }
 

@@ -14,5 +14,5 @@ public class AirtelStatusResponse {
     private String referenceId;
     private String message;
     private TransactionStatus status;
-    private String airtelMoneyId;
+    private String realReferenceId;
 }

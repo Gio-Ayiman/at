@@ -22,4 +22,6 @@ public class TransactionUrlResponse {
     private String callbackUrl;
     private String internalReference;
     private String merchantNickname;
+    private boolean isTest;
+    private String accountOperationCode;
 }

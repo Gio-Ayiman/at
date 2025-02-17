@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.services;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -17,6 +19,7 @@ import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.enums.TransactionType;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
@@ -42,8 +45,18 @@ public class TransactionServiceV2 {
     private final MoovService moovService;
     private final TransactionFinalRepository transactionFinalRepository;
 
-    
+    @PersistenceContext
+    private EntityManager entityManager;
+
+
     public Object processAirtelTransaction(Transaction transaction) {
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            log.info("AIRTEL MERCHANT TRANSACTION");
+            transaction.setType(TransactionType.B2B);
+            transaction.setMerchantFinalTransaction(Boolean.TRUE);
+            transaction.setChecked(Boolean.TRUE);
+        }
+
         Transaction saved = transactionRepository.save(transaction);
 
         switch (saved.getOperation()) {
@@ -63,54 +76,39 @@ public class TransactionServiceV2 {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
         AccountOperation accountOperation = saved.getAccountOperation();
 
-        if (Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
+        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
             saved.setMerchantFinalTransaction(Boolean.TRUE);
+            saved.setChecked(true);
             saved = transactionRepository.save(saved);
         }
 
         transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
 
-        if (saved.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            publishDebitBalance(saved);
-        }
-
         TransactionMoovResponse response = moovService.createTransaction(transactionMoovRequest);
 
         if (saved.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             TransactionStatus status = TransactionStatus.valueOf(response.getStatus());
-
             saved.setStatus(status);
             saved.setUpdatedAt(LocalDateTime.now());
-
-            if (status.equals(TransactionStatus.FAILED)) {
-                publishCreditBalance(saved);
-            }
-
+            saved.setSms(response.getMessage());
+            saved.setRealOperatorTransactionId(response.getTransactionId());
             saved = transactionRepository.save(saved);
-
-            if (status.equals(TransactionStatus.SUCCESS)) {
-                migrateTransactionSuccess(saved);
-            }
         }
 
         String message = getMessage(saved, response);
-
         return transactionMapper.toTransactionResponse(response, saved.getOperator(), saved.getOperationAccount(), saved.getTransactionId(), saved.getOperatorTransactionId(), message, saved.getOperation(), response.getCode() == 200 ? 200 : 400);
 
     }
 
     private Object giveChangeTransaction(Transaction transaction) {
-        publishDebitBalance(transaction);
 
         DisbursementAirtelRequest disbursementRequest = transactionMapper.toDisbursementAirtelRequest(transaction);
+
         DisbursementResponse response = airtelService.disbursement(disbursementRequest, transaction.getCountry(), transaction.getCurrency());
 
-        if (response.getStatus().getStatus().equals(TransactionStatus.FAILED)) {
-            publishCreditBalance(transaction);
-        }
 
         TransactionStatus status = response.getStatus().getStatus();
         transaction.setStatus(status);
@@ -120,10 +118,6 @@ public class TransactionServiceV2 {
         transaction.setSms(response.getStatus().getMessage());
 
         Transaction updatedTransaction = transactionRepository.save(transaction);
-
-        if (response.getStatus().getIsSuccess()) {
-            migrateTransactionSuccess(updatedTransaction);
-        }
 
         return transactionMapper.toTransactionResponse(response, updatedTransaction.getOperationAccount(), updatedTransaction.getTransactionId(),
                 updatedTransaction.getOperatorTransactionId(), updatedTransaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
@@ -156,10 +150,10 @@ public class TransactionServiceV2 {
         String message = String.format(Message.PAYMENT_PENDING, transaction.getTransactionId());
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            message = response.getStatus().equals(TransactionStatus.SUCCESS.name()) ?
-                    String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId()) :
+            message = response.getStatus().equals("SUCCESS") ? (response.getMessage() != null ? response.getMessage() : String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId())) :
                     String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
         }
+
         return message;
     }
 
@@ -171,5 +165,9 @@ public class TransactionServiceV2 {
             transactionFinalRepository.save(transactionFinal.get());
         }
 
+    }
+
+    public DisbursementResponse proceedDisbursementAirtel(DisbursementAirtelRequest request) {
+        return airtelService.disbursement(request, request.getXCountry(), request.getCurrency());
     }
 }

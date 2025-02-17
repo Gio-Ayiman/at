@@ -20,4 +20,6 @@ public interface Const {
     String SUCCESS                  = "SUCCESS";
     String R                        = "R";
     String REPATRIATION = "REPATRIATION TO %s";
+
+    String COMMISSION_REF_CODE =    "COM";
 }

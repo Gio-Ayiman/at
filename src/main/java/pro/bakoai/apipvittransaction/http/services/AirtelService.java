@@ -66,7 +66,8 @@ public class AirtelService {
                 .body(DisbursementResponse.class);
     }
 
-    public AirtelStatusResponse getAirtelStatus(String transactionId, String xCountry, String xCurrency, TransactionOperation operation) {
+    public AirtelStatusResponse getAirtelStatus(String transactionId, String xCountry, String xCurrency, TransactionOperation operation, String type) {
+        String uri  = operation.equals(TransactionOperation.PAYMENT) ? "/collection/" +transactionId : "/disbursements/" + transactionId + "?type=" + type;
         return restClient.get()
                 .uri((operation.equals(TransactionOperation.PAYMENT) ? "/collection/" : "/disbursements/") +"{transactionId}" , transactionId)
                 .header("X-Country", Helper.formatCountryForAirtelRequest(xCountry))

@@ -61,7 +61,7 @@ public class TransactionTestMapper {
                 .opCharge(transaction.getOpCharge())
                 .visaReference(transaction.getVisaReference())
                 .transactionDate(transaction.getTransactionDate())
-                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .merchantResponseCode(transaction.getMerchantResponseCode())
                 .responseCode(transaction.getResponseCode())
                 .build();
@@ -120,7 +120,7 @@ public class TransactionTestMapper {
                 .opCharge(transaction.getOpCharge())
                 .visaReference(transaction.getVisaReference())
                 .transactionDate(transaction.getTransactionDate())
-                .isMerchantFinalTransaction(transaction.isMerchantFinalTransaction())
+                .merchantFinalTransaction(transaction.isMerchantFinalTransaction())
                 .merchantResponseCode(transaction.getMerchantResponseCode())
                 .responseCode(transaction.getResponseCode())
                 .build();

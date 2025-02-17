@@ -240,7 +240,6 @@ public class TransactionWebService {
 
         AccountOperation accountOperation = accountOperationService.getOneByCode(transaction.getOperationAccount());
 
-
         if (operator != null) transaction.setOperator(operator);
 
         if (customerAccountNumber != null) transaction.setMsisdn(customerAccountNumber);
@@ -294,7 +293,6 @@ public class TransactionWebService {
             }
 
         }
-
 
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
 

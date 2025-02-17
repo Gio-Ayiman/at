@@ -6,8 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.enums.Sens;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
 
 @Slf4j
@@ -44,24 +46,37 @@ public class BalanceService {
         log.info("#### After balance {}", saved.getBalance());
     }
 
+    @Transactional
+    public AccountOperation updateBalance(String accountOperationCode, Double amount, Sens sens, boolean isMerchantFinalTransaction) {
+        if (isMerchantFinalTransaction) return null;
+
+        AccountOperation lockedAccount = accountOperationRepository.findByCodeWithLock(accountOperationCode);
+
+
+        Double updatedBalance = calculateNewBalance(lockedAccount.getBalance(), amount, sens);
+        lockedAccount.setBalance(updatedBalance);
+
+        return accountOperationRepository.save(lockedAccount);
+    }
+
     private Double calculateNewBalance(Double currentBalance, Double amount, Sens sens) {
         if (currentBalance == null || amount == null || sens == null) {
             throw new IllegalArgumentException("Arguments cannot be null");
         }
 
-        switch (sens) {
-            case CREDIT:
+        return switch (sens) {
+            case CREDIT -> {
                 currentBalance += amount;
-                return currentBalance;
-            case DEBIT:
-                if (currentBalance.compareTo(amount) < 0) {
-                    throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
-                }
-
+                yield currentBalance;
+            }
+            case DEBIT -> {
                 currentBalance -= amount;
-                return currentBalance;
-            default:
-                throw new UnprocessableOperationException(ErrorEnum.UNPROCESSABLE_OPERATION);
-        }
+                yield currentBalance;
+                /*if (currentBalance.compareTo(amount) < 0) {
+                    throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+                }*/
+            }
+            default -> throw new UnprocessableOperationException(ErrorEnum.UNPROCESSABLE_OPERATION);
+        };
     }
 }

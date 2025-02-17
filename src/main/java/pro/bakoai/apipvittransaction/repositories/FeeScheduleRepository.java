@@ -11,5 +11,6 @@ import java.util.List;
 public interface FeeScheduleRepository<T extends FeeSchedule> extends JpaRepository<T, Long> {
     List<T> findAllByOperatorCode(String operatorCode);
     List<T> findAllByOperatorCodeAndTypeTransactionCode(String operatorCode, String typeTransactionCode);
+//    List<T> findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(String operatorCode, String typeTransactionCode, Long operationAccountId);
 
 }
