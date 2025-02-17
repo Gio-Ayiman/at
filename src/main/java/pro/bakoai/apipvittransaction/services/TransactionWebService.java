@@ -258,7 +258,7 @@ public class TransactionWebService {
         transaction.setAmountReversed(transactionAmounts.getAmountToReversed());
         transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
 
-//        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
 
         if (accountOperation.getEnvironment().equals(Environment.TEST)) {

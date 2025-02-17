@@ -42,7 +42,6 @@ public class TransactionStatusUpdatedListener {
 
         Transaction transaction = transactionRepository.findByOperatorTransactionId(event.getTransactionId())
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND));
-
         Transaction updated = (Transaction) transactionMapper.updateTransactionStatus(transaction, event.getStatus(), "CALLBACK");
 
         if (proceedIfCallbackHasAlreadySent(updated, event.getStatus())) return;
@@ -64,13 +63,13 @@ public class TransactionStatusUpdatedListener {
 
 
         try {
-            if (event.getStatus().equals(TransactionStatus.SUCCESS) && updated.getOperation().equals(TransactionOperation.PAYMENT)) {
+            if (event.getStatus().equals(TransactionStatus.SUCCESS) && transactionToSendCallback.getOperation().equals(TransactionOperation.PAYMENT)) {
                 eventPublisher.publishEvent(new RepatriationInitiatedEvent(
                         this,
-                        updated.getAccountOperation().getCode(),
-                        updated.getAmountReversed(),
-                        updated.getOperatorTransactionId(),
-                        updated.getAccountOperation().getBalance() - transaction.getAmountReversed()
+                        transactionToSendCallback.getAccountOperation().getCode(),
+                        transactionToSendCallback.getAmountReversed(),
+                        transactionToSendCallback.getOperatorTransactionId(),
+                        transactionToSendCallback.getAccountOperation().getBalance() - transaction.getAmountReversed()
                 ));
             }
 
@@ -79,7 +78,7 @@ public class TransactionStatusUpdatedListener {
         }
 
         try {
-            eventPublisher.publishEvent(new MerchantCallbackEvent(this, updated.getOperatorTransactionId()));
+            eventPublisher.publishEvent(new MerchantCallbackEvent(this, transactionToSendCallback.getOperatorTransactionId()));
         } catch (Exception e) {
             log.error("Error on sending callback to merchant", e);
         }

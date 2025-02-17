@@ -223,7 +223,7 @@ public class TransactionService {
         transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
-//        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
 
 

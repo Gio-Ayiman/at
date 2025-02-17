@@ -112,7 +112,7 @@ public class StatusService {
     }
 
     private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
-        /*if (status.equals(TransactionStatus.SUCCESS)) {
+        if (status.equals(TransactionStatus.SUCCESS)) {
             Sens sens = null;
 
             if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
@@ -122,7 +122,7 @@ public class StatusService {
             }
 
             eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), sens, transaction.isMerchantFinalTransaction()));
-        }*/
+        }
 
     }
 
@@ -142,9 +142,9 @@ public class StatusService {
     }
 
     private void moveAndDeleteTransaction(Transaction transaction) {
-       /* TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
+        TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
         transactionFinalRepository.save(transactionFinal);
-        transactionRepository.delete(transaction);*/
+        transactionRepository.delete(transaction);
     }
 
     /*public TransactionStatus getStatus(String repatriationTransactionId, Operator operator, TransactionOperation operation) {
