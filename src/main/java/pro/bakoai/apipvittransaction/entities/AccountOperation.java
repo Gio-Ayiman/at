@@ -72,6 +72,10 @@ public class AccountOperation {
     private String merchantAccountNumber;
 
     @ManyToOne
+    @JoinColumn(name = "PHYSICAL_PAYMENT_REPATRIATION_ACCOUNT_ID", referencedColumnName = "ID")
+    private RepatriationAccount physicalRepatriationAccount;
+
+    @ManyToOne
     @JoinColumn(name = "operator_id", referencedColumnName = "id")
     private Operator operator;
 }

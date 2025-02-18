@@ -93,7 +93,7 @@ public class TransactionMapper {
 
         if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
             merchant = MerchantRequest.builder()
-                    .msisdn(transaction.getAccountOperation().getMerchantAccountNumber())
+                    .msisdn(transaction.getAccountOperation().getPhysicalRepatriationAccount().getAccountNumber())
                     .build();
         }
 
