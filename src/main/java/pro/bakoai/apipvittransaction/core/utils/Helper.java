@@ -251,9 +251,10 @@ public class Helper {
 
     public static Boolean isRepatriationAccountIsMerchant(EntityManager entityManager, AccountOperation accountOperation) {
         if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive() && accountOperation.isAutoRepatriation())
-            return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
+            return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue()) ||
+                    accountOperation.getPhysicalRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue());
 
-        return supportsPhysicalPayment(entityManager, accountOperation.getId());
+        return false;
     }
 
     private static Boolean supportsPhysicalPayment(EntityManager entityManager, Long accountId) {
