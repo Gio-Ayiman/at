@@ -81,7 +81,7 @@ public class TransactionWebServiceV2 {
 
             TransactionTest transactionTest = transactionUrlMapper.toTransactionTest(transactionUrl);
             TransactionTest saved = transactionTestRepository.save(transactionTest);
-            if (saved.getOperation().equals(TransactionOperation.PAYMENT)) publishSendCallback(saved);
+            if (saved.getOperation().equals(TransactionOperation.PAYMENT) || saved.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) publishSendCallback(saved);
 
             return WebUrlResponse.builder()
                     .url(url)

@@ -306,8 +306,8 @@ public class Helper {
     public String generateOperatorReferenceId(AbstractTransaction transaction) {
         Long nextValSeq = getNextValTransactionSeq();
 
-        String codeTransaction = transaction.getOperation()
-                .equals(TransactionOperation.PAYMENT) ? Const.PAYMENT_CODE
+        String codeTransaction = (transaction.getOperation()
+                .equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) ? Const.PAYMENT_CODE
                 : transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? Const.GIVE_CHANGE_CODE : "";
 
         return Helper.generateUniqueTransRef(codeTransaction, nextValSeq);
@@ -316,16 +316,16 @@ public class Helper {
     public static String generateOperatorReference(EntityManager entityManager, AbstractTransaction transaction) {
         Long nextVal = getSequenceNextVal(entityManager, SequenceName.TRANSACTION_REF_SEQ.getValue());
 
-        String codeTransaction = transaction.getOperation()
-                .equals(TransactionOperation.PAYMENT) ? Const.PAYMENT_CODE
+        String codeTransaction = (transaction.getOperation()
+                .equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) ? Const.PAYMENT_CODE
                 : transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? Const.GIVE_CHANGE_CODE : "";
 
         return generateUniqueTransRef(codeTransaction, nextVal);
     }
 
     public static String generateOperatorReferenceId(AbstractTransaction transaction, Long nextValSeq) {
-        String codeTransaction = transaction.getOperation()
-                .equals(TransactionOperation.PAYMENT) ? Const.PAYMENT_CODE
+        String codeTransaction = (transaction.getOperation()
+                .equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) ? Const.PAYMENT_CODE
                 : transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? Const.GIVE_CHANGE_CODE : "";
 
         return Helper.generateUniqueTransRef(codeTransaction, nextValSeq);
@@ -386,7 +386,7 @@ public class Helper {
         String nickname = accountOperation.getMerchant().getNickname();
 
         if (saved.getStatus().equals(TransactionStatus.SUCCESS)) {
-            if (saved.getOperation().equals(TransactionOperation.PAYMENT)) {
+            if (saved.getOperation().equals(TransactionOperation.PAYMENT) || saved.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
                 return String.format(Message.SMS_PAYMENT, saved.getAmount(), saved.getTransactionId(), nickname, saved.getFees(), 0);
             } else {
                 return String.format(Message.SMS_GIVE_CHANGE, saved.getAmount(), saved.getMsisdn(), accountOperation.getBalance());
@@ -404,7 +404,7 @@ public class Helper {
         Double amountReversed = 0.0;
         Double amountSentToOperator = transaction.getAmount();
 
-        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
 
             // SI LE MARCHAND SUPPORTE TOUS LES FRAIS
             if (ownerCharge.equals(TransactionCharge.MERCHANT) && opCharge.equals(TransactionCharge.MERCHANT)) {

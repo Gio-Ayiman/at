@@ -115,21 +115,6 @@ public class StatusService {
         }
     }
 
-    private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
-        if (status.equals(TransactionStatus.SUCCESS)) {
-            Sens sens = null;
-
-            if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
-                sens = Sens.CREDIT;
-            } else if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-                sens = Sens.DEBIT;
-            }
-
-            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), sens, transaction.isMerchantFinalTransaction()));
-        }
-
-    }
-
     private void proceedStatus(AbstractTransaction transaction, TransactionStatus status) {
         log.info("proceedStatus({}, {})", transaction.getOperatorTransactionId(), status);
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
@@ -138,7 +123,7 @@ public class StatusService {
             }
         }
 
-        if ((transaction.getOperation().equals(TransactionOperation.PAYMENT) && !status.equals(TransactionStatus.SUCCESS))) {
+        if (((transaction.getOperation().equals(TransactionOperation.PAYMENT) || (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) && !status.equals(TransactionStatus.SUCCESS)))) {
             eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
         }
 

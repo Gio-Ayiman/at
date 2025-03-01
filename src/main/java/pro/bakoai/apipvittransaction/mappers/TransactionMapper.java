@@ -463,7 +463,7 @@ public class TransactionMapper {
     }
 
     public TransactionInstantResponse toTransactionResponse(TransactionMoovResponse transactionMoovResponse, Operator operator, String accountOperation, String reference, String operatorRef, String message, TransactionOperation operation, int code) {
-        TransactionStatus status = operation.equals(TransactionOperation.PAYMENT) ? TransactionStatus.PENDING : TransactionStatus.valueOf(transactionMoovResponse.getStatus());
+        TransactionStatus status = (operation.equals(TransactionOperation.PAYMENT) || operation.equals(TransactionOperation.PHYSICAL_PAYMENT)) ? TransactionStatus.PENDING : TransactionStatus.valueOf(transactionMoovResponse.getStatus());
 
         return TransactionInstantResponse.builder()
                 .code(code)

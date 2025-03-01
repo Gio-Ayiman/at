@@ -41,7 +41,7 @@ public class TransactionTestServiceV2 {
         transaction.setResponseCode(code);
         TransactionTest saved = transactionTestRepository.save(transaction);
 
-        if (saved.getOperation().equals(TransactionOperation.PAYMENT)) publishSendCallback(saved);
+        if (saved.getOperation().equals(TransactionOperation.PAYMENT) || saved.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) publishSendCallback(saved);
 
         return toResponse(saved);
     }
@@ -66,9 +66,9 @@ public class TransactionTestServiceV2 {
 
         String mess = null;
         int statusCode = 0;
-        TransactionStatus status = test.getOperation().equals(TransactionOperation.PAYMENT) ? TransactionStatus.PENDING : test.getStatus();
+        TransactionStatus status = (test.getOperation().equals(TransactionOperation.PAYMENT) || test.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) ? TransactionStatus.PENDING : test.getStatus();
 
-        if (test.getOperation().equals(TransactionOperation.PAYMENT)) {
+        if (test.getOperation().equals(TransactionOperation.PAYMENT) || test.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
             mess = String.format(Message.PAYMENT_PENDING, test.getTransactionId());
             statusCode = 200;
         } else if (test.getOperation().equals(TransactionOperation.GIVE_CHANGE) && test.getStatus().equals(TransactionStatus.SUCCESS)) {
