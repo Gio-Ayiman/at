@@ -50,6 +50,10 @@ public class TransactionServiceV2 {
 
 
     public Object processAirtelTransaction(Transaction transaction) {
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            transaction.setAmountReversed(transaction.getAmount());    
+        }
+
         Transaction saved = transactionRepository.save(transaction);
 
         switch (saved.getOperation()) {
