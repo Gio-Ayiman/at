@@ -34,3 +34,5 @@ build/
 
 mypvitdb_restore.ps1
 mypvitdb_backup.sql
+
+logs/

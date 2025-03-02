@@ -69,8 +69,8 @@ public class StatusService {
         log.info("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
         Pageable pageable = PageRequest.of(0, transactionLimit);
 
-        log.info("startMinutes {}", LocalDateTime.now().minusMinutes(startMinutes).withNano(0));
-        log.info("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
+        log.debug("startMinutes {}", LocalDateTime.now().minusMinutes(startMinutes).withNano(0));
+        log.debug("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
 
 
         List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),

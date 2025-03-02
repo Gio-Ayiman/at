@@ -52,7 +52,7 @@ public class TransactionServiceV2 {
     public Object processAirtelTransaction(Transaction transaction) {
         if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
             log.info("AIRTEL MERCHANT TRANSACTION");
-            transaction.setType(TransactionType.B2B);
+            transaction.setType(TransactionType.C2B);
             transaction.setMerchantFinalTransaction(Boolean.TRUE);
             transaction.setChecked(Boolean.TRUE);
         }

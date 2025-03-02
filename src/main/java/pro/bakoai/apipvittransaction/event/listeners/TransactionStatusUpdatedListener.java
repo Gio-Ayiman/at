@@ -59,6 +59,8 @@ public class TransactionStatusUpdatedListener {
             updated.setResponseCode(applicationProperties.getTransactionFailedCode());
         }
 
+        log.info("Saving TransactionStatusUpdatedEvent for transaction: {}", event.getTransactionId());
+        log.info("Status {}", updated.getStatus());
         transactionRepository.save(updated);
 
 
