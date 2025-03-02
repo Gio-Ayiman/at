@@ -253,9 +253,9 @@ public class Helper {
         if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive() && accountOperation.isAutoRepatriation())
             return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
 
-        if (accountOperation.getPhysicalRepatriationAccount() != null && accountOperation.getPhysicalRepatriationAccount().isActive())
+        /*if (accountOperation.getPhysicalRepatriationAccount() != null && accountOperation.getPhysicalRepatriationAccount().isActive())
             return accountOperation.getPhysicalRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue()) ||
-                    accountOperation.getPhysicalRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue());
+                    accountOperation.getPhysicalRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue());*/
 
         return false;
     }
