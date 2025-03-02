@@ -45,14 +45,15 @@ public class StatusService {
     private final TransactionMapper transactionMapper;
 
     public void refreshStatus(String operatorTransactionId) {
-        log.info("### TransactionService.refreshStatus({})", operatorTransactionId);
+        log.info("### StatusService.refreshStatus({})", operatorTransactionId);
 
 
         Optional<Transaction> transaction = transactionRepository.findByOperatorTransactionId(operatorTransactionId);
 
         if (transaction.isPresent()) {
             if (transaction.get().getStatus().equals(TransactionStatus.FAILED) || transaction.get().getStatus().equals(TransactionStatus.AMBIGUOUS) || transaction.get().getStatus().equals(TransactionStatus.PENDING)) {
-                proceedStatus(transaction.get(), TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction.get())));
+                TransactionStatus status = TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction.get()));
+                proceedStatus(transaction.get(), status);
             }
             return;
         }
@@ -78,8 +79,11 @@ public class StatusService {
                 LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
                 pageable);
 
-        transactions.forEach(transaction ->
-                proceedStatus(transaction, TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction))));
+        transactions.forEach(transaction -> {
+            String st = getStatusFromOperatorStatus(transaction);
+            log.info("Status {}", st);
+            proceedStatus(transaction, TransactionStatus.valueOf(st));
+        });
     }
 
     public void cronCheckSuccessTransactionOnEventTable() {
@@ -127,7 +131,7 @@ public class StatusService {
             eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
         }
 
-        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transaction.getOperatorTransactionId(), status, transaction.getSms(),transaction.getRealOperatorTransactionId()));
+        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transaction.getOperatorTransactionId(), status, transaction.getSms(), transaction.getRealOperatorTransactionId()));
     }
 
     private void moveAndDeleteTransaction(Transaction transaction) {
