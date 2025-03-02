@@ -12,6 +12,7 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionType;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -77,6 +78,13 @@ public class TransactionDispatcherService {
         Double currentAccountBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance, entityManager);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
+
+        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
+            log.info("PHYSICAL MERCHANT TRANSACTION");
+            transaction.setType(TransactionType.C2B);
+            transaction.setMerchantFinalTransaction(Boolean.TRUE);
+            transaction.setChecked(Boolean.TRUE);
+        }
 
 
         return transaction;

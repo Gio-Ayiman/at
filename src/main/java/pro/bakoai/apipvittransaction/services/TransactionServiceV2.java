@@ -50,13 +50,6 @@ public class TransactionServiceV2 {
 
 
     public Object processAirtelTransaction(Transaction transaction) {
-        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
-            log.info("AIRTEL MERCHANT TRANSACTION");
-            transaction.setType(TransactionType.C2B);
-            transaction.setMerchantFinalTransaction(Boolean.TRUE);
-            transaction.setChecked(Boolean.TRUE);
-        }
-
         Transaction saved = transactionRepository.save(transaction);
 
         switch (saved.getOperation()) {
@@ -80,8 +73,8 @@ public class TransactionServiceV2 {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
-            saved.setMerchantFinalTransaction(Boolean.TRUE);
-            saved.setChecked(true);
+//            saved.setMerchantFinalTransaction(Boolean.TRUE);
+//            saved.setChecked(true);
             saved = transactionRepository.save(saved);
         }
 

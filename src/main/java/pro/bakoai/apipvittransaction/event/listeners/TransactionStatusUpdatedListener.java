@@ -46,9 +46,9 @@ public class TransactionStatusUpdatedListener {
 
         if (proceedIfCallbackHasAlreadySent(updated, event.getStatus())) return;
 
-        if (Helper.isRepatriationAccountIsMerchant(entityManager, updated.getAccountOperation())) {
+        /*if (Helper.isRepatriationAccountIsMerchant(entityManager, updated.getAccountOperation())) {
             updated.setChecked(true);
-        }
+        }*/
 
         updated.setSms(event.getSms());
         updated.setRealOperatorTransactionId(event.getRealOperatorTransactionId());
