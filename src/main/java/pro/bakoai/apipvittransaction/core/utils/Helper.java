@@ -280,6 +280,10 @@ public class Helper {
         return accountOperation.getRepatriationAccount().getAccountNumber();
     }
 
+    public static String getPhoneNumberOfRepatriationAccountFromOperationAccountForPhysicalRepatriation(AccountOperation accountOperation) {
+        return accountOperation.getPhysicalRepatriationAccount().getAccountNumber();
+    }
+
     public static String getTypeByRepatriationAccount(RepatriationAccount repatriationAccount) {
         if (repatriationAccount.getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue()) ||
                 repatriationAccount.getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue()))

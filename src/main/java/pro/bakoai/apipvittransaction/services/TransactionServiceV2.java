@@ -73,14 +73,17 @@ public class TransactionServiceV2 {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
         AccountOperation accountOperation = saved.getAccountOperation();
 
-        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
-            String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
+        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            String phoneNumber = Helper.normalizeGabonPhoneNumber(
+                    transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ?
+                            Helper.getPhoneNumberOfRepatriationAccountFromOperationAccountForPhysicalRepatriation(accountOperation) :
+                            Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation)
+            );
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
-//            saved.setMerchantFinalTransaction(Boolean.TRUE);
-//            saved.setChecked(true);
             saved = transactionRepository.save(saved);
         }
+
 
         transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
 
