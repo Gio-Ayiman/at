@@ -86,6 +86,11 @@ public class TransactionDispatcherService {
             transaction.setChecked(Boolean.TRUE);
         }
 
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            transaction.setMerchantFinalTransaction(Boolean.TRUE);
+            transaction.setChecked(Boolean.TRUE);
+        }
+
 
         return transaction;
     }
