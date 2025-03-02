@@ -90,17 +90,20 @@ public class TransactionMapper {
         String transactionId = Helper.generateTransactionIdForAirtel(transaction.getTransactionId(), transaction.getAccountOperation().getMerchant().getNickname());
 
         MerchantRequest merchant = null;
+        Double amount = transaction.getAmountSentToOperator();
 
         if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
             merchant = MerchantRequest.builder()
                     .msisdn(transaction.getAccountOperation().getPhysicalRepatriationAccount().getAccountNumber())
                     .build();
+
+            amount = transaction.getAmount();
         }
 
         return CollectionAirtelRequest.builder()
                 .msisdn(transaction.getMsisdn())
                 .reference(transactionId)
-                .amount(transaction.getAmountSentToOperator())
+                .amount(amount)
                 .currency(transaction.getCurrency())
                 .country(transaction.getCountry())
                 .transactionId(transaction.getOperatorTransactionId())

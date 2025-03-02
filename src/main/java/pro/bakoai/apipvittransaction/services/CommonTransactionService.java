@@ -81,11 +81,6 @@ public class CommonTransactionService {
     }
 
     public Double calculateFees(Transaction transaction, AccountOperation accountOperation) {
-
-        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
-            return feeScheduleService.physicalFeeScheduleCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
-        }
-
         return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
     }
 
