@@ -23,12 +23,4 @@ public class Operator {
 
     @Column(name = "ACTIVE")
     private boolean active;
-
-    @ManyToMany
-    @JoinTable(
-            name = "operation_account_type_transaction",
-            joinColumns = @JoinColumn(name = "operation_account_id"),
-            inverseJoinColumns = @JoinColumn(name = "type_transaction_id")
-    )
-    private List<TypeTransaction> typeTransactions;
 }

@@ -23,7 +23,4 @@ public class TypeTransaction {
     @Column(name = "ACTIVE")
     private boolean isActive;
 
-    @ManyToMany(mappedBy = "typeTransactions")
-    private List<Operator> operators;
-
 }
