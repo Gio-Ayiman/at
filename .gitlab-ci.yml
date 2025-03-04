@@ -19,7 +19,6 @@ build_image_dev:
   stage: build_image_dev
   script:
     - VERSION="$(git describe --tags --always || echo $CI_COMMIT_SHORT_SHA)"
-    - echo "Building dev version: $VERSION"
     - docker build -t "$IMAGE_NAME:dev-$VERSION" .
     - docker tag "$IMAGE_NAME:dev-$VERSION" "$IMAGE_NAME:dev"
     - docker push "$IMAGE_NAME:dev-$VERSION"
@@ -31,7 +30,6 @@ build_image_prod:
   stage: build_image_prod
   script:
     - VERSION="$(git describe --tags --always || echo $CI_COMMIT_SHORT_SHA)"
-    - echo "Building production version: $VERSION"
     - docker build -t "$IMAGE_NAME:$VERSION" .
     - docker tag "$IMAGE_NAME:$VERSION" "$IMAGE_NAME:latest"
     - docker push "$IMAGE_NAME:$VERSION"
