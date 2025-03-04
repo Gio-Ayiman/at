@@ -12,11 +12,11 @@ before_script:
   - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
 
 stages:
-  - build_and_push
+  - build_image_dev
+  - build_image_prod
 
-# 🔹 BUILD IMAGE POUR DEV (avec versioning)
 build_image_dev:
-  stage: build_and_push
+  stage: build_image_dev
   script:
     - VERSION="$(git describe --tags --always || echo $CI_COMMIT_SHORT_SHA)"
     - echo "Building dev version: $VERSION"
@@ -27,9 +27,8 @@ build_image_dev:
   only:
     - dev
 
-# 🔹 BUILD IMAGE POUR PROD (avec versioning basé sur les tags Git ou commit SHA)
 build_image_prod:
-  stage: build_and_push
+  stage: build_image_prod
   script:
     - VERSION="$(git describe --tags --always || echo $CI_COMMIT_SHORT_SHA)"
     - echo "Building production version: $VERSION"
