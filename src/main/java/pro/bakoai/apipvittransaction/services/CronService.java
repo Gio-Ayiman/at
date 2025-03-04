@@ -8,23 +8,22 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
-import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
-import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
-import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
+import pro.bakoai.apipvittransaction.services.fees.CommissionProcessor;
 
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +43,7 @@ public class CronService {
     private final TransactionFinalRepository transactionFinalRepository;
     private final TransactionMapper transactionMapper;
     private final TransactionServiceV2 transactionService;
+    private final List<CommissionProcessor> commissionProcessors;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -226,39 +226,17 @@ public class CronService {
         transactionFinalRepository.saveAll(transactionsToUpdate);
     }
 
-    public void proceedPVitAirtelCommission(int limit, String phoneNumber, String type) {
-        log.info("### CronService.proceedPVitAirtelCommission({}, {})", limit, phoneNumber);
+    public void proceedRepatriationCommission(int limit, String phoneNumber, String type, TransactionOperation operation) {
+        log.info("### CronService.proceedRepatriationCommission({}, {}, {}) ###", limit, phoneNumber, operation);
 
-        Pageable pageable = PageRequest.of(0, limit);
+        String method = "STANDARD";
 
-        LocalDateTime startDate = LocalDateTime.now().minusDays(1).with(LocalTime.MIN);
-        LocalDateTime endDate = LocalDateTime.now().minusDays(1).with(LocalTime.MAX);
+        CommissionProcessor processor = commissionProcessors.stream()
+                .filter(p -> p.supports(Operator.AIRTEL_MONEY) && p.supportsMethod(method))
+                .findFirst()
+                .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR));
 
-        List<TransactionFinal> transactions = transactionFinalRepository.findAllByOperatorAndCommissionCheckedAndTransactionDateBetween(Operator.AIRTEL_MONEY, false, startDate, endDate, pageable);
-
-        Double amount = transactions.stream()
-                .mapToDouble(TransactionFinal::getAmount)
-                .sum();
-
-        Long nextVal = Helper.getSequenceNextVal(entityManager, SequenceName.COMMISSION_REF_SEQ.getValue());
-        String ref = Helper.generateComRef(nextVal);
-
-        DisbursementAirtelRequest request = DisbursementAirtelRequest.builder()
-                .xCountry("GA")
-                .currency("CFA")
-                .amount(amount)
-                .type(type)
-                .msisdn(phoneNumber)
-                .transactionId(ref)
-                .reference(ref)
-                .build();
-
-        DisbursementResponse response = transactionService.proceedDisbursementAirtel(request);
-
-        if (response.getStatus().getStatus().equals(TransactionStatus.SUCCESS)) {
-            transactions.forEach(transaction -> transaction.setCommissionChecked(true));
-            transactionFinalRepository.saveAll(transactions);
-        }
+        processor.processCommission(limit, phoneNumber, type, operation);
 
     }
 }

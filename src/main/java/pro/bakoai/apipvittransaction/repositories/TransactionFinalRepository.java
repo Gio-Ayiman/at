@@ -34,4 +34,5 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
     List<TransactionFinal> findAllByOperatorAndCommissionChecked(Operator operator, boolean b);
 
     List<TransactionFinal> findAllByOperatorAndCommissionCheckedAndTransactionDateBetween(Operator operator, boolean b, LocalDateTime startDate, LocalDateTime endDate, Pageable pageable);
+    List<TransactionFinal> findAllByOperatorAndCommissionCheckedAndOperationAndTransactionDateBetween(Operator operator, boolean b, TransactionOperation transactionOperation, LocalDateTime startDate, LocalDateTime endDate, Pageable pageable);
 }
