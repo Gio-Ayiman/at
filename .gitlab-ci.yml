@@ -14,10 +14,11 @@ before_script:
 stages:
   - build_and_push
 
+# 🔹 BUILD IMAGE POUR DEV (avec versioning)
 build_image_dev:
   stage: build_and_push
   script:
-    - VERSION=$(git describe --tags --always || echo "$CI_COMMIT_SHORT_SHA")
+    - VERSION="$(git describe --tags --always || echo $CI_COMMIT_SHORT_SHA)"
     - echo "Building dev version: $VERSION"
     - docker build -t "$IMAGE_NAME:dev-$VERSION" .
     - docker tag "$IMAGE_NAME:dev-$VERSION" "$IMAGE_NAME:dev"
@@ -26,10 +27,11 @@ build_image_dev:
   only:
     - dev
 
+# 🔹 BUILD IMAGE POUR PROD (avec versioning basé sur les tags Git ou commit SHA)
 build_image_prod:
   stage: build_and_push
   script:
-    - VERSION=$(git describe --tags --always || echo "$CI_COMMIT_SHORT_SHA")
+    - VERSION="$(git describe --tags --always || echo $CI_COMMIT_SHORT_SHA)"
     - echo "Building production version: $VERSION"
     - docker build -t "$IMAGE_NAME:$VERSION" .
     - docker tag "$IMAGE_NAME:$VERSION" "$IMAGE_NAME:latest"
