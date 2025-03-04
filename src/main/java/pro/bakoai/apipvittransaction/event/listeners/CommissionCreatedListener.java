@@ -1,0 +1,19 @@
+package pro.bakoai.apipvittransaction.event.listeners;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.event.EventListener;
+import pro.bakoai.apipvittransaction.event.CommissionCreatedEvent;
+import pro.bakoai.apipvittransaction.services.RepatriationInternalFeesService;
+
+@Slf4j
+@RequiredArgsConstructor
+public class CommissionCreatedListener {
+
+    private final RepatriationInternalFeesService repatriationInternalFeesService;
+
+    @EventListener
+    public void onCommissionCreated(CommissionCreatedEvent event) {
+        repatriationInternalFeesService.save(event.getCommission());
+    }
+}
