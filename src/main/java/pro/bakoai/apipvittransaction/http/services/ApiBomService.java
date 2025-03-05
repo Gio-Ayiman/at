@@ -5,15 +5,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
 
 @Slf4j
 @Service
 public class ApiBomService {
     private final RestClient restClient;
 
-    public ApiBomService(RestClient.Builder restClient, ApplicationProperties applicationProperties) {
+    public ApiBomService(RestClient.Builder restClient, ApplicationProperties applicationProperties, RequestInterceptor requestInterceptor) {
         this.restClient = restClient
                 .baseUrl(applicationProperties.getBomBasePath())
+                .requestInterceptor(requestInterceptor)
                 .build();
     }
 
