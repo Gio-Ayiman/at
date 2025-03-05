@@ -7,9 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
-import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
-import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
@@ -17,6 +14,7 @@ import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
+import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
@@ -71,7 +69,7 @@ public class TransactionStatusUpdatedListener {
             updateTransaction(transactionEvent.get(), event.getStatus(), event.getSms(), event.getRealOperatorTransactionId());
             transactionRepository.save(transactionEvent.get());
             publishRepatriationEvent(transactionEvent.get(), event.getStatus());
-            publishMerchantCallbackEvent(transactionEvent.get());
+            publishSendCallbackEvent(transactionEvent.get());
             return;
         }
 
@@ -80,7 +78,7 @@ public class TransactionStatusUpdatedListener {
             updateTransaction(transactionFinal.get(), event.getStatus(), event.getSms(), event.getRealOperatorTransactionId());
             transactionFinalRepository.save(transactionFinal.get());
             publishRepatriationEvent(transactionFinal.get(), event.getStatus());
-            publishMerchantCallbackEvent(transactionFinal.get());
+            publishSendCallbackEvent(transactionFinal.get());
         }
 
     }
@@ -158,9 +156,9 @@ public class TransactionStatusUpdatedListener {
     }
 
 
-    private void publishMerchantCallbackEvent(AbstractTransaction transaction) {
+    private void publishSendCallbackEvent(AbstractTransaction transaction) {
         try {
-            eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
+            eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
         } catch (Exception e) {
             log.error("Error on sending callback to merchant", e);
         }

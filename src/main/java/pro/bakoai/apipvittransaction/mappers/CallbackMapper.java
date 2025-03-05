@@ -58,6 +58,7 @@ public class CallbackMapper {
                 .build();
     }
 
+
     public CallbackRequest toCallbackRequest(AbstractTransaction transaction, int code, String callbackMediatype) {
         return CallbackRequest.builder()
                 .amount(transaction.getAmount())

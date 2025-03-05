@@ -159,4 +159,25 @@ public class TransactionDispatcherService {
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
 
     }
+
+    public void updateTransactionOnCallbackResponse(CallbackResponse callbackResponse) {
+        transactionService.updateTransactionOnCallbackResponse(callbackResponse);
+    }
+
+    public AbstractTransaction findByOperatorTransactionId(String transactionId) {
+
+
+        Optional<AbstractTransaction> trans = transactionService.findByOperatorTransactionId(transactionId);
+        if (trans.isPresent()) {
+            return trans.get();
+        }
+
+        Optional<TransactionTest> transactionTest = transactionTestService.findByOperatorTransactionId(transactionId);
+
+        if (transactionTest.isPresent()) {
+            return transactionTest.get();
+        }
+
+        throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
+    }
 }

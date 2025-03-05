@@ -11,9 +11,7 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Const;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
-import pro.bakoai.apipvittransaction.entities.AccountOperation;
-import pro.bakoai.apipvittransaction.entities.Transaction;
-import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Sens;
@@ -169,5 +167,37 @@ public class TransactionServiceV2 {
 
     public DisbursementResponse proceedDisbursementAirtel(DisbursementAirtelRequest request) {
         return airtelService.disbursement(request, request.getXCountry(), request.getCurrency());
+    }
+
+    public void updateTransactionOnCallbackResponse(CallbackResponse callbackResponse) {
+        log.info("updateTransactionOnCallbackResponse {}", callbackResponse);
+
+        Optional<Transaction> transaction = transactionRepository.findByOperatorTransactionId(callbackResponse.getTransactionId());
+        if (transaction.isPresent()) {
+            transaction.get().setMerchantResponseCode(callbackResponse.getResponseCode());
+            transactionRepository.save(transaction.get());
+            return;
+        }
+
+        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(callbackResponse.getTransactionId());
+        transactionFinal.ifPresent(trans -> {
+            trans.setMerchantResponseCode(callbackResponse.getResponseCode());
+            transactionFinalRepository.save(trans);
+        });
+
+    }
+
+    public Optional<AbstractTransaction> findByOperatorTransactionId(String transactionId) {
+        log.info("findByOperatorTransactionId {}", transactionId);
+
+        Optional<AbstractTransaction> transaction = transactionRepository.findByOperatorTransactionId(transactionId)
+                .map(t -> t);
+
+        if (transaction.isPresent()) {
+            return transaction;
+        }
+
+        return transactionFinalRepository.findByOperatorTransactionId(transactionId)
+                .map(t -> t);
     }
 }

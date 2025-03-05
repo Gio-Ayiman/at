@@ -17,6 +17,8 @@ import pro.bakoai.apipvittransaction.mappers.TransactionUrlMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
 
+import java.util.Optional;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -90,5 +92,11 @@ public class TransactionTestServiceV2 {
                 .operator(test.getOperator())
                 .internalReferenceId(test.getOperatorTransactionId())
                 .build();
+    }
+
+    public Optional<TransactionTest> findByOperatorTransactionId(String transactionId) {
+        log.info("TransactionTestServiceV2.findByOperatorTransactionId({})", transactionId);
+
+        return transactionTestRepository.findByOperatorTransactionId(transactionId);
     }
 }

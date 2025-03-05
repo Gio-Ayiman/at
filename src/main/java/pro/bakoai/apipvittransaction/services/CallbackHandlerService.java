@@ -6,8 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
-import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
-import pro.bakoai.apipvittransaction.event.ResendCallbackEvent;
+import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
 
 @Service
@@ -24,6 +23,6 @@ public class CallbackHandlerService {
 
     public void resendCallback(String operatorTransactionId) {
         log.info("resend callback ({})", operatorTransactionId);
-        eventPublisher.publishEvent(new ResendCallbackEvent(this, operatorTransactionId));
+        eventPublisher.publishEvent(new SendCallbackEvent(this, operatorTransactionId));
     }
 }
