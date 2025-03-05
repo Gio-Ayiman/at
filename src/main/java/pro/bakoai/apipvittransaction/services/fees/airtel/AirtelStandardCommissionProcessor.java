@@ -7,6 +7,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
@@ -38,7 +39,6 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
         return "STANDARD".equalsIgnoreCase(method);
     }
 
-    @Async
     @Override
     public void processCommission(int limit, String phoneNumber, String type, TransactionOperation operation) {
         log.info("### AirtelStandardCommissionProcessor.processCommission({}, {}) ###", limit, phoneNumber);
