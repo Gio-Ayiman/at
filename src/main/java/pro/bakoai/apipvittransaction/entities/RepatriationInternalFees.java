@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 public class RepatriationInternalFees {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @CreationTimestamp
