@@ -1,5 +1,6 @@
 package pro.bakoai.apipvittransaction.services;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ public class RepatriationInternalFeesService {
     private final RepatriationInternalFeesMapper repatriationInternalFeesMapper;
 
 
+    @Transactional
     public RepatriationInternalFees save(CommissionCreated commissionCreated) {
         log.info("Saving commission internal fees with reference {}", commissionCreated.getCommissionReference());
         log.debug("Saving commission internal fees {}", commissionCreated);
