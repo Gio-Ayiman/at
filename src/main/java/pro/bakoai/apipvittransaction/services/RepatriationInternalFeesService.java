@@ -57,7 +57,7 @@ public class RepatriationInternalFeesService {
         return NotificationDto.builder()
                 .title(notificationProperties.getRepatriationPvitFeesTitle())
                 .message(message)
-                .recipients(notificationProperties.getRepatriationPvitFeesRecipients())
+                .recipients(String.join(",", notificationProperties.getRepatriationPvitFeesRecipients()))
                 .channel(channel.getValue())
                 .build();
 

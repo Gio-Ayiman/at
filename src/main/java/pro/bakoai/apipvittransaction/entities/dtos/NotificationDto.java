@@ -13,7 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 public class NotificationDto {
     private String message;
-    private List<String> recipients;
+    private String recipients;
     private String sender;
     private String channel;
     private String title;
