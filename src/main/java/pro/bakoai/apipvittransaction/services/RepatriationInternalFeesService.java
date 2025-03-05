@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.RepatriationInternalFees;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.enums.NotificationChannel;
@@ -53,6 +55,15 @@ public class RepatriationInternalFeesService {
         );
 
         String message = NotificationUtil.formatMessage(notificationProperties.getRepatriationPvitMessage(), params);
+
+        if (message == null) {
+            log.error("Message for repatriation internal fees is null");
+            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+        }
+
+        if (!repatriationInternalFees.isSuccess()) {
+            message = "ECHEC ".concat(message);
+        }
 
         return NotificationDto.builder()
                 .title(notificationProperties.getRepatriationPvitFeesTitle())
