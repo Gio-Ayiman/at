@@ -4,15 +4,19 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.SequenceName;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionType;
+import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
+import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
+import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -25,6 +29,8 @@ public class TransactionDispatcherService {
     private final TransactionTestServiceV2 transactionTestService;
     private final TransactionWebServiceV2 transactionWebService;
     private final CommonTransactionService commonTransactionService;
+    private final ApplicationProperties applicationProperties;
+    private final ApplicationEventPublisher eventPublisher;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -62,7 +68,8 @@ public class TransactionDispatcherService {
         TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
         log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
 
-        if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) transaction.setOperator(Operator.VISA_MASTERCARD);
+        if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD))
+            transaction.setOperator(Operator.VISA_MASTERCARD);
 
         String reference = Helper.generateOperatorReference(entityManager, transaction);
         transaction.setOperatorTransactionId(reference);
@@ -179,5 +186,63 @@ public class TransactionDispatcherService {
         }
 
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
+    }
+
+    public AbstractTransaction updateTransactionStatus(AbstractTransaction transaction, InternalTransactionStatusDto status) {
+        transaction.setStatus(status.getStatus());
+        transaction.setUpdatedAt(LocalDateTime.now());
+        transaction.setUpdatedBy("CALLBACK OR REFRESH STATUS");
+
+
+        if (status.getMessage() != null) {
+            transaction.setSms(status.getMessage());
+        }
+
+        transaction.setRealOperatorTransactionId(status.getRealReferenceId());
+
+        if (status.getStatus().equals(TransactionStatus.SUCCESS)) {
+            transaction.setResponseCode(applicationProperties.getTransactionSuccessCode());
+        } else {
+            transaction.setResponseCode(applicationProperties.getTransactionFailedCode());
+        }
+
+        if (transaction instanceof Transaction || transaction instanceof TransactionFinal || transaction instanceof TransactionHistory) {
+            transactionService.save(transaction);
+        }
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.getStatus().equals(TransactionStatus.SUCCESS)) {
+                //TODO send notification email and whatsapp
+            }
+        }
+
+        return transaction;
+    }
+
+    public boolean callbackHasAlreadySent(AbstractTransaction transaction, InternalTransactionStatusDto status) {
+        log.info("#### TransactionDispatcherService.callbackHasAlreadySent");
+        if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.getStatus().equals(TransactionStatus.SUCCESS)) {
+            AbstractTransaction transToSendCallback = updateTransactionStatus(transaction, status);
+
+            if (transToSendCallback != null) {
+                try {
+                    eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
+                } catch (Exception e) {
+                    log.error("Error on sending callback to merchant", e);
+                }
+            }
+
+            log.info("### Callback has already sent ####");
+
+            return true;
+        }
+
+        if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && status.getStatus().equals(TransactionStatus.FAILED)) {
+            // TODO : Implement send alert by email or WhatsApp
+            log.info("### Callback has already sent ####");
+            return true;
+        }
+
+        return false;
     }
 }

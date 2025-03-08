@@ -200,4 +200,18 @@ public class TransactionServiceV2 {
         return transactionFinalRepository.findByOperatorTransactionId(transactionId)
                 .map(t -> t);
     }
+
+    public AbstractTransaction save(AbstractTransaction transaction) {
+        log.info("Saving transaction {}", transaction.getOperatorTransactionId());
+
+        if (transaction instanceof TransactionFinal) {
+            return transactionFinalRepository.save((TransactionFinal) transaction);
+        }
+
+        if (transaction instanceof Transaction) {
+            return transactionRepository.save((Transaction) transaction);
+        }
+
+        return null;
+    }
 }
