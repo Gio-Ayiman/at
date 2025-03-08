@@ -18,7 +18,7 @@ public class NotificationDto {
     private String recipients;
     private String sender;
 
-    @JsonProperty(value = "canalKey")
+    @JsonProperty(value = "canalkey")
     private String channel;
     private String title;
 }
