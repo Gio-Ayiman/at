@@ -8,6 +8,8 @@ import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.enums.NotificationChannel;
 
+import java.util.List;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -23,5 +25,19 @@ public class NotificationManager {
 
         service.sendNotification(notification);
 
+    }
+
+    public void sendNotification(NotificationDto notification, NotificationChannel channel) {
+        NotificationService service = notificationFactory.getNotificationService(channel);
+        notification.setChannel(channel.getValue());
+
+        if (service == null) throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+        service.sendNotification(notification);
+    }
+
+    public void sendNotification(List<NotificationDto> notifications) {
+        for (NotificationDto notification : notifications) {
+            sendNotification(notification);
+        }
     }
 }

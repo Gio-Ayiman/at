@@ -7,18 +7,23 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.config.NotificationProperties;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
+import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
+import pro.bakoai.apipvittransaction.event.TransactionStatusChangeFromCallbackEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+import pro.bakoai.apipvittransaction.utils.NotificationUtil;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
 
 @Slf4j
@@ -212,7 +217,7 @@ public class TransactionDispatcherService {
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.getStatus().equals(TransactionStatus.SUCCESS)) {
-                //TODO send notification email and whatsapp
+                eventPublisher.publishEvent(new TransactionStatusChangeFromCallbackEvent(this, transaction, status.getStatus()));
             }
         }
 
@@ -238,11 +243,44 @@ public class TransactionDispatcherService {
         }
 
         if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && status.getStatus().equals(TransactionStatus.FAILED)) {
-            // TODO : Implement send alert by email or WhatsApp
             log.info("### Callback has already sent ####");
+            eventPublisher.publishEvent(new TransactionStatusChangeFromCallbackEvent(this, transaction, status.getStatus()));
             return true;
         }
 
         return false;
+    }
+
+    public NotificationDto formatMessage(AbstractTransaction transaction, TransactionStatus status, NotificationProperties notificationProperties, NotificationChannel channel) {
+        log.info("### TransactionDispatcherService.formatMessage");
+
+        String type = TransactionOperation.getReadableFrenchName(transaction.getOperation());
+
+        Map<String, String> params = Map.of(
+                "reference", transaction.getOperatorTransactionId(),
+                "type", type,
+                "oldStatus", transaction.getStatus().name(),
+                "newStatus", status.name()
+        );
+
+        String message = NotificationUtil.formatMessage(notificationProperties.getTransactionStatusMessage(), params);
+
+        NotificationDto notificationDto = NotificationDto.builder()
+                .title(notificationProperties.getTransactionStatusTitle())
+                .message(message)
+                .build();
+
+        if (NotificationChannel.EMAIL.equals(channel)) {
+            notificationDto.setChannel(channel.getValue());
+            notificationDto.setSender(notificationProperties.getTransactionStatusSender());
+            notificationDto.setRecipients(String.join(",", notificationProperties.getTransactionStatusEmailRecipients()));
+        }
+
+        if (NotificationChannel.WHATSAPP.equals(channel)) {
+            notificationDto.setChannel(channel.getValue());
+            notificationDto.setRecipients(String.join(",", notificationProperties.getTransactionStatusWhatsappRecipients()));
+        }
+
+        return notificationDto;
     }
 }
