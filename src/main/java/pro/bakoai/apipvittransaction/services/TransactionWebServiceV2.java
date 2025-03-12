@@ -71,7 +71,7 @@ public class TransactionWebServiceV2 {
 
         if (isTest) {
             boolean isFailed = transaction.getAmountReversed() > transactionTestFailedAmount;
-            url = isFailed ? failedRedirectionUrl : redirectionUrl;
+            url = "https://mypvit.pro";
             transactionUrl.setStatus(!isFailed ? TransactionStatus.SUCCESS : TransactionStatus.FAILED);
             transactionUrl.setUrlKey(url);
 
