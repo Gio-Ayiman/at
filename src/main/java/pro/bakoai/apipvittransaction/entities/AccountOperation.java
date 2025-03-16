@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Getter
@@ -66,4 +67,15 @@ public class AccountOperation {
 
     @Column(name = "REPATRIATION_MAX_AMOUNT_PER_MONTH")
     private Double maxAmountRepatriationPerMonth;
+
+    @Column(name = "MERCHANT_ACCOUNT_NUMBER")
+    private String merchantAccountNumber;
+
+    @ManyToOne
+    @JoinColumn(name = "PHYSICAL_PAYMENT_REPATRIATION_ACCOUNT_ID", referencedColumnName = "ID")
+    private RepatriationAccount physicalRepatriationAccount;
+
+    @ManyToOne
+    @JoinColumn(name = "operator_id", referencedColumnName = "id")
+    private Operator operator;
 }

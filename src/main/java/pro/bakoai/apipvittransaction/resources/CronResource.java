@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.services.CronService;
 
 @RestController
@@ -48,5 +49,18 @@ public class CronResource {
         cronService.processWaitingRepatriation(limit);
 
         return "repatriation processing successfully";
+    }
+
+    @GetMapping("update-operator-transaction-id")
+    public String updateOperationTransactionId(@RequestParam int limit) {
+        cronService.updateRealOperatorTransactionId(limit);
+
+        return "Update success";
+    }
+
+    @GetMapping("process-commission")
+    public String proceedCommission(@RequestParam int limit, @RequestParam String phoneNumber, @RequestParam String type, @RequestParam TransactionOperation operation) {
+        cronService.proceedRepatriationCommission(limit, phoneNumber, type, operation);
+        return "Commission proceed successfully";
     }
 }

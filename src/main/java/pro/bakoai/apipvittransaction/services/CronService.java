@@ -8,20 +8,24 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
-import pro.bakoai.apipvittransaction.entities.AccountOperation;
-import pro.bakoai.apipvittransaction.entities.RepatriationTransaction;
-import pro.bakoai.apipvittransaction.entities.Transaction;
-import pro.bakoai.apipvittransaction.entities.TransactionTest;
+import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
+import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
+import pro.bakoai.apipvittransaction.services.fees.CommissionProcessor;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -36,6 +40,10 @@ public class CronService {
     private final StatusService statusService;
     private final RepatriationService repatriationService;
     private final TransactionTestRepository transactionTestRepository;
+    private final TransactionFinalRepository transactionFinalRepository;
+    private final TransactionMapper transactionMapper;
+    private final TransactionServiceV2 transactionService;
+    private final List<CommissionProcessor> commissionProcessors;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -48,57 +56,6 @@ public class CronService {
             Helper.resetSequence(entityManager, sequenceName, 1L);
         }
     }
-
-
-    /*@Transactional
-    public void updateAccountBalance(int limit) {
-        log.debug("CronService.updateAccountBalance");
-        Pageable pageable = PageRequest.of(0, limit);
-
-        List<Transaction> transactions = transactionRepository.findByStatusAndCheckedSorted(TransactionStatus.SUCCESS, false, pageable);
-
-        Map<TransactionOperation, List<Transaction>> groupedTransactions = transactions.stream()
-                .collect(Collectors.groupingBy(Transaction::getOperation));
-
-        groupedTransactions.forEach((operation, transactionList) -> {
-            if (operation == TransactionOperation.GIVE_CHANGE || operation == TransactionOperation.PAYMENT) {
-
-                Map<AccountOperation, List<Transaction>> groupByAccountOperation =
-
-                double totalAmount = transactionList.stream().mapToDouble(Transaction::getAmountReversed).sum();
-                String transactionIds = transactionList.stream()
-                        .map(Transaction::getOperatorTransactionId)
-                        .collect(Collectors.joining(", "));
-
-                Sens sens = operation.equals(TransactionOperation.GIVE_CHANGE) ? Sens.DEBIT : Sens.CREDIT;
-
-                AccountOperation accountOperation = transactionList.get(0).getAccountOperation();
-                boolean isMerchantFinalTransaction = transactionList.stream().anyMatch(Transaction::isMerchantFinalTransaction);
-
-                proceedUpdate(accountOperation, totalAmount, sens, isMerchantFinalTransaction, transactionIds, operation);
-
-                transactionList.forEach(transaction -> transaction.setChecked(true));
-                transactionRepository.saveAll(transactionList);
-            }
-        });
-
-        List<RepatriationTransaction> repatriationTransactions = repatriationService.getAllUncheckedRepatriation(pageable);
-
-        Map<String, List<RepatriationTransaction>> groupedByAccounts = repatriationTransactions.stream()
-                        .collect(Collectors.groupingBy(RepatriationTransaction::getAccountOperationCode));
-
-        groupedByAccounts.forEach((account, repatriations) ->  {
-            AccountOperation accountOperation = repatriationService.getAccountOperation(account);
-            double totalAmount = repatriations.stream().mapToDouble(RepatriationTransaction::getAmount).sum();
-            String transactionIds = repatriations.stream()
-                    .map(RepatriationTransaction::getRepatriationTransactionId)
-                    .collect(Collectors.joining(", "));
-
-            proceedUpdate(accountOperation, totalAmount, Sens.DEBIT, false, transactionIds, TransactionOperation.GIVE_CHANGE);
-            repatriations.forEach(repatriationTransaction -> repatriationTransaction.setChecked(true));
-            repatriationService.saveAll(repatriations);
-        });
-    }*/
 
 
     public void proceedUpdate(AccountOperation accountOperation, Double amount, Sens sens, boolean isMerchantFinalTransaction, String transactionIds, TransactionOperation operation) {
@@ -249,5 +206,37 @@ public class CronService {
 
         Pageable pageable = PageRequest.of(0, limit);
         repatriationService.processWaitingRepatriation(pageable);
+    }
+
+    public void updateRealOperatorTransactionId(int limit) {
+        log.debug("### CronService.updateRealOperatorTransactionId({})", limit);
+
+        Pageable pageable = PageRequest.of(0, limit);
+
+        List<TransactionFinal> transactions = transactionFinalRepository.findAllByRealOperatorTransactionIdIsNull(pageable);
+
+        List<TransactionFinal> transactionsToUpdate = new ArrayList<>();
+
+        transactions.forEach(transaction -> {
+            String realOperatorId = statusService.getRealOperatorTransactionId(transaction);
+            transaction.setRealOperatorTransactionId(realOperatorId);
+            transactionsToUpdate.add(transaction);
+        });
+
+        transactionFinalRepository.saveAll(transactionsToUpdate);
+    }
+
+    public void proceedRepatriationCommission(int limit, String phoneNumber, String type, TransactionOperation operation) {
+        log.info("### CronService.proceedRepatriationCommission({}, {}, {}) ###", limit, phoneNumber, operation);
+
+        String method = "STANDARD";
+
+        CommissionProcessor processor = commissionProcessors.stream()
+                .filter(p -> p.supports(Operator.AIRTEL_MONEY) && p.supportsMethod(method))
+                .findFirst()
+                .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR));
+
+        processor.processCommission(limit, phoneNumber, type, operation);
+
     }
 }

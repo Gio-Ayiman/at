@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.http.config;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -17,4 +19,5 @@ public class ApplicationProperties {
     private String moovBasePath;
     private int transactionFailedCode;
     private int transactionSuccessCode;
+    private String bomBasePath;
 }

@@ -85,11 +85,11 @@ public class CommonTransactionService {
     }
 
     public Double calculateFees(Transaction transaction) {
-        return feeScheduleService.feesCalculation(transaction.getAccountOperation(), transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
+        return feeScheduleService.feesCalculation(transaction.getAccountOperation(), transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
     }
 
     public Double calculateOperatorFees(Transaction transaction) {
-        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
+        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
     }
 
     public Double getMinAmount(Operator operatorCode) {

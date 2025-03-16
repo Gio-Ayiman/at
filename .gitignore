@@ -31,3 +31,11 @@ build/
 
 ### VS Code ###
 .vscode/
+
+mypvitdb_restore.ps1
+mypvitdb_backup.sql
+mypvitdb
+mypvitdb.backup
+mypvitdb_plain
+
+logs/

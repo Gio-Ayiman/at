@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.services;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +57,9 @@ public class TransactionService {
     private final Helper helper;
     private final BalanceService balanceService;
     private final ApplicationEventPublisher eventPublisher;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public TransactionRequest getOne(Long id) {
         log.info("### TransactionService.getOne({})", id);
@@ -218,7 +223,7 @@ public class TransactionService {
         transaction.setAmountSentToOperator(transactionAmounts.getAmountSentToOperator());
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
-//        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees);
+        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, accountOperation.getBalance(), entityManager);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), helper.getMinAmount(transaction.getOperator()));
 
 
@@ -298,7 +303,7 @@ public class TransactionService {
     private TransactionInstantResponse moovTransaction(Transaction transaction, Double amount, AccountOperation accountOperation, TransactionCharge chargeOwner) {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner);
 
-        if (Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
+        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, transaction.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(transaction, amount, chargeOwner, phoneNumber);

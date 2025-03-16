@@ -6,6 +6,7 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
+import pro.bakoai.apipvittransaction.entities.request.MerchantRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionCharge;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -88,13 +89,25 @@ public class TransactionMapper {
         }
         String transactionId = Helper.generateTransactionIdForAirtel(transaction.getTransactionId(), transaction.getAccountOperation().getMerchant().getNickname());
 
+        MerchantRequest merchant = null;
+        Double amount = transaction.getAmountSentToOperator();
+
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            merchant = MerchantRequest.builder()
+                    .msisdn(transaction.getAccountOperation().getPhysicalRepatriationAccount().getAccountNumber())
+                    .build();
+
+            amount = transaction.getAmount();
+        }
+
         return CollectionAirtelRequest.builder()
                 .msisdn(transaction.getMsisdn())
                 .reference(transactionId)
-                .amount(transaction.getAmountSentToOperator())
+                .amount(amount)
                 .currency(transaction.getCurrency())
                 .country(transaction.getCountry())
                 .transactionId(transaction.getOperatorTransactionId())
+                .merchant(merchant)
                 .build();
     }
 
@@ -453,7 +466,7 @@ public class TransactionMapper {
     }
 
     public TransactionInstantResponse toTransactionResponse(TransactionMoovResponse transactionMoovResponse, Operator operator, String accountOperation, String reference, String operatorRef, String message, TransactionOperation operation, int code) {
-        TransactionStatus status = operation.equals(TransactionOperation.PAYMENT) ? TransactionStatus.PENDING : TransactionStatus.valueOf(transactionMoovResponse.getStatus());
+        TransactionStatus status = (operation.equals(TransactionOperation.PAYMENT) || operation.equals(TransactionOperation.PHYSICAL_PAYMENT)) ? TransactionStatus.PENDING : TransactionStatus.valueOf(transactionMoovResponse.getStatus());
 
         return TransactionInstantResponse.builder()
                 .code(code)

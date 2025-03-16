@@ -12,15 +12,20 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
-import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
+import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
+import pro.bakoai.apipvittransaction.event.UpdateTransactionStatusEvent;
+import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
+import pro.bakoai.apipvittransaction.mappers.StatusMapper;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
@@ -39,20 +44,23 @@ public class StatusService {
     private final VisaService visaService;
     private final Helper helper;
     private final TransactionRepository transactionRepository;
-    private final AccountOperationService accountOperationService;
     private final TransactionFinalRepository transactionFinalRepository;
-    private final TransactionMapper transactionMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransactionMapper transactionMapper;
+    private final StatusMapper statusMapper;
 
     public void refreshStatus(String operatorTransactionId) {
-        log.info("### TransactionService.refreshStatus({})", operatorTransactionId);
+        log.info("### StatusService.refreshStatus({})", operatorTransactionId);
 
 
         Optional<Transaction> transaction = transactionRepository.findByOperatorTransactionId(operatorTransactionId);
 
         if (transaction.isPresent()) {
             if (transaction.get().getStatus().equals(TransactionStatus.FAILED) || transaction.get().getStatus().equals(TransactionStatus.AMBIGUOUS) || transaction.get().getStatus().equals(TransactionStatus.PENDING)) {
-                proceedStatus(transaction.get(), TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction.get())));
+//                TransactionStatus status = TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction.get()));
+//                proceedStatus(transaction.get(), status);
+                InternalTransactionStatusDto internalTransactionStatusDto = getTransactionStatus(transaction.get());
+                proceedStatusV2(transaction.get(), internalTransactionStatusDto);
             }
             return;
         }
@@ -60,7 +68,7 @@ public class StatusService {
         Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(operatorTransactionId);
         transactionFinal.ifPresent(value -> {
             if (value.getStatus().equals(TransactionStatus.FAILED) || value.getStatus().equals(TransactionStatus.AMBIGUOUS) || value.getStatus().equals(TransactionStatus.PENDING))
-                proceedStatus(value, TransactionStatus.valueOf(getStatusFromOperatorStatus(value)));
+                proceedStatusV2(value, getTransactionStatus(value));
         });
     }
 
@@ -69,8 +77,8 @@ public class StatusService {
         log.info("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
         Pageable pageable = PageRequest.of(0, transactionLimit);
 
-        log.info("startMinutes {}", LocalDateTime.now().minusMinutes(startMinutes).withNano(0));
-        log.info("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
+        log.debug("startMinutes {}", LocalDateTime.now().minusMinutes(startMinutes).withNano(0));
+        log.debug("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
 
 
         List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
@@ -78,8 +86,11 @@ public class StatusService {
                 LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
                 pageable);
 
-        transactions.forEach(transaction ->
-                proceedStatus(transaction, TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction))));
+        transactions.forEach(transaction -> {
+            InternalTransactionStatusDto st = getTransactionStatus(transaction);
+            log.info("Status {}", st);
+            proceedStatusV2(transaction, st);
+        });
     }
 
     public void cronCheckSuccessTransactionOnEventTable() {
@@ -95,7 +106,7 @@ public class StatusService {
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
                 return airtelService
-                        .getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation())
+                        .getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C")
                         .getStatus()
                         .name();
             }
@@ -115,21 +126,7 @@ public class StatusService {
         }
     }
 
-    private void updateBalanceFromTransaction(AbstractTransaction transaction, TransactionStatus status) {
-        /*if (status.equals(TransactionStatus.SUCCESS)) {
-            Sens sens = null;
-
-            if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
-                sens = Sens.CREDIT;
-            } else if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-                sens = Sens.DEBIT;
-            }
-
-            eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), sens, transaction.isMerchantFinalTransaction()));
-        }*/
-
-    }
-
+    @Deprecated
     private void proceedStatus(AbstractTransaction transaction, TransactionStatus status) {
         log.info("proceedStatus({}, {})", transaction.getOperatorTransactionId(), status);
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
@@ -138,39 +135,23 @@ public class StatusService {
             }
         }
 
-        if ((transaction.getOperation().equals(TransactionOperation.PAYMENT) && !status.equals(TransactionStatus.SUCCESS))) {
+        if (((transaction.getOperation().equals(TransactionOperation.PAYMENT) || (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) && !status.equals(TransactionStatus.SUCCESS)))) {
             eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
         }
 
-        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transaction.getOperatorTransactionId(), status, null));
+        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transaction.getOperatorTransactionId(), status, transaction.getSms(), transaction.getRealOperatorTransactionId()));
     }
 
     private void moveAndDeleteTransaction(Transaction transaction) {
-       /* TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
+        TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
         transactionFinalRepository.save(transactionFinal);
-        transactionRepository.delete(transaction);*/
-    }
-
-    public TransactionStatus getStatus(String repatriationTransactionId, Operator operator, TransactionOperation operation) {
-        switch (operator) {
-            case AIRTEL_MONEY -> {
-                return airtelService.getAirtelStatus(repatriationTransactionId, "GABON", "CFA", operation).getStatus();
-            }
-            case MOOV_MONEY -> {
-                String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
-                return TransactionStatus.valueOf(moovService.getStatus(repatriationTransactionId, reference).getStatus());
-            }
-            default -> {
-                log.error("error on get status unknown operator");
-                throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
-            }
-        }
+        transactionRepository.delete(transaction);
     }
 
     public TransactionStatus getStatus(AbstractTransaction transaction) {
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
-                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation()).getStatus();
+                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C").getStatus();
             }
             case MOOV_MONEY -> {
                 String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
@@ -185,5 +166,56 @@ public class StatusService {
                 throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
             }
         }
+    }
+
+    public String getRealOperatorTransactionId(AbstractTransaction transaction) {
+        switch (transaction.getOperator()) {
+            case AIRTEL_MONEY -> {
+                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C").getRealReferenceId();
+            }
+            case MOOV_MONEY -> {
+                String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
+                return moovService.getStatus(transaction.getOperatorTransactionId(), reference).getRealReferenceId();
+            }
+            case VISA_MASTERCARD -> {
+                if (transaction.getVisaReference() == null) return TransactionStatus.AMBIGUOUS.name();
+                return visaService.getVisaStatus(transaction.getVisaReference()).getRealReferenceId();
+            }
+            default -> {
+                log.error("error on get status unknown operator");
+                throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
+            }
+        }
+    }
+
+    public InternalTransactionStatusDto getTransactionStatus(AbstractTransaction transaction) {
+        switch (transaction.getOperator()) {
+            case AIRTEL_MONEY -> {
+                return statusMapper.toTransactionStatusDto(
+                        airtelService
+                                .getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C")
+                );
+            }
+            case MOOV_MONEY -> {
+                return statusMapper.toTransactionStatusDto(
+                        moovService.getStatus(transaction.getOperatorTransactionId(), Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq()))
+                );
+            }
+            case VISA_MASTERCARD -> {
+                if (transaction.getVisaReference() == null) return null;
+                return statusMapper.toTransactionStatusDto(
+                        visaService.getVisaStatus(transaction.getVisaReference())
+                );
+            }
+
+            default -> {
+                return null;
+            }
+        }
+    }
+
+    public void proceedStatusV2(AbstractTransaction transaction, InternalTransactionStatusDto status) {
+        log.info("proceedStatusV2({}, {})", transaction.getOperatorTransactionId(), status.getStatus());
+        eventPublisher.publishEvent(new UpdateTransactionStatusEvent(this, status, transaction.getOperatorTransactionId()));
     }
 }

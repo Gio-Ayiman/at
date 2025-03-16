@@ -48,7 +48,7 @@ public enum ErrorEnum {
     OPERATOR_FEATURE_NOT_IMPLEMENTED(501, 9001, "OPERATOR_FEATURE_NOT_IMPLEMENTED", "This transaction type %s is not implemented for operator %s"),
     OPERATOR_NOT_FOUND(404, 4005, "OPERATOR_NOT_FOUND", "This operator is not found"),
 
-    // URL
+    // URLF
     URL_NOT_ACTIVE(500, 3011, "URL_NOT_ACTIVE", "This url is not active"),
 
     // REPATRIATION

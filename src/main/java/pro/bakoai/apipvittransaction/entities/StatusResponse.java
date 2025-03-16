@@ -19,4 +19,5 @@ public class StatusResponse {
     private String operatorReference;
     private String visaReference;
     private String amount;
+    private String realReferenceId;
 }

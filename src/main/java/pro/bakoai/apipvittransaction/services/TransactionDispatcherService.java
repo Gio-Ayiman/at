@@ -4,15 +4,26 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.config.NotificationProperties;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
+import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.SequenceName;
+import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
+import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
+import pro.bakoai.apipvittransaction.event.TransactionStatusChangeFromCallbackEvent;
+import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+import pro.bakoai.apipvittransaction.utils.NotificationUtil;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
 
 @Slf4j
@@ -23,6 +34,8 @@ public class TransactionDispatcherService {
     private final TransactionTestServiceV2 transactionTestService;
     private final TransactionWebServiceV2 transactionWebService;
     private final CommonTransactionService commonTransactionService;
+    private final ApplicationProperties applicationProperties;
+    private final ApplicationEventPublisher eventPublisher;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -60,7 +73,8 @@ public class TransactionDispatcherService {
         TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
         log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
 
-        if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) transaction.setOperator(Operator.VISA_MASTERCARD);
+        if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD))
+            transaction.setOperator(Operator.VISA_MASTERCARD);
 
         String reference = Helper.generateOperatorReference(entityManager, transaction);
         transaction.setOperatorTransactionId(reference);
@@ -74,8 +88,20 @@ public class TransactionDispatcherService {
 
 //        Double currentAccountBalance = commonTransactionService.getCurrentBalance(accountOperation);
         Double currentAccountBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
-        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance);
+        Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance, entityManager);
         Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
+
+        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
+            log.info("PHYSICAL MERCHANT TRANSACTION");
+            transaction.setType(TransactionType.C2B);
+            transaction.setMerchantFinalTransaction(Boolean.TRUE);
+            transaction.setChecked(Boolean.TRUE);
+        }
+
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            transaction.setMerchantFinalTransaction(Boolean.TRUE);
+            transaction.setChecked(Boolean.TRUE);
+        }
 
 
         return transaction;
@@ -144,5 +170,117 @@ public class TransactionDispatcherService {
 
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
 
+    }
+
+    public void updateTransactionOnCallbackResponse(CallbackResponse callbackResponse) {
+        transactionService.updateTransactionOnCallbackResponse(callbackResponse);
+    }
+
+    public AbstractTransaction findByOperatorTransactionId(String transactionId) {
+
+
+        Optional<AbstractTransaction> trans = transactionService.findByOperatorTransactionId(transactionId);
+        if (trans.isPresent()) {
+            return trans.get();
+        }
+
+        Optional<TransactionTest> transactionTest = transactionTestService.findByOperatorTransactionId(transactionId);
+
+        if (transactionTest.isPresent()) {
+            return transactionTest.get();
+        }
+
+        throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
+    }
+
+    public AbstractTransaction updateTransactionStatus(AbstractTransaction transaction, InternalTransactionStatusDto status) {
+        transaction.setStatus(status.getStatus());
+        transaction.setUpdatedAt(LocalDateTime.now());
+        transaction.setUpdatedBy("CALLBACK OR REFRESH STATUS");
+
+
+        if (status.getMessage() != null) {
+            transaction.setSms(status.getMessage());
+        }
+
+        transaction.setRealOperatorTransactionId(status.getRealReferenceId());
+
+        if (status.getStatus().equals(TransactionStatus.SUCCESS)) {
+            transaction.setResponseCode(applicationProperties.getTransactionSuccessCode());
+        } else {
+            transaction.setResponseCode(applicationProperties.getTransactionFailedCode());
+        }
+
+        if (transaction instanceof Transaction || transaction instanceof TransactionFinal || transaction instanceof TransactionHistory) {
+            transactionService.save(transaction);
+        }
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.getStatus().equals(TransactionStatus.SUCCESS)) {
+                eventPublisher.publishEvent(new TransactionStatusChangeFromCallbackEvent(this, transaction, status.getStatus()));
+            }
+        }
+
+        return transaction;
+    }
+
+    public boolean callbackHasAlreadySent(AbstractTransaction transaction, InternalTransactionStatusDto status) {
+        log.info("#### TransactionDispatcherService.callbackHasAlreadySent");
+        if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.getStatus().equals(TransactionStatus.SUCCESS)) {
+            AbstractTransaction transToSendCallback = updateTransactionStatus(transaction, status);
+
+            if (transToSendCallback != null) {
+                try {
+                    eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
+                } catch (Exception e) {
+                    log.error("Error on sending callback to merchant", e);
+                }
+            }
+
+            log.info("### Callback has already sent ####");
+
+            return true;
+        }
+
+        if (transaction.getStatus().equals(TransactionStatus.SUCCESS) && status.getStatus().equals(TransactionStatus.FAILED)) {
+            log.info("### Callback has already sent ####");
+            eventPublisher.publishEvent(new TransactionStatusChangeFromCallbackEvent(this, transaction, status.getStatus()));
+            return true;
+        }
+
+        return false;
+    }
+
+    public NotificationDto formatMessage(AbstractTransaction transaction, TransactionStatus status, NotificationProperties notificationProperties, NotificationChannel channel) {
+        log.info("### TransactionDispatcherService.formatMessage");
+
+        String type = TransactionOperation.getReadableFrenchName(transaction.getOperation());
+
+        Map<String, String> params = Map.of(
+                "reference", transaction.getOperatorTransactionId(),
+                "type", type,
+                "oldStatus", transaction.getStatus().name(),
+                "newStatus", status.name()
+        );
+
+        String message = NotificationUtil.formatMessage(notificationProperties.getTransactionStatusMessage(), params);
+
+        NotificationDto notificationDto = NotificationDto.builder()
+                .title(notificationProperties.getTransactionStatusTitle())
+                .message(message)
+                .build();
+
+        if (NotificationChannel.EMAIL.equals(channel)) {
+            notificationDto.setChannel(channel.getValue());
+            notificationDto.setSender(notificationProperties.getTransactionStatusSender());
+            notificationDto.setRecipients(String.join(",", notificationProperties.getTransactionStatusEmailRecipients()));
+        }
+
+        if (NotificationChannel.WHATSAPP.equals(channel)) {
+            notificationDto.setChannel(channel.getValue());
+            notificationDto.setRecipients(String.join(",", notificationProperties.getTransactionStatusWhatsappRecipients()));
+        }
+
+        return notificationDto;
     }
 }

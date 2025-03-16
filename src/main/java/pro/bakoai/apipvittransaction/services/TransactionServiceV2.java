@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.services;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -9,14 +11,13 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Const;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
-import pro.bakoai.apipvittransaction.entities.AccountOperation;
-import pro.bakoai.apipvittransaction.entities.Transaction;
-import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.enums.TransactionType;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
@@ -42,12 +43,19 @@ public class TransactionServiceV2 {
     private final MoovService moovService;
     private final TransactionFinalRepository transactionFinalRepository;
 
-    
+    @PersistenceContext
+    private EntityManager entityManager;
+
+
     public Object processAirtelTransaction(Transaction transaction) {
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            transaction.setAmountReversed(transaction.getAmount());
+        }
+
         Transaction saved = transactionRepository.save(transaction);
 
         switch (saved.getOperation()) {
-            case PAYMENT -> {
+            case PAYMENT, PHYSICAL_PAYMENT -> {
                 return paymentTransaction(saved);
             }
             case GIVE_CHANGE -> {
@@ -63,14 +71,17 @@ public class TransactionServiceV2 {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
         AccountOperation accountOperation = saved.getAccountOperation();
 
-        if (Helper.isRepatriationAccountIsMoovMerchant(accountOperation)) {
-            String phoneNumber = Helper.normalizeGabonPhoneNumber(Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation));
+        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            String phoneNumber = Helper.normalizeGabonPhoneNumber(
+                    transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ?
+                            Helper.getPhoneNumberOfRepatriationAccountFromOperationAccountForPhysicalRepatriation(accountOperation) :
+                            Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation)
+            );
             log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
             transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
-            saved.setMerchantFinalTransaction(Boolean.TRUE);
-            saved.setChecked(true);
             saved = transactionRepository.save(saved);
         }
+
 
         transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
 
@@ -80,6 +91,8 @@ public class TransactionServiceV2 {
             TransactionStatus status = TransactionStatus.valueOf(response.getStatus());
             saved.setStatus(status);
             saved.setUpdatedAt(LocalDateTime.now());
+            saved.setSms(response.getMessage());
+            saved.setRealOperatorTransactionId(response.getTransactionId());
             saved = transactionRepository.save(saved);
         }
 
@@ -91,6 +104,7 @@ public class TransactionServiceV2 {
     private Object giveChangeTransaction(Transaction transaction) {
 
         DisbursementAirtelRequest disbursementRequest = transactionMapper.toDisbursementAirtelRequest(transaction);
+
         DisbursementResponse response = airtelService.disbursement(disbursementRequest, transaction.getCountry(), transaction.getCurrency());
 
 
@@ -134,10 +148,10 @@ public class TransactionServiceV2 {
         String message = String.format(Message.PAYMENT_PENDING, transaction.getTransactionId());
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            message = response.getStatus().equals(TransactionStatus.SUCCESS.name()) ?
-                    String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId()) :
+            message = response.getStatus().equals("SUCCESS") ? (response.getMessage() != null ? response.getMessage() : String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId())) :
                     String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
         }
+
         return message;
     }
 
@@ -149,5 +163,55 @@ public class TransactionServiceV2 {
             transactionFinalRepository.save(transactionFinal.get());
         }
 
+    }
+
+    public DisbursementResponse proceedDisbursementAirtel(DisbursementAirtelRequest request) {
+        return airtelService.disbursement(request, request.getXCountry(), request.getCurrency());
+    }
+
+    public void updateTransactionOnCallbackResponse(CallbackResponse callbackResponse) {
+        log.info("updateTransactionOnCallbackResponse {}", callbackResponse);
+
+        Optional<Transaction> transaction = transactionRepository.findByOperatorTransactionId(callbackResponse.getTransactionId());
+        if (transaction.isPresent()) {
+            transaction.get().setMerchantResponseCode(callbackResponse.getResponseCode());
+            transactionRepository.save(transaction.get());
+            return;
+        }
+
+        Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(callbackResponse.getTransactionId());
+        transactionFinal.ifPresent(trans -> {
+            trans.setMerchantResponseCode(callbackResponse.getResponseCode());
+            transactionFinalRepository.save(trans);
+        });
+
+    }
+
+    public Optional<AbstractTransaction> findByOperatorTransactionId(String transactionId) {
+        log.info("findByOperatorTransactionId {}", transactionId);
+
+        Optional<AbstractTransaction> transaction = transactionRepository.findByOperatorTransactionId(transactionId)
+                .map(t -> t);
+
+        if (transaction.isPresent()) {
+            return transaction;
+        }
+
+        return transactionFinalRepository.findByOperatorTransactionId(transactionId)
+                .map(t -> t);
+    }
+
+    public AbstractTransaction save(AbstractTransaction transaction) {
+        log.info("Saving transaction {}", transaction.getOperatorTransactionId());
+
+        if (transaction instanceof TransactionFinal) {
+            return transactionFinalRepository.save((TransactionFinal) transaction);
+        }
+
+        if (transaction instanceof Transaction) {
+            return transactionRepository.save((Transaction) transaction);
+        }
+
+        return null;
     }
 }

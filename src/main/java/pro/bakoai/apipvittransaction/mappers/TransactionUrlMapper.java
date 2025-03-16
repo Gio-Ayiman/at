@@ -123,6 +123,7 @@ public class TransactionUrlMapper {
                 .failedRedirectionUrlCode(transactionUrl.getFailedRedirectionUrlCode())
                 .redirectionUrlCode(transactionUrl.getRedirectionUrlCode())
                 .fees(transactionUrl.getFees())
+                .opFees(transactionUrl.getOpFees())
                 .freeInfo(transactionUrl.getFreeInfo())
                 .operationAccount(transactionUrl.getOperationAccount())
                 .accountOperation(transactionUrl.getAccountOperation())
