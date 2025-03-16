@@ -46,6 +46,10 @@ public class TransactionDispatcherService {
         commonTransactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
         Boolean isTestAccount = commonTransactionService.isTestAccount(request.getTransAccountOperation());
 
+        if (isTestAccount && request.getTransOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            throw new UnprocessableOperationException(ErrorEnum.TYPE_TRANSACTION_NOT_VALID);
+        }
+
         if (isTestAccount && request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.RESTFUL)) {
             log.info("Detected test account for operation code: {}", request.getTransAccountOperation());
             return processTestTransaction(request);
