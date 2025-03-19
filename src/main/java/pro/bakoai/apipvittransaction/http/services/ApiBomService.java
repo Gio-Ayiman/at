@@ -1,10 +1,12 @@
 package pro.bakoai.apipvittransaction.http.services;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+import pro.bakoai.apipvittransaction.http.entities.PvitCaisseLogin;
 import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
 
 @Slf4j
@@ -27,5 +29,17 @@ public class ApiBomService {
                 .uri("/api/bom/v1/notify")
                 .body(notification)
                 .retrieve();
+    }
+
+
+    public String pvitCaisseLogin(PvitCaisseLogin pvitCaisseLogin) {
+        log.info("## ApiBomService.pvitCaisseLogin({})", pvitCaisseLogin.getLogin());
+
+        return restClient.post()
+                .uri("/api/bom/v1/pvit-caisse/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(pvitCaisseLogin)
+                .retrieve()
+                .body(String.class);
     }
 }
