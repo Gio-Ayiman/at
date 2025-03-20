@@ -26,7 +26,7 @@ public class ApiBomService {
         log.info("### ApiBomService.notify({})", notification.getTitle());
 
         restClient.post()
-                .uri("/api/bom/v1/notify")
+                .uri("/v1/notify")
                 .body(notification)
                 .retrieve();
     }
@@ -36,7 +36,7 @@ public class ApiBomService {
         log.info("## ApiBomService.pvitCaisseLogin({})", pvitCaisseLogin.getLogin());
 
         return restClient.post()
-                .uri("/api/bom/v1/pvit-caisse/login")
+                .uri("/v1/pvit-caisse/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(pvitCaisseLogin)
                 .retrieve()
