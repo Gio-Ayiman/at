@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.SystemAccountAudit;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.*;
@@ -64,7 +65,8 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
                     throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
                 }
 
-                DisbursementAirtelRequest request = buildDisbursementRequest(amount, transaction.getPhoneNumber(), TransactionType.B2B.name(), transaction.getReference());
+                String type = Helper.getAirtelTypeTransaction(transaction.getSystemAccount().getRepatriationAccountType());
+                DisbursementAirtelRequest request = buildDisbursementRequest(amount, transaction.getPhoneNumber(), type, transaction.getReference());
                 DisbursementResponse response = transactionService.proceedDisbursementAirtel(request);
                 boolean isSuccess = isTransactionSuccessful(response);
 
