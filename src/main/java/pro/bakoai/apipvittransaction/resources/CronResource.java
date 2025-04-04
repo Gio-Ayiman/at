@@ -63,4 +63,10 @@ public class CronResource {
         cronService.proceedRepatriationCommission();
         return "Commission proceed successfully";
     }
+
+    @GetMapping("lock-merchant")
+    public String lockMerchant() {
+        cronService.lockMerchant();
+        return "Merchants lock processing ... ";
+    }
 }
