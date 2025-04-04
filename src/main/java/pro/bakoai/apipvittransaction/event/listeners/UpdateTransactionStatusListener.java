@@ -35,7 +35,11 @@ public class UpdateTransactionStatusListener {
             transactionDispatcherService.updateTransactionStatus(transaction, event.getStatusResponse());
 
             if (event.getStatusResponse().getStatus().equals(TransactionStatus.SUCCESS) && (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT))) {
-                eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT));
+                try {
+                    eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT));
+                } catch (Exception e) {
+                    log.error("Error update commission account", e);
+                }
             }
 
             eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
