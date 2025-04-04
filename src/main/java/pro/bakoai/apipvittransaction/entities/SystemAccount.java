@@ -48,6 +48,6 @@ public class SystemAccount {
 
 
     @ManyToOne
-    @JoinColumn(name = "operator_type_transaction", referencedColumnName = "id")
+    @JoinColumn(name = "operator_type_transaction_id", referencedColumnName = "id")
     private OperatorTypeTransaction operatorTypeTransaction;
 }
