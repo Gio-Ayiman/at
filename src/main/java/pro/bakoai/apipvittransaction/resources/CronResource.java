@@ -75,4 +75,11 @@ public class CronResource {
         cronService.archiveOldTransactions(limitMonth);
         return "Archive transactions processing ... ";
     }
+
+    @GetMapping("archive-to-history")
+    public String archiveToHistory(@RequestParam int limitDays) {
+        cronService.archiveOldTransactionsToHistory(limitDays);
+        return "Archive transactions processing ... ";
+    }
+
 }
