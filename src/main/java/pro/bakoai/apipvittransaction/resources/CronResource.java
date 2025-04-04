@@ -69,4 +69,10 @@ public class CronResource {
         cronService.lockMerchant();
         return "Merchants lock processing ... ";
     }
+
+    @GetMapping("archive-transactions")
+    public String archiveTransactions(@RequestParam int limitMonth) {
+        cronService.archiveOldTransactions(limitMonth);
+        return "Archive transactions processing ... ";
+    }
 }

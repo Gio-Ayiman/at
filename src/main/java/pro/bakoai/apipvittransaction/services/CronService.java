@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
@@ -45,6 +46,7 @@ public class CronService {
     private final TransactionFinalRepository transactionFinalRepository;
     private final List<CommissionProcessor> commissionProcessors;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransactionHistoryService transactionHistoryService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -254,5 +256,12 @@ public class CronService {
         log.info("lockMerchant()");
 
         eventPublisher.publishEvent(new LockMerchantEvent(this));
+    }
+
+    @Async
+    public void archiveOldTransactions(int limitMonth) {
+        log.info("archiveOldTransactions()");
+
+        transactionHistoryService.archiveOldTransactions(limitMonth);
     }
 }

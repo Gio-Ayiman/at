@@ -1,10 +1,14 @@
 package pro.bakoai.apipvittransaction.repositories;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.TransactionHistory;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Repository
@@ -16,4 +20,12 @@ public interface TransactionHistoryRepository extends JpaRepository<TransactionH
     Optional<TransactionHistory> findByTransactionIdAndOperation(String referenceId, TransactionOperation operation);
 
     Optional<TransactionHistory> findByTransactionIdAndOperationAndAccountOperationCode(String referenceId, TransactionOperation operation, String accountOperationCode);
+
+    @Modifying
+    @Query("""
+    UPDATE TransactionHistory th
+    SET th.archived = true
+    WHERE th.transactionDate < :limitDate
+""")
+    void archiveOldTransactionHistories(@Param("limitDate") LocalDateTime limitDate);
 }
