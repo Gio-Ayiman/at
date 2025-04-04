@@ -16,7 +16,7 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "SYSTEM_ACCOUNTS")
+@Table(name = "SYSTEM_ACCOUNT_CATEGORIES")
 public class SystemAccountCategory {
     @Id
     private Long id;
