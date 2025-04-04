@@ -1,0 +1,106 @@
+package pro.bakoai.apipvittransaction.services;
+
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.config.NotificationProperties;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.entities.SystemAccountAudit;
+import pro.bakoai.apipvittransaction.entities.SystemAccount;
+import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
+import pro.bakoai.apipvittransaction.enums.*;
+import pro.bakoai.apipvittransaction.mappers.SystemAccountAuditMapper;
+import pro.bakoai.apipvittransaction.repositories.SystemAccountAuditRepository;
+import pro.bakoai.apipvittransaction.services.fees.airtel.CommissionCreated;
+import pro.bakoai.apipvittransaction.utils.NotificationUtil;
+
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SystemAccountAuditService {
+    private final SystemAccountAuditRepository systemAccountAuditRepository;
+    private final SystemAccountAuditMapper systemAccountAuditMapper;
+
+
+    @Transactional
+    public SystemAccountAudit save(CommissionCreated commissionCreated) {
+        log.info("Saving commission internal fees with reference {}", commissionCreated.getCommissionReference());
+        log.debug("Saving commission internal fees {}", commissionCreated);
+
+        SystemAccountAudit systemAccountAudit = systemAccountAuditMapper.toSystemAccountAudit(commissionCreated);
+
+        return systemAccountAuditRepository.save(systemAccountAudit);
+    }
+
+    @Transactional
+    public SystemAccountAudit update(SystemAccountAudit systemAccountAudit) {
+        log.info("Updating system account audit {}", systemAccountAudit);
+        return systemAccountAuditRepository.save(systemAccountAudit);
+    }
+
+    @Transactional
+    public SystemAccountAudit save(CommissionCreated commissionCreated, RepatriationMode mode, RepatriationStatus status, SystemAccount systemAccount, Type type) {
+        log.info("Saving commission internal fees with reference {}", commissionCreated.getCommissionReference());
+
+        SystemAccountAudit systemAccountAudit = systemAccountAuditMapper.toSystemAccountAudit(commissionCreated, mode, status, systemAccount, type);
+        return systemAccountAuditRepository.save(systemAccountAudit);
+    }
+
+    public List<SystemAccountAudit> getAutoRepatriation() {
+        log.info("Getting auto repatriation internal fees");
+
+        return systemAccountAuditRepository.findAll()
+                .stream()
+                .filter(repatriation -> repatriation.getMode().equals(RepatriationMode.AUTO))
+                .collect(Collectors.toList());
+    }
+
+
+    public NotificationDto formatMessage(SystemAccountAudit systemAccountAudit, NotificationChannel channel, NotificationProperties notificationProperties) {
+        log.info("Sending notification internal fees {}", systemAccountAudit.getReference());
+
+        String type = TransactionOperation.getReadableFrenchName(systemAccountAudit.getOperation());
+        String formattedDate = systemAccountAudit.getTransactionDate().minusDays(1).format(DateTimeFormatter.ofPattern("dd-MM-yyyy"));
+
+
+        Map<String, String> params = Map.of(
+                "type", type,
+                "reference", systemAccountAudit.getReference(),
+                "date", formattedDate,
+                "amount", String.valueOf(systemAccountAudit.getAmount()),
+                "currency", systemAccountAudit.getCurrency(),
+                "phoneNumber", systemAccountAudit.getPhoneNumber()
+        );
+
+        String message = NotificationUtil.formatMessage(notificationProperties.getRepatriationPvitMessage(), params);
+
+        if (message == null) {
+            log.error("Message for repatriation internal fees is null");
+            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+        }
+
+        if (!systemAccountAudit.isSuccess()) {
+            message = "ECHEC ".concat(message);
+        }
+
+        return NotificationDto.builder()
+                .title(notificationProperties.getRepatriationPvitFeesTitle())
+                .message(message)
+                .recipients(String.join(",", notificationProperties.getRepatriationPvitFeesRecipients()))
+                .channel(channel.getValue())
+                .build();
+
+    };
+
+    public List<SystemAccountAudit> findByModeAndTypeAndStatusAndOperator(RepatriationMode mode, Type type, RepatriationStatus status, Operator operator) {
+        return systemAccountAuditRepository.findByModeAndTypeAndStatusAndOperator(mode, type, status, operator);
+    }
+
+}

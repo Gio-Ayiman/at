@@ -13,15 +13,11 @@ import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
-import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
-import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.event.UpdateTransactionStatusEvent;
-import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
@@ -57,8 +53,6 @@ public class StatusService {
 
         if (transaction.isPresent()) {
             if (transaction.get().getStatus().equals(TransactionStatus.FAILED) || transaction.get().getStatus().equals(TransactionStatus.AMBIGUOUS) || transaction.get().getStatus().equals(TransactionStatus.PENDING)) {
-//                TransactionStatus status = TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction.get()));
-//                proceedStatus(transaction.get(), status);
                 InternalTransactionStatusDto internalTransactionStatusDto = getTransactionStatus(transaction.get());
                 proceedStatusV2(transaction.get(), internalTransactionStatusDto);
             }

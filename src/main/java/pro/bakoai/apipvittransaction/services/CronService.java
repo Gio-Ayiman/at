@@ -41,8 +41,6 @@ public class CronService {
     private final RepatriationService repatriationService;
     private final TransactionTestRepository transactionTestRepository;
     private final TransactionFinalRepository transactionFinalRepository;
-    private final TransactionMapper transactionMapper;
-    private final TransactionServiceV2 transactionService;
     private final List<CommissionProcessor> commissionProcessors;
 
     @PersistenceContext
@@ -226,17 +224,27 @@ public class CronService {
         transactionFinalRepository.saveAll(transactionsToUpdate);
     }
 
-    public void proceedRepatriationCommission(int limit, String phoneNumber, String type, TransactionOperation operation) {
-        log.info("### CronService.proceedRepatriationCommission({}, {}, {}) ###", limit, phoneNumber, operation);
+    public void proceedRepatriationCommission() {
+        log.info("### CronService.proceedRepatriationCommission() ###");
 
+        CommissionProcessor airtelProcessor = getProcessor();
+        airtelProcessor.processCommission();
+    }
+
+    public void proceedRepatriationCommission(int limit, String phoneNumber, String type, TransactionOperation operation, String amount) {
+        log.info("proceedRepatriationCommission {} {}", phoneNumber, amount);
+
+
+    }
+
+
+    private CommissionProcessor getProcessor() {
         String method = "STANDARD";
 
-        CommissionProcessor processor = commissionProcessors.stream()
+        return commissionProcessors.stream()
                 .filter(p -> p.supports(Operator.AIRTEL_MONEY) && p.supportsMethod(method))
                 .findFirst()
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR));
-
-        processor.processCommission(limit, phoneNumber, type, operation);
-
     }
+
 }

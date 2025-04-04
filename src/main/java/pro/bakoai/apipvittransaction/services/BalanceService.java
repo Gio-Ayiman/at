@@ -79,4 +79,5 @@ public class BalanceService {
             default -> throw new UnprocessableOperationException(ErrorEnum.UNPROCESSABLE_OPERATION);
         };
     }
+
 }

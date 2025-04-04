@@ -6,5 +6,6 @@ import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 public interface CommissionProcessor {
     boolean supports(Operator operator);
     boolean supportsMethod(String method);
-    void processCommission(int limit, String phoneNumber, String type, TransactionOperation operation);
+    void processCommission();
+    void manualRepatriation(Long systemAccountId, Double amount);
 }

@@ -4,19 +4,19 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.*;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "REPATRIATION_PVIT_FEES")
+@Table(name = "SYSTEM_ACCOUNT_AUDIT")
 @Getter
 @Setter
 @ToString
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class RepatriationInternalFees {
+public class SystemAccountAudit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,7 +29,7 @@ public class RepatriationInternalFees {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @Column(name = "REFERENCE")
+    @Column(name = "REFERENCE_TRANSACTION")
     private String reference;
 
     @Column(name = "TRANSACTION_DATE")
@@ -54,4 +54,20 @@ public class RepatriationInternalFees {
 
     @Column(name = "IS_SUCCESS")
     private boolean success;
+
+    @Enumerated(EnumType.STRING)
+    private RepatriationMode mode;
+
+    @Enumerated(EnumType.STRING)
+    private RepatriationStatus status;
+
+    @Column(name = "INITIATED_AT")
+    private LocalDateTime initiatedAt;
+
+    @ManyToOne
+    @JoinColumn(name = "SYSTEM_ACCOUNT_ID", referencedColumnName = "ID")
+    private SystemAccount systemAccount;
+
+    @Enumerated(EnumType.STRING)
+    private Type type;
 }

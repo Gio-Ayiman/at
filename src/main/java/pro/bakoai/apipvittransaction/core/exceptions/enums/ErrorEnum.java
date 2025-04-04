@@ -22,6 +22,7 @@ public enum ErrorEnum {
     // OPERATION ACCOUNT
     OPERATION_ACCOUNT_NOT_ACTIVE(403, 3001, "OPERATION_ACCOUNT_NOT_ACTIVE", "This operation account is not active"),
     OPERATION_ACCOUNT_INSUFFICIENT_BALANCE(402, 2000, "OPERATION_ACCOUNT_INSUFFICIENT_BALANCE", "Insufficient balance for this transaction"),
+    SYSTEM_ACCOUNT_INSUFFICIENT_BALANCE(402, 2020, "SYSTEM_ACCOUNT_INSUFFICIENT_BALANCE", "Insufficient balance for this transaction"),
     OPERATION_ACCOUNT_BALANCE_REACHED(402, 2001, "OPERATION_ACCOUNT_BALANCE_REACHED", "The operating account balance has been reached"),
 
     CUSTOMER_BLOCKED(403, 3014, "CUSTOMER_BLOCKED", "This customer is blocked"),
