@@ -14,10 +14,11 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
-import pro.bakoai.apipvittransaction.enums.TransactionType;
+import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
@@ -94,6 +95,9 @@ public class TransactionServiceV2 {
             saved.setSms(response.getMessage());
             saved.setRealOperatorTransactionId(response.getTransactionId());
             saved = transactionRepository.save(saved);
+
+            if (saved.getStatus().equals(TransactionStatus.SUCCESS))
+                publishUpdateCommissionAccountBalance(saved.getFees(), saved.getOperator(), saved.getOperation(), saved.getCurrency(), saved.getOperatorTransactionId(), Sens.CREDIT);
         }
 
         String message = getMessage(saved, response);
@@ -117,9 +121,13 @@ public class TransactionServiceV2 {
 
         Transaction updatedTransaction = transactionRepository.save(transaction);
 
+        if (response.getStatus().getIsSuccess())
+            publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT);
+
         return transactionMapper.toTransactionResponse(response, updatedTransaction.getOperationAccount(), updatedTransaction.getTransactionId(),
                 updatedTransaction.getOperatorTransactionId(), updatedTransaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
     }
+
 
     private void migrateTransactionSuccess(Transaction transaction) {
         log.info("Transaction successful, moving to TransactionFinal table for ID: {}", transaction.getOperatorTransactionId());
@@ -214,4 +222,9 @@ public class TransactionServiceV2 {
 
         return null;
     }
+
+    private void publishUpdateCommissionAccountBalance(Double amount, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens) {
+        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, currency, transactionId, sens));
+    }
+
 }

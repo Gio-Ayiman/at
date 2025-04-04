@@ -8,7 +8,7 @@ import pro.bakoai.apipvittransaction.enums.Sens;
 
 @Getter
 @Setter
-public class UpdateBalanceEvent extends ApplicationEvent {
+public class    UpdateBalanceEvent extends ApplicationEvent {
     private AccountOperation accountOperation;
     private Double amount;
     private Sens sens;

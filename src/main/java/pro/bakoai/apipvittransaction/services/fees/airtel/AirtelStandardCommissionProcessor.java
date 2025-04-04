@@ -3,30 +3,28 @@ package pro.bakoai.apipvittransaction.services.fees.airtel;
 import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.config.NotificationProperties;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.entities.SystemAccountAudit;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
-import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
-import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
+import pro.bakoai.apipvittransaction.repositories.SystemAccountAuditRepository;
+import pro.bakoai.apipvittransaction.services.SystemAccountAuditService;
+import pro.bakoai.apipvittransaction.services.SystemAccountService;
 import pro.bakoai.apipvittransaction.services.TransactionServiceV2;
 
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 
 @Slf4j
 @Service
 public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionProcessor {
 
-
-    public AirtelStandardCommissionProcessor(TransactionFinalRepository transactionFinalRepository, TransactionServiceV2 transactionService, EntityManager em, ApplicationEventPublisher eventPublisher) {
-        super(transactionFinalRepository, transactionService, em, eventPublisher);
+    public AirtelStandardCommissionProcessor(SystemAccountAuditService systemAccountAuditService, TransactionServiceV2 transactionService, ApplicationEventPublisher eventPublisher, NotificationProperties notificationProperties, SystemAccountService systemAccountService) {
+        super(systemAccountAuditService, transactionService, eventPublisher, notificationProperties);
     }
 
     @Override
@@ -40,35 +38,54 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
     }
 
     @Override
-    public void processCommission(int limit, String phoneNumber, String type, TransactionOperation operation) {
-        log.info("### AirtelStandardCommissionProcessor.processCommission({}, {}) ###", limit, phoneNumber);
+    public void processCommission() {
+        log.info("### AirtelStandardCommissionProcessor.processCommission() ###");
 
-        Pageable pageable = PageRequest.of(0, limit);
-        LocalDateTime startDate = LocalDateTime.now().minusDays(1).with(LocalTime.MIN);
-        LocalDateTime endDate = LocalDateTime.now().minusDays(1).with(LocalTime.MAX);
+        List<SystemAccountAudit> transactions = systemAccountAuditService.findByModeAndTypeAndStatusAndOperator(
+                RepatriationMode.AUTO,
+                Type.DEBIT_COMMISSION,
+                RepatriationStatus.WAITING,
+                Operator.AIRTEL_MONEY
+        );
 
-        List<TransactionFinal> transactions = transactionFinalRepository
-                .findAllByOperatorAndCommissionCheckedAndOperationAndTransactionDateBetween(
-                        Operator.AIRTEL_MONEY, false, operation, startDate, endDate, pageable);
 
         if (transactions.isEmpty()) {
             log.info("Aucune transaction à traiter pour la commission Airtel (Standard).");
             return;
         }
 
-        double amount = calculateTotalCommission(transactions);
-        String reference = generateCommissionReference();
+        double amount = transactions.stream()
+                .mapToDouble(SystemAccountAudit::getAmount)
+                .sum();
 
-        DisbursementAirtelRequest request = buildDisbursementRequest(amount, phoneNumber, type, reference);
-        DisbursementResponse response = transactionService.proceedDisbursementAirtel(request);
+        transactions.forEach(transaction -> {
+            try {
+                if (transaction.getSystemAccount().getBalance() < amount) {
+                    throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
+                }
 
-        boolean isSuccess = isTransactionSuccessful(response);
+                DisbursementAirtelRequest request = buildDisbursementRequest(amount, transaction.getPhoneNumber(), TransactionType.B2B.name(), transaction.getReference());
+                DisbursementResponse response = transactionService.proceedDisbursementAirtel(request);
+                boolean isSuccess = isTransactionSuccessful(response);
+
+                if (isSuccess) {
+                    updateCommissionStatus(transaction, amount, RepatriationStatus.SUCCESS, true, transaction.getOperator(), transaction.getOperation());
+                } else {
+                    updateCommissionStatus(transaction, amount, RepatriationStatus.FAILED, false, transaction.getOperator(), transaction.getOperation());
+                }
+            } catch (Exception e) {
+                log.error("Erreur lors du traitement de la transaction avec référence {} : {}",
+                        transaction.getReference(), e.getMessage(), e);
+
+                updateCommissionStatus(transaction, amount, RepatriationStatus.FAILED, false, transaction.getOperator(), transaction.getOperation());
+            }
+        });
 
 
-        if (isSuccess) {
-            updateCommissionStatus(transactions);
-        }
+    }
 
-        publishCommissionCreated(reference, LocalDateTime.now(), amount, phoneNumber, "CFA", operation, Operator.AIRTEL_MONEY, isSuccess);
+    @Override
+    public void manualRepatriation(Long systemAccountId, Double amount) {
+
     }
 }

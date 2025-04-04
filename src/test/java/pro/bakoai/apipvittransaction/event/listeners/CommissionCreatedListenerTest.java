@@ -6,7 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.ApplicationEventPublisher;
 import pro.bakoai.apipvittransaction.event.CommissionCreatedEvent;
-import pro.bakoai.apipvittransaction.services.RepatriationInternalFeesService;
+import pro.bakoai.apipvittransaction.services.SystemAccountAuditService;
 import pro.bakoai.apipvittransaction.services.fees.airtel.CommissionCreated;
 
 import static org.mockito.Mockito.times;
@@ -19,7 +19,7 @@ class CommissionCreatedListenerTest {
     private ApplicationEventPublisher publisher;
 
     @MockBean
-    private RepatriationInternalFeesService repatriationInternalFeesService;
+    private SystemAccountAuditService systemAccountAuditService;
 
     @Test
     void shouldCorrectlyListeningCommissionCreatedEvent() {
@@ -29,6 +29,6 @@ class CommissionCreatedListenerTest {
 
         publisher.publishEvent(event);
 
-        verify(repatriationInternalFeesService, times(1)).save(event.getCommission());
+        verify(systemAccountAuditService, times(1)).save(event.getCommission());
     }
 }

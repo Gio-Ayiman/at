@@ -59,8 +59,8 @@ public class CronResource {
     }
 
     @GetMapping("process-commission")
-    public String proceedCommission(@RequestParam int limit, @RequestParam String phoneNumber, @RequestParam String type, @RequestParam TransactionOperation operation) {
-        cronService.proceedRepatriationCommission(limit, phoneNumber, type, operation);
+    public String proceedCommission() {
+        cronService.proceedRepatriationCommission();
         return "Commission proceed successfully";
     }
 }
