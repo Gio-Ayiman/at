@@ -41,7 +41,7 @@ public class SystemAccount {
 
     @ManyToOne
     @JoinColumn(
-            name = "SYSTEM_ACCOUNT_REPATRIATION_ID",
+            name = "SYSTEM_ACCOUNT_CATEGORY_ID",
             referencedColumnName = "ID"
     )
     private SystemAccountCategory systemAccountCategory;
