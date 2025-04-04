@@ -42,6 +42,6 @@ public abstract class AbstractCommissionProcessor implements CommissionProcessor
         NotificationDto notification = systemAccountAuditService.formatMessage(systemAccountAudit, NotificationChannel.WHATSAPP, notificationProperties);
         eventPublisher.publishEvent(new AlertNotificationEvent(this, notification));
         if (isSuccess)
-            eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, null, null, Sens.DEBIT));
+            eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, null, null, Sens.DEBIT, null));
     }
 }

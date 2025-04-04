@@ -16,6 +16,7 @@ import pro.bakoai.apipvittransaction.repositories.SystemAccountAuditRepository;
 import pro.bakoai.apipvittransaction.services.fees.airtel.CommissionCreated;
 import pro.bakoai.apipvittransaction.utils.NotificationUtil;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -46,10 +47,10 @@ public class SystemAccountAuditService {
     }
 
     @Transactional
-    public SystemAccountAudit save(CommissionCreated commissionCreated, RepatriationMode mode, RepatriationStatus status, SystemAccount systemAccount, Type type) {
+    public SystemAccountAudit save(CommissionCreated commissionCreated, RepatriationMode mode, RepatriationStatus status, SystemAccount systemAccount, Type type, Operator operator, TransactionOperation operation, LocalDateTime transactionDate) {
         log.info("Saving commission internal fees with reference {}", commissionCreated.getCommissionReference());
 
-        SystemAccountAudit systemAccountAudit = systemAccountAuditMapper.toSystemAccountAudit(commissionCreated, mode, status, systemAccount, type);
+        SystemAccountAudit systemAccountAudit = systemAccountAuditMapper.toSystemAccountAudit(commissionCreated, mode, status, systemAccount, type, operator, operation, transactionDate);
         return systemAccountAuditRepository.save(systemAccountAudit);
     }
 

@@ -97,7 +97,7 @@ public class TransactionServiceV2 {
             saved = transactionRepository.save(saved);
 
             if (saved.getStatus().equals(TransactionStatus.SUCCESS))
-                publishUpdateCommissionAccountBalance(saved.getFees(), saved.getOperator(), saved.getOperation(), saved.getCurrency(), saved.getOperatorTransactionId(), Sens.CREDIT);
+                publishUpdateCommissionAccountBalance(saved.getFees(), saved.getOperator(), saved.getOperation(), saved.getCurrency(), saved.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate());
         }
 
         String message = getMessage(saved, response);
@@ -123,7 +123,7 @@ public class TransactionServiceV2 {
 
         try {
             if (response.getStatus().getIsSuccess())
-                publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT);
+                publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate());
         } catch (Exception e) {
             log.error("Error update commission account", e);
         }
@@ -227,8 +227,8 @@ public class TransactionServiceV2 {
         return null;
     }
 
-    private void publishUpdateCommissionAccountBalance(Double amount, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens) {
-        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, currency, transactionId, sens));
+    private void publishUpdateCommissionAccountBalance(Double amount, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens, LocalDateTime transactionDate) {
+        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, currency, transactionId, sens, transactionDate));
     }
 
 }
