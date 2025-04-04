@@ -61,7 +61,7 @@ public class UpdateAccountCommissionBalanceListener {
                 CommissionCreated commissionCreated = CommissionCreated.builder()
                         .commissionReference(event.getTransactionId())
                         .commissionDate(LocalDateTime.now())
-                        .commissionAmount(event.getCommission() + systemAccount.getBalance())
+                        .commissionAmount(event.getCommission())
                         .commissionCurrency(event.getCurrency())
                         .phoneNumber(systemAccount.getRepatriationAccountNumber())
                         .success(true)
@@ -74,6 +74,8 @@ public class UpdateAccountCommissionBalanceListener {
                     String reference = generateCommissionReference();
                     commissionCreated.setCommissionReference(reference);
                     commissionCreated.setSuccess(false);
+                    commissionCreated.setCommissionAmount(systemAccount.getBalanceThreshold() + event.getCommission());
+                    
                     RepatriationMode mode = systemAccount.isAllowAutoRepatriation() ? RepatriationMode.AUTO : RepatriationMode.MANUAL;
 
                     eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, mode, RepatriationStatus.WAITING, systemAccount, Type.DEBIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate()));
