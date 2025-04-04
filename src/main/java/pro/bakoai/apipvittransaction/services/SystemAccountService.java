@@ -1,5 +1,6 @@
 package pro.bakoai.apipvittransaction.services;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,7 +37,7 @@ public class SystemAccountService {
         return systemAccountRepository.findByCode(code);
     }
 
-
+    @Transactional
     public Optional<SystemAccount> getByOperatorAndTypeTransaction(Operator operator, TransactionOperation operation) {
         log.info("getByOperatorAndTypeTransaction called {}", operator);
 
