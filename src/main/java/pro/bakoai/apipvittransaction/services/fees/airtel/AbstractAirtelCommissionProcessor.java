@@ -1,14 +1,11 @@
 package pro.bakoai.apipvittransaction.services.fees.airtel;
 
-import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
-import pro.bakoai.apipvittransaction.repositories.SystemAccountAuditRepository;
-import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.services.SystemAccountAuditService;
 import pro.bakoai.apipvittransaction.services.TransactionServiceV2;
 import pro.bakoai.apipvittransaction.services.fees.AbstractCommissionProcessor;
