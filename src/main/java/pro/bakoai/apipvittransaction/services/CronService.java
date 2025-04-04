@@ -26,6 +26,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 import pro.bakoai.apipvittransaction.services.fees.CommissionProcessor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -263,5 +264,11 @@ public class CronService {
         log.info("archiveOldTransactions()");
 
         transactionHistoryService.archiveOldTransactions(limitMonth);
+    }
+
+    @Async
+    public void archiveOldTransactionsToHistory(int limitDays) {
+        LocalDate threshold = LocalDate.now().minusDays(limitDays);
+        transactionFinalRepository.archiveTransactionsOlderThan(threshold);
     }
 }
