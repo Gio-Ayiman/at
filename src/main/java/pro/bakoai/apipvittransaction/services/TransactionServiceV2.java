@@ -121,8 +121,12 @@ public class TransactionServiceV2 {
 
         Transaction updatedTransaction = transactionRepository.save(transaction);
 
-        if (response.getStatus().getIsSuccess())
-            publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT);
+        try {
+            if (response.getStatus().getIsSuccess())
+                publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT);
+        } catch (Exception e) {
+            log.error("Error update commission account", e);
+        }
 
         return transactionMapper.toTransactionResponse(response, updatedTransaction.getOperationAccount(), updatedTransaction.getTransactionId(),
                 updatedTransaction.getOperatorTransactionId(), updatedTransaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
