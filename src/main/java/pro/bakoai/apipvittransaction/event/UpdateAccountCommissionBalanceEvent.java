@@ -7,6 +7,8 @@ import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
+import java.time.LocalDateTime;
+
 @Getter
 @Setter
 public class UpdateAccountCommissionBalanceEvent extends ApplicationEvent {
@@ -16,8 +18,9 @@ public class UpdateAccountCommissionBalanceEvent extends ApplicationEvent {
     private String currency;
     private String transactionId;
     private Sens sens;
+    private LocalDateTime transactionDate;
 
-    public UpdateAccountCommissionBalanceEvent(Object source, Double commission, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens) {
+    public UpdateAccountCommissionBalanceEvent(Object source, Double commission, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens, LocalDateTime transactionDate) {
         super(source);
         this.commission = commission;
         this.operator = operator;
@@ -25,5 +28,6 @@ public class UpdateAccountCommissionBalanceEvent extends ApplicationEvent {
         this.currency = currency;
         this.transactionId = transactionId;
         this.sens = sens;
+        this.transactionDate = transactionDate;
     }
 }

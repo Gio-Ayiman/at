@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.SystemAccount;
@@ -29,6 +30,7 @@ public class UpdateAccountCommissionBalanceListener {
     @PersistenceContext
     private final EntityManager em;
 
+    @Async
     @EventListener
     public void onUpdateAccountCommissionBalance(UpdateAccountCommissionBalanceEvent event) {
         log.info("UpdateAccountCommissionBalanceEvent {}", event.getCommission());
@@ -65,16 +67,16 @@ public class UpdateAccountCommissionBalanceListener {
                         .success(true)
                         .build();
 
-                eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, RepatriationMode.AUTO, RepatriationStatus.SUCCESS, systemAccount, Type.CREDIT_COMMISSION));
+                eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, RepatriationMode.AUTO, RepatriationStatus.SUCCESS, systemAccount, Type.CREDIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate()));
 
-                if (event.getCommission() + systemAccount.getBalance() > systemAccount.getBalance()) {
+                if (event.getCommission() + systemAccount.getBalance() > systemAccount.getBalanceThreshold()) {
 
                     String reference = generateCommissionReference();
                     commissionCreated.setCommissionReference(reference);
                     commissionCreated.setSuccess(false);
                     RepatriationMode mode = systemAccount.isAllowAutoRepatriation() ? RepatriationMode.AUTO : RepatriationMode.MANUAL;
 
-                    eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, mode, RepatriationStatus.WAITING, systemAccount, Type.DEBIT_COMMISSION));
+                    eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, mode, RepatriationStatus.WAITING, systemAccount, Type.DEBIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate()));
                 }
             });
         });

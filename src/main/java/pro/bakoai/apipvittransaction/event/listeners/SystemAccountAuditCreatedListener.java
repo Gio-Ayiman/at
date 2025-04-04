@@ -16,7 +16,16 @@ public class SystemAccountAuditCreatedListener {
     @EventListener
     public void onSystemAccountAudiCreated(SystemAccountAuditCreatedEvent event) {
         log.info("Repatriation commission created: {}", event);
-        systemAccountAuditService.save(event.getCommissionCreated(), event.getMode(), event.getStatus(), event.getSystemAccount(), event.getType());
+        systemAccountAuditService.save(
+                event.getCommissionCreated(),
+                event.getMode(),
+                event.getStatus(),
+                event.getSystemAccount(),
+                event.getType(),
+                event.getOperator(),
+                event.getOperation(),
+                event.getTransactionDate()
+        );
     }
 
 
