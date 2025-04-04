@@ -40,6 +40,10 @@ public class SystemAccount {
     private String repatriationAccountNumber;
 
     @ManyToOne
+    @JoinColumn(name = "REPATRIATION_ACCOUNT_TYPE_ID", referencedColumnName = "ID")
+    private RepatriationAccountType repatriationAccountType;
+
+    @ManyToOne
     @JoinColumn(
             name = "SYSTEM_ACCOUNT_CATEGORY_ID",
             referencedColumnName = "ID"

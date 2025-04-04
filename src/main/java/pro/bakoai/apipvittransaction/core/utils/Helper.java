@@ -11,6 +11,7 @@ import pro.bakoai.apipvittransaction.core.LogFile;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.request.RepatriationAccountType;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
@@ -287,6 +288,13 @@ public class Helper {
     public static String getTypeByRepatriationAccount(RepatriationAccount repatriationAccount) {
         if (repatriationAccount.getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue()) ||
                 repatriationAccount.getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue()))
+            return "B2B";
+        return "B2C";
+    }
+
+    public static String getAirtelTypeTransaction(RepatriationAccountType repatriationAccountType) {
+        if (repatriationAccountType.getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue()) ||
+        repatriationAccountType.getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT))
             return "B2B";
         return "B2C";
     }
