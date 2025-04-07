@@ -19,6 +19,7 @@ import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
+import pro.bakoai.apipvittransaction.resources.AirtelAccountBalanceResponse;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -87,6 +88,19 @@ public class AirtelService {
                 .body(KYCInternalResponse.class);
     }
 
+    public AirtelAccountBalanceResponse getAccountBalance() {
+        return restClient.get()
+                .uri("/account/balance")
+                .header("X-Country", "GA")
+                .header("X-Currency", "CFA")
+                .retrieve()
+                .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
+                    throwRightError(response);
+                })
+                .body(AirtelAccountBalanceResponse.class);
+    }
+
+
     private void throwRightError(ClientHttpResponse response) {
         try {
             String body = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
@@ -98,4 +112,5 @@ public class AirtelService {
             throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
         }
     }
+
 }

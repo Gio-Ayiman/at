@@ -21,4 +21,10 @@ public class BalanceResource {
 
         return ResponseEntity.ok(accountBalanceResponse);
     }
+
+    @GetMapping("/airtel/balance")
+    public ResponseEntity<AirtelAccountBalanceResponse> getAirtelBalance() {
+        AirtelAccountBalanceResponse balance = merchantBalanceService.getAirtelBalance();
+        return ResponseEntity.ok(balance);
+    }
 }
