@@ -268,7 +268,7 @@ public class CronService {
 
     @Async
     public void archiveOldTransactionsToHistory(int limitDays) {
-        LocalDate threshold = LocalDate.now().minusDays(limitDays);
+        LocalDateTime threshold = LocalDateTime.now().minusDays(limitDays);
         transactionFinalRepository.archiveTransactionsOlderThan(threshold);
     }
 }
