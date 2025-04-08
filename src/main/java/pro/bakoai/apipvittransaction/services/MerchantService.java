@@ -22,7 +22,7 @@ public class MerchantService {
 
     @Transactional
     public void deactivateInactiveMerchants() {
-        LocalDate limitDate = LocalDate.now().minusMonths(3);
+        LocalDateTime limitDate = LocalDateTime.now().minusMonths(3);
 
         Set<Merchant> activeMerchants = new HashSet<>();
         activeMerchants.addAll(merchantRepository.findMerchantsWithRecentTransactionEvent(limitDate));
