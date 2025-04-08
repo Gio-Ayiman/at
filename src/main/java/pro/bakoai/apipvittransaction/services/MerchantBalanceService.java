@@ -52,6 +52,22 @@ public class MerchantBalanceService {
 
     }
 
+
+    public AccountBalanceResponse getMoovBalance() {
+        log.info("getMoovBalance()");
+
+        Long nextVal = Helper.getSequenceNextVal(entityManager, SequenceName.TRANSACTION_REF_SEQ.getValue());
+        String reference = Helper.generateRef(nextVal);
+
+        MerchantInternalBalance balance = moovService.getMerchantBalance(reference);
+
+        return AccountBalanceResponse.builder()
+                .currentBalance(balance.getCurrentBalance())
+                .currency(balance.getCurrency())
+                .build();
+    }
+
+
     public AirtelAccountBalanceResponse getAirtelBalance() {
         log.info("getAirtelBalance()");
         return airtelService.getAccountBalance();

@@ -83,4 +83,16 @@ public class MoovService {
                 })
                 .body(MerchantInternalBalance.class);
     }
+
+    public MerchantInternalBalance getMerchantBalance(String reference) {
+        return restClient.get()
+                .uri("/accounts/balance?transactionId={reference}", reference)
+                .retrieve()
+                .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
+                    log.error("Error == GetBalance ");
+                    String resp = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
+                    log.info("Error => {} ", resp);
+                })
+                .body(MerchantInternalBalance.class);
+    }
 }

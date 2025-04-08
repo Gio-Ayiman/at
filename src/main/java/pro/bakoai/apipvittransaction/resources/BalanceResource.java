@@ -27,4 +27,10 @@ public class BalanceResource {
         AirtelAccountBalanceResponse balance = merchantBalanceService.getAirtelBalance();
         return ResponseEntity.ok(balance);
     }
+
+    @GetMapping("/moov/balance")
+    public ResponseEntity<AccountBalanceResponse> getMoovBalance() {
+        AccountBalanceResponse balance = merchantBalanceService.getMoovBalance();
+        return ResponseEntity.ok(balance);
+    }
 }
