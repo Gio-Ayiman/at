@@ -3,6 +3,7 @@ package pro.bakoai.apipvittransaction.mappers;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.StatusResponse;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
+import pro.bakoai.apipvittransaction.entities.request.OrabankStatusResponse;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 
@@ -30,6 +31,17 @@ public class StatusMapper {
                 .message(null)
                 .status(TransactionStatus.valueOf(statusResponse.getStatus()))
                 .realReferenceId(statusResponse.getRealReferenceId())
+                .build();
+    }
+
+    public InternalTransactionStatusDto toTransactionStatusDto(OrabankStatusResponse statusResponse) {
+        if (statusResponse == null) return null;
+
+        return InternalTransactionStatusDto.builder()
+                .transactionId(statusResponse.getOperatorReference())
+                .message(null)
+                .status(TransactionStatus.valueOf(statusResponse.getStatus()))
+                .realReferenceId(statusResponse.getOperatorReference())
                 .build();
     }
 }
