@@ -198,7 +198,7 @@ public class StatusService {
             case VISA_MASTERCARD -> {
 //                if (transaction.getVisaReference() == null) return null;
                 return statusMapper.toTransactionStatusDto(
-                        visaService.getVisaStatus(transaction.getVisaReference())
+                        visaService.getVisaStatusV2(transaction.getVisaReference())
                 );
             }
 
