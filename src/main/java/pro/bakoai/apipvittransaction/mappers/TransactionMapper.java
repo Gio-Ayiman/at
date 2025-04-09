@@ -12,6 +12,7 @@ import pro.bakoai.apipvittransaction.enums.TransactionCharge;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.GenericResponse;
+import pro.bakoai.apipvittransaction.http.entities.TransactionVisaRequest;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
 
@@ -504,5 +505,16 @@ public class TransactionMapper {
             case UBA -> Operator.UBA;
             case UNKNOWN -> Operator.UNKNOWN;
         };
+    }
+
+    public TransactionVisaRequest toTransactionVisa(TransactionUrl transactionUrl) {
+        return TransactionVisaRequest.builder()
+                .firstName("BAKOAI")
+                .lastName("BAKOAI")
+                .email("supporttech@bakoai.pro")
+                .redirectUrl(transactionUrl.getRedirectionUrl())
+                .amount(transactionUrl.getAmountSentToOperator())
+                .currency("XAF")
+                .build();
     }
 }

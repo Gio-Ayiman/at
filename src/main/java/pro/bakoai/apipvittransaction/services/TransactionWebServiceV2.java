@@ -17,10 +17,13 @@ import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackTestEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
+import pro.bakoai.apipvittransaction.http.entities.TransactionVisaRequest;
+import pro.bakoai.apipvittransaction.http.entities.TransactionVisaResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
+import pro.bakoai.apipvittransaction.http.services.VisaService;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.mappers.TransactionUrlMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
@@ -47,6 +50,7 @@ public class TransactionWebServiceV2 {
     private final TransactionMapper transactionMapper;
     private final MoovService moovService;
     private final AirtelService airtelService;
+    private final VisaService visaService;
 
     @Value("${application.transaction-url.base-path}")
     private String transactionUrlBasePath;
@@ -89,6 +93,14 @@ public class TransactionWebServiceV2 {
                     .status(isFailed ? TransactionStatus.FAILED : TransactionStatus.SUCCESS)
                     .merchantReferenceId(transactionUrl.getTransactionId())
                     .build();
+        }
+
+        if (transaction.getService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD)) {
+            TransactionVisaRequest request = transactionMapper.toTransactionVisa(transactionUrl);
+            TransactionVisaResponse response = visaService.makeTransactionVisa(request);
+            transactionUrl.setVisaUrl(response.getPaymentLink());
+            transactionUrl.setRealOperatorTransactionId(response.getOperatorReference());
+            transactionUrl.setVisaReference(response.getReference());
         }
 
         transactionUrlRepo.save(transactionUrl);

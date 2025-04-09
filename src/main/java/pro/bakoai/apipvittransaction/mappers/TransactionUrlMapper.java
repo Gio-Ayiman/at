@@ -234,7 +234,7 @@ public class TransactionUrlMapper {
                 .build();
     }
 
-    public TransactionUrlResponse toTransactionUrlResponseForVisa(AbstractTransaction transactionUrl, Double finalAmount,boolean isUsed, boolean isOpened) {
+    public TransactionUrlResponse toTransactionUrlResponseForVisa(TransactionUrl transactionUrl, Double finalAmount,boolean isUsed, boolean isOpened) {
         if (transactionUrl == null) {
             return null;
         }
@@ -251,6 +251,7 @@ public class TransactionUrlMapper {
                 .customerAccountNumber(transactionUrl.getMsisdn())
                 .internalReference(transactionUrl.getOperatorTransactionId())
                 .isTest(transactionUrl.getAccountOperation().getEnvironment().equals(Environment.TEST))
+                .visaUrl(transactionUrl.getVisaUrl())
                 .build();
     }
 
