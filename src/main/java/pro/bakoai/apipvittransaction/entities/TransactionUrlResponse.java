@@ -24,4 +24,5 @@ public class TransactionUrlResponse {
     private String merchantNickname;
     private boolean isTest;
     private String accountOperationCode;
+    private String visaUrl;
 }
