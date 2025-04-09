@@ -111,7 +111,7 @@ public class StatusService {
             }
             case VISA_MASTERCARD -> {
                 if (transaction.getVisaReference() == null) return "AMBIGUOUS";
-                return visaService.getVisaStatus(transaction.getVisaReference()).getStatus();
+                return visaService.getVisaStatusV2(transaction.getVisaReference()).getStatus();
             }
 
             default -> {
@@ -153,7 +153,7 @@ public class StatusService {
             }
             case VISA_MASTERCARD -> {
                 if (transaction.getVisaReference() == null) return TransactionStatus.AMBIGUOUS;
-                return TransactionStatus.valueOf(visaService.getVisaStatus(transaction.getVisaReference()).getStatus());
+                return TransactionStatus.valueOf(visaService.getVisaStatusV2(transaction.getVisaReference()).getStatus());
             }
             default -> {
                 log.error("error on get status unknown operator");
@@ -173,7 +173,7 @@ public class StatusService {
             }
             case VISA_MASTERCARD -> {
                 if (transaction.getVisaReference() == null) return TransactionStatus.AMBIGUOUS.name();
-                return visaService.getVisaStatus(transaction.getVisaReference()).getRealReferenceId();
+                return visaService.getVisaStatusV2(transaction.getVisaReference()).getOperatorReference();
             }
             default -> {
                 log.error("error on get status unknown operator");
@@ -196,7 +196,7 @@ public class StatusService {
                 );
             }
             case VISA_MASTERCARD -> {
-                if (transaction.getVisaReference() == null) return null;
+//                if (transaction.getVisaReference() == null) return null;
                 return statusMapper.toTransactionStatusDto(
                         visaService.getVisaStatus(transaction.getVisaReference())
                 );

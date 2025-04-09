@@ -145,6 +145,8 @@ public class TransactionUrlMapper {
                 .responseCode(transactionUrl.getResponseCode())
                 .amountSentToOperator(transactionUrl.getAmountSentToOperator())
                 .amountReversed(transactionUrl.getAmountReversed())
+                .visaReference(transactionUrl.getVisaReference())
+                .realOperatorTransactionId(transactionUrl.getRealOperatorTransactionId())
                 .build();
     }
 
