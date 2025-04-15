@@ -74,7 +74,7 @@ public class UpdateAccountCommissionBalanceListener {
                     String reference = generateCommissionReference();
                     commissionCreated.setCommissionReference(reference);
                     commissionCreated.setSuccess(false);
-                    commissionCreated.setCommissionAmount(systemAccount.getBalanceThreshold() + event.getCommission());
+                    commissionCreated.setCommissionAmount(systemAccount.getBalance() + event.getCommission());
                     
                     RepatriationMode mode = systemAccount.isAllowAutoRepatriation() ? RepatriationMode.AUTO : RepatriationMode.MANUAL;
 
