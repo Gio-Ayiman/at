@@ -68,7 +68,7 @@ public class StatusService {
 
 
     public void cronRefreshPendingStatus(int transactionLimit, int startMinutes, int endMinutes, TransactionStatus status) {
-        log.info("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
+        log.debug("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
         Pageable pageable = PageRequest.of(0, transactionLimit);
 
         log.debug("startMinutes {}", LocalDateTime.now().minusMinutes(startMinutes).withNano(0));

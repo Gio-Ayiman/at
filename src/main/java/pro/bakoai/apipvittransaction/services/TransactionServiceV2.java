@@ -14,10 +14,8 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.Sens;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
@@ -97,7 +95,7 @@ public class TransactionServiceV2 {
             saved = transactionRepository.save(saved);
 
             if (saved.getStatus().equals(TransactionStatus.SUCCESS))
-                publishUpdateCommissionAccountBalance(saved.getFees(), saved.getOperator(), saved.getOperation(), saved.getCurrency(), saved.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate());
+                publishUpdateCommissionAccountBalance(saved.getFees(), saved.getOperator(), saved.getOperation(), saved.getCurrency(), saved.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate(), Type.CREDIT_COMMISSION);
         }
 
         String message = getMessage(saved, response);
@@ -123,7 +121,7 @@ public class TransactionServiceV2 {
 
         try {
             if (response.getStatus().getIsSuccess())
-                publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate());
+                publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate(), Type.CREDIT_COMMISSION);
         } catch (Exception e) {
             log.error("Error update commission account", e);
         }
@@ -227,8 +225,8 @@ public class TransactionServiceV2 {
         return null;
     }
 
-    private void publishUpdateCommissionAccountBalance(Double amount, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens, LocalDateTime transactionDate) {
-        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, currency, transactionId, sens, transactionDate));
+    private void publishUpdateCommissionAccountBalance(Double amount, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens, LocalDateTime transactionDate, Type type) {
+        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, currency, transactionId, sens, transactionDate, type));
     }
 
 }
