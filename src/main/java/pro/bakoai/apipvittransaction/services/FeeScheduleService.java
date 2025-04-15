@@ -125,7 +125,7 @@ public class FeeScheduleService {
 
 
         if (feeSchedules.isEmpty()) {
-            throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
+            return 0.0;
         }
 
         feeSchedules.forEach(feeSchedule -> {
