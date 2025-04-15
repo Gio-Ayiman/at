@@ -54,22 +54,20 @@ public class Helper {
     );
 
 
-    public static Double feesCalculation(List<? extends FeeSchedule> feeSchedules, Double amount) {
-        feeSchedules.forEach(schedule -> log.info("{}", schedule));
+    public static Double feesCalculation(FeeSchedule schedule, Double amount) {
+        log.info("Calculating fees for {}", schedule);
 
         AtomicReference<Double> fees = new AtomicReference<>(0.0);
 
-        feeSchedules.forEach(schedule -> {
-            if (isBetween(amount, schedule.getMin(), schedule.getMax())) {
-                double fee = rateCalculation(amount, schedule.getVariablePart()) + schedule.getFixedPart();
+        if (isBetween(amount, schedule.getMin(), schedule.getMax())) {
+            double fee = rateCalculation(amount, schedule.getVariablePart()) + schedule.getFixedPart();
 
-                if (fee > schedule.getCap()) {
-                    fees.updateAndGet(v -> v + schedule.getCap());
-                } else {
-                    fees.updateAndGet(v -> v + fee);
-                }
+            if (fee > schedule.getCap()) {
+                fees.updateAndGet(v -> v + schedule.getCap());
+            } else {
+                fees.updateAndGet(v -> v + fee);
             }
-        });
+        }
 
         return fees.get();
     }
@@ -294,7 +292,7 @@ public class Helper {
 
     public static String getAirtelTypeTransaction(RepatriationAccountType repatriationAccountType) {
         if (repatriationAccountType.getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue()) ||
-        repatriationAccountType.getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT))
+                repatriationAccountType.getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT))
             return "B2B";
         return "B2C";
     }

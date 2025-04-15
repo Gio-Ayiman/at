@@ -9,4 +9,6 @@ public interface PvitFeeScheduleRepository extends FeeScheduleRepository<PVitFee
     List<PVitFeeSchedule> findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(String operatorCode, String typeTransactionCode, Long operationAccountId);
 
     List<PVitFeeSchedule> findAllByOperatorId(Long id);
+
+    List<PVitFeeSchedule> findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountIdIsNull(String operatorName, String transactionType);
 }
