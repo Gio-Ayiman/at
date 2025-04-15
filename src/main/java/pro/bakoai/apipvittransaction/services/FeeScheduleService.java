@@ -31,7 +31,7 @@ public class FeeScheduleService {
     private final PhysicalFeeScheduleRepository physicalFeeScheduleRepository;
 
     public Double feesCalculation(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
-
+        log.info("feeCalculation({}, {}, {}, {})", accountOperation, transactionType, operator, amount);
         List<PVitFeeSchedule> feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(operator.name(), transactionType.name(), accountOperation.getId());
 
         AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
@@ -78,6 +78,8 @@ public class FeeScheduleService {
     }
 
     public Double operatorFeesScheduleCalculation(TransactionOperation transactionType, Operator operator, Double amount) {
+        log.info("feesOperatorCalculation({}, {}, {})", transactionType, operator, amount);
+
         List<OperatorFeeSchedule> feeSchedules = operatorFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
 
         AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
