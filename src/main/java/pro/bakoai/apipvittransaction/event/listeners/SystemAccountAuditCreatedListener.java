@@ -34,7 +34,7 @@ public class SystemAccountAuditCreatedListener {
                 event.getTransactionDate()
         );
 
-        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, event.getCommissionCreated().getCommissionAmount(), event.getOperator(), event.getOperation(), null, Sens.DEBIT, LocalDateTime.now(), Type.DEBIT_COMMISSION));
+        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, event.getCommissionCreated().getCommissionAmount(), event.getOperator(), event.getOperation(), null, null, Sens.DEBIT, LocalDateTime.now(), Type.DEBIT_COMMISSION));
 
     }
 
