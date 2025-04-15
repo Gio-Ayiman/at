@@ -6,6 +6,7 @@ import org.springframework.context.ApplicationEvent;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.Type;
 
 import java.time.LocalDateTime;
 
@@ -19,8 +20,9 @@ public class UpdateAccountCommissionBalanceEvent extends ApplicationEvent {
     private String transactionId;
     private Sens sens;
     private LocalDateTime transactionDate;
+    private Type type;
 
-    public UpdateAccountCommissionBalanceEvent(Object source, Double commission, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens, LocalDateTime transactionDate) {
+    public UpdateAccountCommissionBalanceEvent(Object source, Double commission, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens, LocalDateTime transactionDate, Type type) {
         super(source);
         this.commission = commission;
         this.operator = operator;
@@ -29,5 +31,6 @@ public class UpdateAccountCommissionBalanceEvent extends ApplicationEvent {
         this.transactionId = transactionId;
         this.sens = sens;
         this.transactionDate = transactionDate;
+        this.type = type;
     }
 }

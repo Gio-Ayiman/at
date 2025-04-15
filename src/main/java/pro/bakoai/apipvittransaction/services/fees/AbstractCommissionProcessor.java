@@ -41,7 +41,9 @@ public abstract class AbstractCommissionProcessor implements CommissionProcessor
 
         NotificationDto notification = systemAccountAuditService.formatMessage(systemAccountAudit, NotificationChannel.WHATSAPP, notificationProperties);
         eventPublisher.publishEvent(new AlertNotificationEvent(this, notification));
-        if (isSuccess)
-            eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, null, null, Sens.DEBIT, null));
+
+        if (RepatriationStatus.FAILED.equals(status)) {
+            eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, systemAccountAudit.getCurrency(), null, Sens.CREDIT, LocalDateTime.now(), Type.REFUND_COMMISSION));
+        }
     }
 }

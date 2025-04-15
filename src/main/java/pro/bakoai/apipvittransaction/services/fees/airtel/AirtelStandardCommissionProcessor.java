@@ -68,13 +68,14 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
                 String type = Helper.getAirtelTypeTransaction(transaction.getSystemAccount().getRepatriationAccountType());
                 DisbursementAirtelRequest request = buildDisbursementRequest(amount, transaction.getPhoneNumber(), type, transaction.getReference());
                 DisbursementResponse response = transactionService.proceedDisbursementAirtel(request);
-                boolean isSuccess = isTransactionSuccessful(response);
 
-                if (isSuccess) {
-                    updateCommissionStatus(transaction, amount, RepatriationStatus.SUCCESS, true, transaction.getOperator(), transaction.getOperation());
-                } else {
-                    updateCommissionStatus(transaction, amount, RepatriationStatus.FAILED, false, transaction.getOperator(), transaction.getOperation());
-                }
+                RepatriationStatus status = RepatriationStatus.PENDING;
+
+                if (response.getStatus().getStatus().equals(TransactionStatus.SUCCESS)) status = RepatriationStatus.SUCCESS;
+                else if (response.getStatus().getStatus().equals(TransactionStatus.FAILED)) status = RepatriationStatus.FAILED;
+                else if (response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS)) status = RepatriationStatus.AMBIGUOUS;
+
+                updateCommissionStatus(transaction, amount, status, status.equals(RepatriationStatus.SUCCESS), transaction.getOperator(), transaction.getOperation());
             } catch (Exception e) {
                 log.error("Erreur lors du traitement de la transaction avec référence {} : {}",
                         transaction.getReference(), e.getMessage(), e);

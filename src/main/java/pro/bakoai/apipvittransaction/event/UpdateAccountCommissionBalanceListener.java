@@ -67,15 +67,19 @@ public class UpdateAccountCommissionBalanceListener {
                         .success(true)
                         .build();
 
+                if (event.getType().equals(Type.REFUND_COMMISSION)) {
+                    commissionCreated.setCommissionReference(generateCommissionReference());
+                }
+
                 eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, RepatriationMode.AUTO, RepatriationStatus.SUCCESS, systemAccount, Type.CREDIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate()));
 
-                if (event.getCommission() + systemAccount.getBalance() > systemAccount.getBalanceThreshold()) {
+                if ((event.getCommission() + systemAccount.getBalance() > systemAccount.getBalanceThreshold()) && !event.getType().equals(Type.REFUND_COMMISSION)) {
 
                     String reference = generateCommissionReference();
                     commissionCreated.setCommissionReference(reference);
                     commissionCreated.setSuccess(false);
                     commissionCreated.setCommissionAmount(systemAccount.getBalance() + event.getCommission());
-                    
+
                     RepatriationMode mode = systemAccount.isAllowAutoRepatriation() ? RepatriationMode.AUTO : RepatriationMode.MANUAL;
 
                     eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, mode, RepatriationStatus.WAITING, systemAccount, Type.DEBIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate()));
