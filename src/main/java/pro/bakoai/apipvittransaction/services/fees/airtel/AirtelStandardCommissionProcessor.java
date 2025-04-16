@@ -61,10 +61,6 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
 
         transactions.forEach(transaction -> {
             try {
-                if (transaction.getSystemAccount().getBalance() < amount) {
-                    throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_INSUFFICIENT_BALANCE);
-                }
-
                 String type = Helper.getAirtelTypeTransaction(transaction.getSystemAccount().getRepatriationAccountType());
                 DisbursementAirtelRequest request = buildDisbursementRequest(amount, transaction.getPhoneNumber(), type, transaction.getReference());
                 DisbursementResponse response = transactionService.proceedDisbursementAirtel(request);
