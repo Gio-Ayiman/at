@@ -18,7 +18,6 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class SystemAccountAuditCreatedListener {
     private final SystemAccountAuditService systemAccountAuditService;
-    private final ApplicationEventPublisher eventPublisher;
 
     @EventListener
     public void onSystemAccountAudiCreated(SystemAccountAuditCreatedEvent event) {
@@ -34,7 +33,6 @@ public class SystemAccountAuditCreatedListener {
                 event.getTransactionDate()
         );
 
-        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, event.getCommissionCreated().getCommissionAmount(), event.getOperator(), event.getOperation(), null, null, Sens.DEBIT, LocalDateTime.now(), Type.DEBIT_COMMISSION));
 
     }
 
