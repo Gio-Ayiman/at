@@ -24,7 +24,7 @@ public class MerchantService {
     public void deactivateInactiveMerchants() {
         LocalDateTime limitDate = LocalDateTime.now().minusMonths(3);
 
-        Set<Merchant> activeMerchants = new HashSet<>();
+        /*Set<Merchant> activeMerchants = new HashSet<>();
         activeMerchants.addAll(merchantRepository.findMerchantsWithRecentTransactionEvent(limitDate));
         activeMerchants.addAll(merchantRepository.findMerchantsWithRecentTransaction(limitDate));
         activeMerchants.addAll(merchantRepository.findMerchantsWithRecentTransactionHistory(limitDate));
@@ -33,7 +33,8 @@ public class MerchantService {
                 .map(Merchant::getId)
                 .toList();
 
-        merchantRepository.deactivateMerchantsNotIn(activeMerchantIds);
+        merchantRepository.deactivateMerchantsNotIn(activeMerchantIds);*/
+        merchantRepository.deactivateMerchantsNotActiveSince(limitDate);
     }
 
 
