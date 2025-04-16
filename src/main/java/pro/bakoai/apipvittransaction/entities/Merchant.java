@@ -6,6 +6,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.*;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 @Entity
 @Getter
 @Setter
@@ -32,5 +35,8 @@ public class Merchant {
 
     @Column(name = "NICKNAME")
     private String nickname;
+
+    @Column(name = "CREATED_AT")
+    private LocalDateTime createdAt;
 
 }

@@ -7,7 +7,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.Merchant;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -18,6 +17,7 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
     FROM TransactionFinal t
     JOIN t.accountOperation ao
     WHERE t.transactionDate >= :limitDate
+    AND ao.merchant.createdAt <= :limitDate
 """)
     List<Merchant> findMerchantsWithRecentTransaction(@Param("limitDate") LocalDateTime limitDate);
 
@@ -26,6 +26,7 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
     FROM Transaction te
     JOIN te.accountOperation ao
     WHERE te.transactionDate >= :limitDate
+    AND ao.merchant.createdAt <= :limitDate
 """)
     List<Merchant> findMerchantsWithRecentTransactionEvent(@Param("limitDate") LocalDateTime limitDate);
 
@@ -34,6 +35,7 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
     FROM TransactionHistory th
     JOIN th.accountOperation ao
     WHERE th.transactionDate >= :limitDate
+    AND ao.merchant.createdAt <= :limitDate
 """)
     List<Merchant> findMerchantsWithRecentTransactionHistory(@Param("limitDate") LocalDateTime limitDate);
 
