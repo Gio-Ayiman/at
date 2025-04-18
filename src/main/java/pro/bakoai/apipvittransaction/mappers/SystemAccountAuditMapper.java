@@ -42,6 +42,7 @@ public class SystemAccountAuditMapper {
         systemAccountAudit.setOperation(operation);
         systemAccountAudit.setTransactionDate(transactionDate);
         systemAccountAudit.setBalanceBefore(balanceBefore);
+        systemAccountAudit.setBalanceAfter(balanceAfter);
 
         return systemAccountAudit;
     }
