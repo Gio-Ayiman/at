@@ -59,9 +59,6 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
             return;
         }
 
-        double amount = transactions.stream()
-                .mapToDouble(SystemAccountAudit::getAmount)
-                .sum();
 
         transactions.forEach(transaction -> {
             transaction.setStatus(RepatriationStatus.PENDING);
@@ -69,7 +66,7 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
 
             try {
                 String type = Helper.getAirtelTypeTransaction(transaction.getSystemAccount().getRepatriationAccountType());
-                DisbursementAirtelRequest request = buildDisbursementRequest(amount, transaction.getPhoneNumber(), type, transaction.getReference());
+                DisbursementAirtelRequest request = buildDisbursementRequest(transaction.getAmount(), transaction.getPhoneNumber(), type, transaction.getReference());
                 DisbursementResponse response = transactionService.proceedDisbursementAirtel(request);
 
                 RepatriationStatus status = transaction.getStatus();
@@ -78,12 +75,12 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
                 else if (response.getStatus().getStatus().equals(TransactionStatus.FAILED)) status = RepatriationStatus.FAILED;
                 else if (response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS)) status = RepatriationStatus.AMBIGUOUS;
 
-                updateCommissionStatus(transaction, amount, status, status.equals(RepatriationStatus.SUCCESS), transaction.getOperator(), transaction.getOperation());
+                updateCommissionStatus(transaction, transaction.getAmount(), status, status.equals(RepatriationStatus.SUCCESS), transaction.getOperator(), transaction.getOperation());
             } catch (Exception e) {
                 log.error("Erreur lors du traitement de la transaction avec référence {} : {}",
                         transaction.getReference(), e.getMessage(), e);
 
-                updateCommissionStatus(transaction, amount, RepatriationStatus.FAILED, false, transaction.getOperator(), transaction.getOperation());
+                updateCommissionStatus(transaction, transaction.getAmount(), RepatriationStatus.FAILED, false, transaction.getOperator(), transaction.getOperation());
             }
         });
 
