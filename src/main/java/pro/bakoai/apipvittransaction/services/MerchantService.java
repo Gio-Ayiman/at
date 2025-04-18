@@ -23,18 +23,16 @@ public class MerchantService {
     @Transactional
     public void deactivateInactiveMerchants() {
         LocalDateTime limitDate = LocalDateTime.now().minusMonths(3);
-
-        /*Set<Merchant> activeMerchants = new HashSet<>();
-        activeMerchants.addAll(merchantRepository.findMerchantsWithRecentTransactionEvent(limitDate));
-        activeMerchants.addAll(merchantRepository.findMerchantsWithRecentTransaction(limitDate));
-        activeMerchants.addAll(merchantRepository.findMerchantsWithRecentTransactionHistory(limitDate));
-
-        List<Long> activeMerchantIds = activeMerchants.stream()
-                .map(Merchant::getId)
-                .toList();
-
-        merchantRepository.deactivateMerchantsNotIn(activeMerchantIds);*/
         merchantRepository.deactivateMerchantsNotActiveSince(limitDate);
+    }
+
+    public void alertInactiveMerchants() {
+        LocalDateTime limitDate = LocalDateTime.now().minusMonths(3);
+        List<Merchant> merchants = merchantRepository.findInactiveMerchantsSince(limitDate);
+
+        merchants.forEach(merchant -> {
+            // TODO implement sent email alert
+        });
     }
 
 
