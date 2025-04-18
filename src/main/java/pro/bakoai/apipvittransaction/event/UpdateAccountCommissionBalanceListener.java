@@ -86,7 +86,7 @@ public class UpdateAccountCommissionBalanceListener {
                     commissionCreated.setCommissionAmount(systemAccount.getBalance());
 
                     RepatriationMode mode = systemAccount.isAllowAutoRepatriation() ? RepatriationMode.AUTO : RepatriationMode.MANUAL;
-                    balanceAfter = systemAccount.getBalance() - event.getCommission();
+                    balanceAfter = 0.0;
 
                     eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, mode, RepatriationStatus.WAITING, systemAccount, Type.DEBIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate(), balanceBefore, balanceAfter));
                     eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, commissionCreated.getCommissionAmount(), event.getOperator(), event.getOperation(), null, null, Sens.DEBIT, LocalDateTime.now(), Type.DEBIT_COMMISSION));
