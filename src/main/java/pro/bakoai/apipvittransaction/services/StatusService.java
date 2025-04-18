@@ -145,7 +145,7 @@ public class StatusService {
     public TransactionStatus getStatus(AbstractTransaction transaction) {
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
-                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), transaction.getType().name()).getStatus();
+                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C").getStatus();
             }
             case MOOV_MONEY -> {
                 String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
@@ -165,7 +165,7 @@ public class StatusService {
     public String getRealOperatorTransactionId(AbstractTransaction transaction) {
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
-                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), transaction.getType().name()).getRealReferenceId();
+                return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C").getRealReferenceId();
             }
             case MOOV_MONEY -> {
                 String reference = Helper.generateUniqueRequestReference(helper.getNextValTransactionSeq());
@@ -187,7 +187,7 @@ public class StatusService {
             case AIRTEL_MONEY -> {
                 return statusMapper.toTransactionStatusDto(
                         airtelService
-                                .getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), transaction.getType().name())
+                                .getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C")
                 );
             }
             case MOOV_MONEY -> {
