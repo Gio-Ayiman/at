@@ -31,6 +31,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 @Component
 @Slf4j
@@ -311,6 +312,12 @@ public class Helper {
         return input;
     }
 
+    public static String getTransactionIdentifiers(List<? extends AbstractTransaction> transactions) {
+        return transactions.stream()
+                .map(AbstractTransaction::getOperatorTransactionId)
+                .collect(Collectors.joining(", "));
+    }
+
 
     public Long getNextValTransactionSeq() {
         return transactionRepository.findNextTransactionRefSeq();
@@ -586,7 +593,15 @@ public class Helper {
 
 
     public static void writeBalanceLog(String logContent) {
-        String filePath = getFilePath(LogFile.BALANCE_LOG_FILE);
+        processWriteFile(logContent, LogFile.BALANCE_LOG_FILE);
+    }
+
+    public static void writeSystemAccountBalanceLog(String logContent) {
+        processWriteFile(logContent, LogFile.SYSTEM_ACCOUNT_BALANCE_LOG_FILE);
+    }
+
+    private static void processWriteFile(String logContent, LogFile logFile) {
+        String filePath = getFilePath(logFile);
         log.debug("FILEPATH {}", filePath);
         Path file = Paths.get(filePath);
 

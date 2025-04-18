@@ -13,6 +13,7 @@ import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.repositories.SystemAccountAuditRepository;
+import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.SystemAccountAuditService;
 import pro.bakoai.apipvittransaction.services.SystemAccountService;
 import pro.bakoai.apipvittransaction.services.TransactionServiceV2;
@@ -24,8 +25,11 @@ import java.util.List;
 @Service
 public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionProcessor {
 
-    public AirtelStandardCommissionProcessor(SystemAccountAuditService systemAccountAuditService, TransactionServiceV2 transactionService, ApplicationEventPublisher eventPublisher, NotificationProperties notificationProperties, SystemAccountService systemAccountService) {
+    private final TransactionRepository transactionRepository;
+
+    public AirtelStandardCommissionProcessor(SystemAccountAuditService systemAccountAuditService, TransactionServiceV2 transactionService, ApplicationEventPublisher eventPublisher, NotificationProperties notificationProperties, SystemAccountService systemAccountService, TransactionRepository transactionRepository) {
         super(systemAccountAuditService, transactionService, eventPublisher, notificationProperties);
+        this.transactionRepository = transactionRepository;
     }
 
     @Override
@@ -60,12 +64,15 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
                 .sum();
 
         transactions.forEach(transaction -> {
+            transaction.setStatus(RepatriationStatus.PENDING);
+            systemAccountAuditService.update(transaction);
+
             try {
                 String type = Helper.getAirtelTypeTransaction(transaction.getSystemAccount().getRepatriationAccountType());
                 DisbursementAirtelRequest request = buildDisbursementRequest(amount, transaction.getPhoneNumber(), type, transaction.getReference());
                 DisbursementResponse response = transactionService.proceedDisbursementAirtel(request);
 
-                RepatriationStatus status = RepatriationStatus.PENDING;
+                RepatriationStatus status = transaction.getStatus();
 
                 if (response.getStatus().getStatus().equals(TransactionStatus.SUCCESS)) status = RepatriationStatus.SUCCESS;
                 else if (response.getStatus().getStatus().equals(TransactionStatus.FAILED)) status = RepatriationStatus.FAILED;

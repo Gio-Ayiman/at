@@ -55,8 +55,11 @@ public class UpdateAccountCommissionBalanceListener {
             account.ifPresent(systemAccount -> {
                 log.info("SystemAccount {}", systemAccount.getCode());
 
+                Double balanceBefore = systemAccount.getBalance();
+
                 systemAccount.setBalance(systemAccount.getBalance() + event.getCommission());
                 systemAccountService.save(systemAccount);
+                Double balanceAfter = systemAccount.getBalance();
 
                 CommissionCreated commissionCreated = CommissionCreated.builder()
                         .commissionReference(event.getTransactionId())
@@ -68,11 +71,11 @@ public class UpdateAccountCommissionBalanceListener {
                         .build();
 
 
-                eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, RepatriationMode.AUTO, RepatriationStatus.SUCCESS, systemAccount, Type.CREDIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate()));
+                eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, RepatriationMode.AUTO, RepatriationStatus.SUCCESS, systemAccount, Type.CREDIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate(), balanceBefore, balanceAfter));
 
                 if (event.getType().equals(Type.REFUND_COMMISSION)) {
                     commissionCreated.setCommissionReference(generateCommissionReference());
-                    eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, RepatriationMode.AUTO, RepatriationStatus.SUCCESS, systemAccount, Type.CREDIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate()));
+                    eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, RepatriationMode.AUTO, RepatriationStatus.SUCCESS, systemAccount, Type.CREDIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate(), balanceBefore, balanceAfter));
                     return;
                 }
 
@@ -85,7 +88,7 @@ public class UpdateAccountCommissionBalanceListener {
 
                     RepatriationMode mode = systemAccount.isAllowAutoRepatriation() ? RepatriationMode.AUTO : RepatriationMode.MANUAL;
 
-                    eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, mode, RepatriationStatus.WAITING, systemAccount, Type.DEBIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate()));
+                    eventPublisher.publishEvent(new SystemAccountAuditCreatedEvent(this, commissionCreated, mode, RepatriationStatus.WAITING, systemAccount, Type.DEBIT_COMMISSION, event.getOperator(), event.getOperation(), event.getTransactionDate(), balanceBefore, balanceAfter));
                     eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, commissionCreated.getCommissionAmount(), event.getOperator(), event.getOperation(), null, null, Sens.DEBIT, LocalDateTime.now(), Type.DEBIT_COMMISSION));
 
                 }

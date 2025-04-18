@@ -30,7 +30,9 @@ public class SystemAccountAuditCreatedListener {
                 event.getType(),
                 event.getOperator(),
                 event.getOperation(),
-                event.getTransactionDate()
+                event.getTransactionDate(),
+                event.getBalanceBefore(),
+                event.getBalanceAfter()
         );
 
 

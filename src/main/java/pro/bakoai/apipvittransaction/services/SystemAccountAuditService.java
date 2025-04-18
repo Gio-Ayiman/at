@@ -47,10 +47,10 @@ public class SystemAccountAuditService {
     }
 
     @Transactional
-    public SystemAccountAudit save(CommissionCreated commissionCreated, RepatriationMode mode, RepatriationStatus status, SystemAccount systemAccount, Type type, Operator operator, TransactionOperation operation, LocalDateTime transactionDate) {
+    public SystemAccountAudit save(CommissionCreated commissionCreated, RepatriationMode mode, RepatriationStatus status, SystemAccount systemAccount, Type type, Operator operator, TransactionOperation operation, LocalDateTime transactionDate, Double balanceBefore, Double balanceAfter) {
         log.info("Saving commission internal fees with reference {}", commissionCreated.getCommissionReference());
 
-        SystemAccountAudit systemAccountAudit = systemAccountAuditMapper.toSystemAccountAudit(commissionCreated, mode, status, systemAccount, type, operator, operation, transactionDate);
+        SystemAccountAudit systemAccountAudit = systemAccountAuditMapper.toSystemAccountAudit(commissionCreated, mode, status, systemAccount, type, operator, operation, transactionDate, balanceBefore, balanceAfter);
         return systemAccountAuditRepository.save(systemAccountAudit);
     }
 
