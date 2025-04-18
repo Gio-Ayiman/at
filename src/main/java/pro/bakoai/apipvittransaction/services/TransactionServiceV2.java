@@ -142,8 +142,18 @@ public class TransactionServiceV2 {
     private Object paymentTransaction(Transaction transaction) {
         CollectionAirtelRequest collectionRequest = transactionMapper.toCollectionAirtelRequest(transaction);
         CollectionResponse response = airtelService.collection(collectionRequest, transaction.getCountry(), transaction.getCurrency());
+        int code = 200;
+
+        if (!response.getStatus().getIsSuccess()) {
+            Optional<Transaction> failedTransaction = transactionRepository.findByOperatorTransactionId(transaction.getOperatorTransactionId());
+            failedTransaction.get().setStatus(response.getStatus().getStatus());
+            transactionRepository.save(failedTransaction.get());
+            code = 400;
+        }
+
+
         return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(),
-                transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.PAYMENT, 200);
+                transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.PAYMENT, code);
     }
 
     private void publishDebitBalance(Transaction transaction) {
