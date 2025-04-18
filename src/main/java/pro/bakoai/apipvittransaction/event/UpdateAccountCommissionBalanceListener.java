@@ -76,12 +76,12 @@ public class UpdateAccountCommissionBalanceListener {
                     return;
                 }
 
-                if (event.getCommission() + systemAccount.getBalance() > systemAccount.getBalanceThreshold()) {
+                if (systemAccount.getBalance() > systemAccount.getBalanceThreshold()) {
 
                     String reference = generateCommissionReference();
-                    commissionCreated.setCommissionReference(reference);
+                    commissionCreated.setCommissionReference(reference);  
                     commissionCreated.setSuccess(false);
-                    commissionCreated.setCommissionAmount(systemAccount.getBalance() + event.getCommission());
+                    commissionCreated.setCommissionAmount(systemAccount.getBalance());
 
                     RepatriationMode mode = systemAccount.isAllowAutoRepatriation() ? RepatriationMode.AUTO : RepatriationMode.MANUAL;
 
