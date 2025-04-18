@@ -152,18 +152,38 @@ public class TransactionMapper {
         }
 
         String giveChangeMessage = null;
+        String paymentMessage = null;
 
         if (type.equals(TransactionOperation.GIVE_CHANGE)) {
-            if (response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.SUCCESS)) giveChangeMessage = response.getStatus().getMessage();
-            if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.FAILED)) giveChangeMessage = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, reference);
-            if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS)) giveChangeMessage = String.format(Message.SMS_GIVE_CHANGE_AMBIGUOUS, reference);
+            if (response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.SUCCESS))
+                giveChangeMessage = response.getStatus().getMessage();
+            if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.FAILED))
+                giveChangeMessage = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, reference);
+            if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS))
+                giveChangeMessage = String.format(Message.SMS_GIVE_CHANGE_AMBIGUOUS, reference);
+        }
+
+        if (type.equals(TransactionOperation.PAYMENT)) {
+            if (!response.getStatus().getIsSuccess()) {
+                paymentMessage = String.format(Message.PAYMENT_FAILED, reference);
+            } else {
+                paymentMessage = String.format(Message.PAYMENT_PENDING, reference);
+            }
         }
 
 
+        TransactionStatus status = type == TransactionOperation.GIVE_CHANGE ?
+                ((response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.SUCCESS) ?
+                        TransactionStatus.SUCCESS :
+                        TransactionStatus.FAILED))
+                : ((response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.SUCCESS) ?
+                TransactionStatus.PENDING :
+                TransactionStatus.FAILED));
+
         return TransactionInstantResponse.builder()
                 .code(code)
-                .status(type == TransactionOperation.GIVE_CHANGE ? ((response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.SUCCESS) ? TransactionStatus.SUCCESS : TransactionStatus.FAILED)) : TransactionStatus.PENDING)
-                .message(type == TransactionOperation.GIVE_CHANGE ? giveChangeMessage : String.format(Message.PAYMENT_PENDING, reference))
+                .status(status)
+                .message(type == TransactionOperation.GIVE_CHANGE ? giveChangeMessage : paymentMessage)
                 .referenceId(reference)
                 .internalReferenceId(operatorRef)
                 .operationAccount(accountOperation)
