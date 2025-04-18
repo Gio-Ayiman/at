@@ -31,7 +31,7 @@ public class SystemAccountAuditMapper {
 
     }
 
-    public SystemAccountAudit toSystemAccountAudit(CommissionCreated commissionCreated, RepatriationMode mode, RepatriationStatus status, SystemAccount systemAccount, Type type, Operator operator, TransactionOperation operation, LocalDateTime transactionDate) {
+    public SystemAccountAudit toSystemAccountAudit(CommissionCreated commissionCreated, RepatriationMode mode, RepatriationStatus status, SystemAccount systemAccount, Type type, Operator operator, TransactionOperation operation, LocalDateTime transactionDate, Double balanceBefore, Double balanceAfter) {
         SystemAccountAudit systemAccountAudit = toSystemAccountAudit(commissionCreated);
 
         systemAccountAudit.setMode(mode);
@@ -41,6 +41,7 @@ public class SystemAccountAuditMapper {
         systemAccountAudit.setOperator(operator);
         systemAccountAudit.setOperation(operation);
         systemAccountAudit.setTransactionDate(transactionDate);
+        systemAccountAudit.setBalanceBefore(balanceBefore);
 
         return systemAccountAudit;
     }

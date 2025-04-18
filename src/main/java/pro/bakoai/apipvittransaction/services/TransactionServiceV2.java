@@ -94,8 +94,8 @@ public class TransactionServiceV2 {
             saved.setRealOperatorTransactionId(response.getTransactionId());
             saved = transactionRepository.save(saved);
 
-            if (saved.getStatus().equals(TransactionStatus.SUCCESS))
-                publishUpdateCommissionAccountBalance(saved.getFees(), saved.getOperator(), saved.getOperation(), saved.getCurrency(), saved.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate(), Type.CREDIT_COMMISSION);
+            /*if (saved.getStatus().equals(TransactionStatus.SUCCESS))
+                publishUpdateCommissionAccountBalance(saved.getFees(), saved.getOperator(), saved.getOperation(), saved.getCurrency(), saved.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate(), Type.CREDIT_COMMISSION);*/
         }
 
         String message = getMessage(saved, response);
@@ -119,12 +119,12 @@ public class TransactionServiceV2 {
 
         Transaction updatedTransaction = transactionRepository.save(transaction);
 
-        try {
+        /*try {
             if (response.getStatus().getIsSuccess())
                 publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate(), Type.CREDIT_COMMISSION);
         } catch (Exception e) {
             log.error("Error update commission account", e);
-        }
+        }*/
 
         return transactionMapper.toTransactionResponse(response, updatedTransaction.getOperationAccount(), updatedTransaction.getTransactionId(),
                 updatedTransaction.getOperatorTransactionId(), updatedTransaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
@@ -223,10 +223,6 @@ public class TransactionServiceV2 {
         }
 
         return null;
-    }
-
-    private void publishUpdateCommissionAccountBalance(Double amount, Operator operator, TransactionOperation operation, String currency, String transactionId, Sens sens, LocalDateTime transactionDate, Type type) {
-        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, currency, transactionId, sens, transactionDate, type));
     }
 
 }

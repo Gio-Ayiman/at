@@ -70,4 +70,10 @@ public class SystemAccountAudit {
 
     @Enumerated(EnumType.STRING)
     private Type type;
+
+    @Column(name = "BALANCE_BEFORE")
+    private Double balanceBefore;
+
+    @Column(name = "BALANCE_AFTER")
+    private Double balanceAfter;
 }

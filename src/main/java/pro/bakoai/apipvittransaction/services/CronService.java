@@ -14,19 +14,15 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.Sens;
-import pro.bakoai.apipvittransaction.enums.SequenceName;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.LockMerchantEvent;
-import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
+import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 import pro.bakoai.apipvittransaction.services.fees.CommissionProcessor;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -50,14 +46,14 @@ public class CronService {
     private final TransactionHistoryService transactionHistoryService;
 
     @PersistenceContext
-    private EntityManager entityManager;
+    private EntityManager em;
 
     @Transactional
     public void resetSequences() {
         log.info("### CronService.resetSequences() ####");
 
         for (SequenceName sequenceName : SequenceName.values()) {
-            Helper.resetSequence(entityManager, sequenceName, 1L);
+            Helper.resetSequence(em, sequenceName, 1L);
         }
     }
 
@@ -91,6 +87,7 @@ public class CronService {
         groupedTransactions.forEach((accountOperation, operationMap) -> {
             operationMap.forEach((operation, transactionList) -> {
                 processNormalTransactions(accountOperation, operation, transactionList);
+                updateSystemAccountCommission(operation, transactionList, Operator.valueOf(accountOperation.getOperator().getCode()), "XAF");
             });
         });
 
@@ -113,6 +110,22 @@ public class CronService {
 
         // Sauvegarder les transactions de rapatriement mises à jour
         repatriationService.saveAll(repatriations);
+    }
+
+    private void updateSystemAccountCommission(TransactionOperation operation, List<Transaction> transactionList, Operator operator, String currency) {
+        Long nextVal = Helper.getSequenceNextVal(em, SequenceName.COMMISSION_REF_SEQ.getValue());
+        String reference = Helper.generateComRef(nextVal);
+
+        Double amount = transactionList.stream()
+                .mapToDouble(Transaction::getFees)
+                .sum();
+
+        String transactionIds = Helper.getTransactionIdentifiers(transactionList);
+
+        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, currency, reference, Sens.CREDIT, LocalDateTime.now(), Type.CREDIT_COMMISSION));
+
+        Helper.writeSystemAccountBalanceLog("[" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + "] COMMISSION REFERENCE " + reference + ", transactions [" + transactionIds + "]");
+
     }
 
     @Transactional
@@ -152,9 +165,7 @@ public class CronService {
                 .sum();
 
         // Collecter les IDs des transactions affectées
-        String transactionIds = transactionList.stream()
-                .map(Transaction::getOperatorTransactionId)
-                .collect(Collectors.joining(", "));
+        String transactionIds = Helper.getTransactionIdentifiers(transactionList);
 
         // Déterminer le sens (crédit ou débit)
         Sens sens = operation == TransactionOperation.PAYMENT ? Sens.CREDIT : Sens.DEBIT;
