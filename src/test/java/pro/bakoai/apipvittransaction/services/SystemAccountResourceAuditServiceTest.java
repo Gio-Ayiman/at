@@ -5,9 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
-import pro.bakoai.apipvittransaction.entities.RepatriationInternalFees;
+import pro.bakoai.apipvittransaction.entities.SystemAccountAudit;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.enums.NotificationChannel;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -16,17 +15,16 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class RepatriationInternalFeesServiceTest {
+class SystemAccountResourceAuditServiceTest {
 
     @Mock
     private NotificationProperties notificationProperties;
 
     @InjectMocks
-    private RepatriationInternalFeesService repatriationInternalFeesService;
+    private SystemAccountAuditService systemAccountAuditService;
 
     @BeforeEach
     void setUp() {
@@ -45,7 +43,7 @@ class RepatriationInternalFeesServiceTest {
 
     @Test
     void shouldCorrectlyFormatMessage() {
-        RepatriationInternalFees repatriationInternalFees = RepatriationInternalFees.builder()
+        SystemAccountAudit systemAccountAudit = SystemAccountAudit.builder()
                 .reference("REF123")
                 .operation(TransactionOperation.PAYMENT)
                 .amount(1000.0)
@@ -54,8 +52,8 @@ class RepatriationInternalFeesServiceTest {
                 .transactionDate(LocalDateTime.now())
                 .build();
 
-        NotificationDto notification = repatriationInternalFeesService.formatMessage(
-                repatriationInternalFees, NotificationChannel.EMAIL, notificationProperties
+        NotificationDto notification = systemAccountAuditService.formatMessage(
+                systemAccountAudit, NotificationChannel.EMAIL, notificationProperties
         );
 
         String resultMessage = "REVERSEMENT COMMISSIONS PVIT PAIEMENT pour reference REF123. DATE 04-03-2025, MONTANT 1000.0 CFA. Numero 074416546";

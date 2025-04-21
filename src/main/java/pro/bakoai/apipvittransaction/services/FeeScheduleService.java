@@ -30,8 +30,9 @@ public class FeeScheduleService {
     private final RepatriationFeeScheduleService repatriationFeeScheduleService;
     private final PhysicalFeeScheduleRepository physicalFeeScheduleRepository;
 
+    @Deprecated
     public Double feesCalculation(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
-
+        log.info("feeCalculation({}, {}, {}, {})", accountOperation.getCode(), transactionType, operator, amount);
         List<PVitFeeSchedule> feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(operator.name(), transactionType.name(), accountOperation.getId());
 
         AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
@@ -66,8 +67,48 @@ public class FeeScheduleService {
             }
         });
 
-        return Helper.feesCalculation(feeSchedules, amount);
+        return Helper.feesCalculation(feeSchedules.get(0), amount);
     }
+
+    public Double feesCalculationV2(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
+        log.info("feeCalculation({}, {}, {}, {})", accountOperation.getCode(), transactionType, operator, amount);
+
+        // 1. Rechercher la grille spécifique
+        List<PVitFeeSchedule> feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(
+                operator.name(), transactionType.name(), accountOperation.getId());
+
+        // 2. Si vide, chercher la grille générale (celles sans compte d’opération)
+        if (feeSchedules.isEmpty()) {
+            feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountIdIsNull(
+                    operator.name(), transactionType.name());
+
+            if (feeSchedules.isEmpty()) {
+                throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
+            }
+        }
+
+        feeSchedules.forEach(feeSchedule -> {
+            if (feeSchedule.getTypeTransactionCode() != null && feeSchedule.getTypeTransactionId() == null)
+                throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
+            if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null)
+                throw new UnprocessableOperationException(ErrorEnum.NULL_OPERATOR_IDENTIFIER);
+            if (!feeSchedule.getActive()) {
+                throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_ACTIVE);
+            }
+        });
+
+        // 4. Filtrer uniquement l’intervalle correspondant au montant
+        Optional<PVitFeeSchedule> matchingSchedule = feeSchedules.stream()
+                .filter(schedule -> Helper.isBetween(amount, schedule.getMin(), schedule.getMax()))
+                .findFirst();
+
+        if (matchingSchedule.isEmpty()) {
+            throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
+        }
+
+        return Helper.feesCalculation(matchingSchedule.get(), amount);
+    }
+
 
     public Double getMin(String operatorCode) {
         Optional<PVitFeeSchedule> feeSchedule = feeScheduleRepository.findAllByOperatorCode(operatorCode).stream().min(Comparator.comparingDouble(PVitFeeSchedule::getMin));
@@ -78,21 +119,13 @@ public class FeeScheduleService {
     }
 
     public Double operatorFeesScheduleCalculation(TransactionOperation transactionType, Operator operator, Double amount) {
+        log.info("feesOperatorCalculation({}, {}, {})", transactionType, operator, amount);
+
         List<OperatorFeeSchedule> feeSchedules = operatorFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
 
-        AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
 
-        if (!feeSchedules.isEmpty()) {
-            feeSchedules.forEach(feeSchedule -> {
-                if (Helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax()))
-                    amountIsInSchedule.updateAndGet(v -> Boolean.TRUE);
-            });
-
-            log.info("amount is in schedule {}", amountIsInSchedule.get());
-
-            if (!amountIsInSchedule.get()) {
-                throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
-            }
+        if (feeSchedules.isEmpty()) {
+            return 0.0;
         }
 
         feeSchedules.forEach(feeSchedule -> {
@@ -104,7 +137,16 @@ public class FeeScheduleService {
             }
         });
 
-        return Helper.feesCalculation(feeSchedules, amount);
+        Optional<OperatorFeeSchedule> matchingSchedule = feeSchedules.stream()
+                .filter(schedule -> Helper.isBetween(amount, schedule.getMin(), schedule.getMax()))
+                .findFirst();
+
+        if (matchingSchedule.isEmpty()) {
+            throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
+        }
+
+        return Helper.feesCalculation(matchingSchedule.get(), amount);
+
 
     }
 
@@ -133,44 +175,6 @@ public class FeeScheduleService {
         });
 
         return Helper.repatriationFeesCalculation(feeSchedules, amount);
-    }
-
-    public Double physicalFeeScheduleCalculation(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
-        List<PhysicalPaymentFeeSchedule> feeSchedules = physicalFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(operator.name(), transactionType.name(), accountOperation.getId());
-
-        AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
-
-        if (!feeSchedules.isEmpty()) {
-            feeSchedules.forEach(feeSchedule -> {
-                if (Helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax()))
-                    amountIsInSchedule.updateAndGet(v -> Boolean.TRUE);
-            });
-
-            log.info("amount is in schedule {}", amountIsInSchedule.get());
-
-            if (!amountIsInSchedule.get()) {
-                throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
-            }
-        }
-
-        if (feeSchedules.isEmpty()) {
-            feeSchedules = physicalFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
-            throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
-        }
-
-
-        feeSchedules.forEach(feeSchedule -> {
-            if (feeSchedule.getTypeTransactionCode() != null && feeSchedule.getTypeTransactionId() == null)
-                throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
-            if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null)
-                throw new UnprocessableOperationException(ErrorEnum.NULL_OPERATOR_IDENTIFIER);
-
-            if (!feeSchedule.getActive()) {
-                throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_ACTIVE);
-            }
-        });
-
-        return Helper.feesCalculation(feeSchedules, amount);
     }
 
     private void throwErrorIfScheduleIsNotImplemented(List<? extends FeeSchedule> feeSchedules, Double amount) {

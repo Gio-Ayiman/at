@@ -5,19 +5,19 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.Sens;
-import pro.bakoai.apipvittransaction.enums.SequenceName;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionStatus;
-import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
+import pro.bakoai.apipvittransaction.event.LockMerchantEvent;
+import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
@@ -41,19 +41,19 @@ public class CronService {
     private final RepatriationService repatriationService;
     private final TransactionTestRepository transactionTestRepository;
     private final TransactionFinalRepository transactionFinalRepository;
-    private final TransactionMapper transactionMapper;
-    private final TransactionServiceV2 transactionService;
     private final List<CommissionProcessor> commissionProcessors;
+    private final ApplicationEventPublisher eventPublisher;
+    private final TransactionHistoryService transactionHistoryService;
 
     @PersistenceContext
-    private EntityManager entityManager;
+    private EntityManager em;
 
     @Transactional
     public void resetSequences() {
         log.info("### CronService.resetSequences() ####");
 
         for (SequenceName sequenceName : SequenceName.values()) {
-            Helper.resetSequence(entityManager, sequenceName, 1L);
+            Helper.resetSequence(em, sequenceName, 1L);
         }
     }
 
@@ -87,6 +87,7 @@ public class CronService {
         groupedTransactions.forEach((accountOperation, operationMap) -> {
             operationMap.forEach((operation, transactionList) -> {
                 processNormalTransactions(accountOperation, operation, transactionList);
+                updateSystemAccountCommission(operation, transactionList, Operator.valueOf(accountOperation.getOperator().getCode()), "XAF");
             });
         });
 
@@ -109,6 +110,22 @@ public class CronService {
 
         // Sauvegarder les transactions de rapatriement mises à jour
         repatriationService.saveAll(repatriations);
+    }
+
+    private void updateSystemAccountCommission(TransactionOperation operation, List<Transaction> transactionList, Operator operator, String currency) {
+        Long nextVal = Helper.getSequenceNextVal(em, SequenceName.COMMISSION_REF_SEQ.getValue());
+        String reference = Helper.generateComRef(nextVal);
+
+        Double amount = transactionList.stream()
+                .mapToDouble(Transaction::getFees)
+                .sum();
+
+        String transactionIds = Helper.getTransactionIdentifiers(transactionList);
+
+        eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, amount, operator, operation, currency, reference, Sens.CREDIT, LocalDateTime.now(), Type.CREDIT_COMMISSION));
+
+        Helper.writeSystemAccountBalanceLog("[" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + "] COMMISSION REFERENCE " + reference + ", transactions [" + transactionIds + "]");
+
     }
 
     @Transactional
@@ -148,9 +165,7 @@ public class CronService {
                 .sum();
 
         // Collecter les IDs des transactions affectées
-        String transactionIds = transactionList.stream()
-                .map(Transaction::getOperatorTransactionId)
-                .collect(Collectors.joining(", "));
+        String transactionIds = Helper.getTransactionIdentifiers(transactionList);
 
         // Déterminer le sens (crédit ou débit)
         Sens sens = operation == TransactionOperation.PAYMENT ? Sens.CREDIT : Sens.DEBIT;
@@ -226,17 +241,47 @@ public class CronService {
         transactionFinalRepository.saveAll(transactionsToUpdate);
     }
 
-    public void proceedRepatriationCommission(int limit, String phoneNumber, String type, TransactionOperation operation) {
-        log.info("### CronService.proceedRepatriationCommission({}, {}, {}) ###", limit, phoneNumber, operation);
+    public void proceedRepatriationCommission() {
+        log.info("### CronService.proceedRepatriationCommission() ###");
 
+        CommissionProcessor airtelProcessor = getProcessor();
+        airtelProcessor.processCommission();
+    }
+
+    public void proceedRepatriationCommission(int limit, String phoneNumber, String type, TransactionOperation operation, String amount) {
+        log.info("proceedRepatriationCommission {} {}", phoneNumber, amount);
+
+
+    }
+
+
+    private CommissionProcessor getProcessor() {
         String method = "STANDARD";
 
-        CommissionProcessor processor = commissionProcessors.stream()
+        return commissionProcessors.stream()
                 .filter(p -> p.supports(Operator.AIRTEL_MONEY) && p.supportsMethod(method))
                 .findFirst()
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR));
+    }
 
-        processor.processCommission(limit, phoneNumber, type, operation);
+    public void lockMerchant() {
+        log.info("lockMerchant()");
 
+        eventPublisher.publishEvent(new LockMerchantEvent(this));
+    }
+
+    @Async
+    @Transactional
+    public void archiveOldTransactions(int limitMonth) {
+        log.info("archiveOldTransactions()");
+
+        transactionHistoryService.archiveOldTransactions(limitMonth);
+    }
+
+    @Async
+    @Transactional
+    public void archiveOldTransactionsToHistory(int limitDays) {
+        LocalDateTime threshold = LocalDateTime.now().minusDays(limitDays);
+        transactionFinalRepository.archiveTransactionsOlderThan(threshold);
     }
 }

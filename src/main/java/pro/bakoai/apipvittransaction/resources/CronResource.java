@@ -59,8 +59,27 @@ public class CronResource {
     }
 
     @GetMapping("process-commission")
-    public String proceedCommission(@RequestParam int limit, @RequestParam String phoneNumber, @RequestParam String type, @RequestParam TransactionOperation operation) {
-        cronService.proceedRepatriationCommission(limit, phoneNumber, type, operation);
+    public String proceedCommission() {
+        cronService.proceedRepatriationCommission();
         return "Commission proceed successfully";
     }
+
+    @GetMapping("lock-merchant")
+    public String lockMerchant() {
+        cronService.lockMerchant();
+        return "Merchants lock processing ... ";
+    }
+
+    @GetMapping("archive-transactions")
+    public String archiveTransactions(@RequestParam int limitMonth) {
+        cronService.archiveOldTransactions(limitMonth);
+        return "Archive transactions processing ... ";
+    }
+
+    @GetMapping("archive-to-history")
+    public String archiveToHistory(@RequestParam int limitDays) {
+        cronService.archiveOldTransactionsToHistory(limitDays);
+        return "Archive transactions processing ... ";
+    }
+
 }

@@ -11,6 +11,7 @@ import pro.bakoai.apipvittransaction.core.LogFile;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.entities.request.RepatriationAccountType;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
@@ -30,6 +31,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 @Component
 @Slf4j
@@ -53,22 +55,20 @@ public class Helper {
     );
 
 
-    public static Double feesCalculation(List<? extends FeeSchedule> feeSchedules, Double amount) {
-        feeSchedules.forEach(schedule -> log.info("{}", schedule));
+    public static Double feesCalculation(FeeSchedule schedule, Double amount) {
+        log.info("Calculating fees for {}", schedule);
 
         AtomicReference<Double> fees = new AtomicReference<>(0.0);
 
-        feeSchedules.forEach(schedule -> {
-            if (isBetween(amount, schedule.getMin(), schedule.getMax())) {
-                double fee = rateCalculation(amount, schedule.getVariablePart()) + schedule.getFixedPart();
+        if (isBetween(amount, schedule.getMin(), schedule.getMax())) {
+            double fee = rateCalculation(amount, schedule.getVariablePart()) + schedule.getFixedPart();
 
-                if (fee > schedule.getCap()) {
-                    fees.updateAndGet(v -> v + schedule.getCap());
-                } else {
-                    fees.updateAndGet(v -> v + fee);
-                }
+            if (fee > schedule.getCap()) {
+                fees.updateAndGet(v -> v + schedule.getCap());
+            } else {
+                fees.updateAndGet(v -> v + fee);
             }
-        });
+        }
 
         return fees.get();
     }
@@ -291,6 +291,13 @@ public class Helper {
         return "B2C";
     }
 
+    public static String getAirtelTypeTransaction(RepatriationAccountType repatriationAccountType) {
+        if (repatriationAccountType.getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue()) ||
+                repatriationAccountType.getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT))
+            return "B2B";
+        return "B2C";
+    }
+
     public static String generateTransactionIdForAirtel(String transactionId, String nickname) {
         String newTransactionId = transactionId.concat(" ").concat("de").concat(" ").concat(nickname);
 
@@ -303,6 +310,12 @@ public class Helper {
         }
 
         return input;
+    }
+
+    public static String getTransactionIdentifiers(List<? extends AbstractTransaction> transactions) {
+        return transactions.stream()
+                .map(AbstractTransaction::getOperatorTransactionId)
+                .collect(Collectors.joining(", "));
     }
 
 
@@ -580,7 +593,15 @@ public class Helper {
 
 
     public static void writeBalanceLog(String logContent) {
-        String filePath = getFilePath(LogFile.BALANCE_LOG_FILE);
+        processWriteFile(logContent, LogFile.BALANCE_LOG_FILE);
+    }
+
+    public static void writeSystemAccountBalanceLog(String logContent) {
+        processWriteFile(logContent, LogFile.SYSTEM_ACCOUNT_BALANCE_LOG_FILE);
+    }
+
+    private static void processWriteFile(String logContent, LogFile logFile) {
+        String filePath = getFilePath(logFile);
         log.debug("FILEPATH {}", filePath);
         Path file = Paths.get(filePath);
 

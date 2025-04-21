@@ -19,6 +19,7 @@ import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
+import pro.bakoai.apipvittransaction.resources.AirtelAccountBalanceResponse;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -67,8 +68,10 @@ public class AirtelService {
     }
 
     public AirtelStatusResponse getAirtelStatus(String transactionId, String xCountry, String xCurrency, TransactionOperation operation, String type) {
+        String url = (operation.equals(TransactionOperation.PAYMENT) || operation.equals(TransactionOperation.PHYSICAL_PAYMENT)) ? "/collection/" + transactionId : "/disbursements/" + transactionId + "?type=" + type;
+
         return restClient.get()
-                .uri(((operation.equals(TransactionOperation.PAYMENT) || operation.equals(TransactionOperation.PHYSICAL_PAYMENT) ) ? "/collection/" : "/disbursements/") +"{transactionId}" , transactionId)
+                .uri(url)
                 .header("X-Country", Helper.formatCountryForAirtelRequest(xCountry))
                 .header("X-Currency", Helper.formatCurrencyForAirtelRequest(xCurrency))
                 .retrieve()
@@ -87,6 +90,19 @@ public class AirtelService {
                 .body(KYCInternalResponse.class);
     }
 
+    public AirtelAccountBalanceResponse getAccountBalance() {
+        return restClient.get()
+                .uri("/account/balance")
+                .header("X-Country", "GA")
+                .header("X-Currency", "CFA")
+                .retrieve()
+                .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
+                    throwRightError(response);
+                })
+                .body(AirtelAccountBalanceResponse.class);
+    }
+
+
     private void throwRightError(ClientHttpResponse response) {
         try {
             String body = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
@@ -98,4 +114,5 @@ public class AirtelService {
             throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
         }
     }
+
 }

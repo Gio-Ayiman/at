@@ -13,15 +13,11 @@ import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
-import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
-import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.event.UpdateTransactionStatusEvent;
-import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
@@ -57,8 +53,6 @@ public class StatusService {
 
         if (transaction.isPresent()) {
             if (transaction.get().getStatus().equals(TransactionStatus.FAILED) || transaction.get().getStatus().equals(TransactionStatus.AMBIGUOUS) || transaction.get().getStatus().equals(TransactionStatus.PENDING)) {
-//                TransactionStatus status = TransactionStatus.valueOf(getStatusFromOperatorStatus(transaction.get()));
-//                proceedStatus(transaction.get(), status);
                 InternalTransactionStatusDto internalTransactionStatusDto = getTransactionStatus(transaction.get());
                 proceedStatusV2(transaction.get(), internalTransactionStatusDto);
             }
@@ -74,7 +68,7 @@ public class StatusService {
 
 
     public void cronRefreshPendingStatus(int transactionLimit, int startMinutes, int endMinutes, TransactionStatus status) {
-        log.info("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
+        log.debug("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
         Pageable pageable = PageRequest.of(0, transactionLimit);
 
         log.debug("startMinutes {}", LocalDateTime.now().minusMinutes(startMinutes).withNano(0));
@@ -117,7 +111,7 @@ public class StatusService {
             }
             case VISA_MASTERCARD -> {
                 if (transaction.getVisaReference() == null) return "AMBIGUOUS";
-                return visaService.getVisaStatus(transaction.getVisaReference()).getStatus();
+                return visaService.getVisaStatusV2(transaction.getVisaReference()).getStatus();
             }
 
             default -> {
@@ -159,7 +153,7 @@ public class StatusService {
             }
             case VISA_MASTERCARD -> {
                 if (transaction.getVisaReference() == null) return TransactionStatus.AMBIGUOUS;
-                return TransactionStatus.valueOf(visaService.getVisaStatus(transaction.getVisaReference()).getStatus());
+                return TransactionStatus.valueOf(visaService.getVisaStatusV2(transaction.getVisaReference()).getStatus());
             }
             default -> {
                 log.error("error on get status unknown operator");
@@ -179,7 +173,7 @@ public class StatusService {
             }
             case VISA_MASTERCARD -> {
                 if (transaction.getVisaReference() == null) return TransactionStatus.AMBIGUOUS.name();
-                return visaService.getVisaStatus(transaction.getVisaReference()).getRealReferenceId();
+                return visaService.getVisaStatusV2(transaction.getVisaReference()).getOperatorReference();
             }
             default -> {
                 log.error("error on get status unknown operator");
@@ -202,9 +196,9 @@ public class StatusService {
                 );
             }
             case VISA_MASTERCARD -> {
-                if (transaction.getVisaReference() == null) return null;
+//                if (transaction.getVisaReference() == null) return null;
                 return statusMapper.toTransactionStatusDto(
-                        visaService.getVisaStatus(transaction.getVisaReference())
+                        visaService.getVisaStatusV2(transaction.getVisaReference())
                 );
             }
 

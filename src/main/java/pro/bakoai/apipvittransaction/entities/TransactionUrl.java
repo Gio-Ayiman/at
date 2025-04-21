@@ -12,7 +12,9 @@ import lombok.experimental.SuperBuilder;
 @ToString
 @SuperBuilder
 @AllArgsConstructor
+@NoArgsConstructor
 @Table(name = "TRANSACTION_URL")
 public class TransactionUrl extends AbstractTransaction {
-
+    @Column(name = "VISA_URL")
+    private String visaUrl;
 }

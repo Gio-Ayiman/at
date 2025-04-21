@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import pro.bakoai.apipvittransaction.event.RepatriationInitiatedEvent;
+import pro.bakoai.apipvittransaction.event.SystemAccountAuditInitiatedEvent;
 import pro.bakoai.apipvittransaction.services.RepatriationService;
 
 
@@ -15,7 +15,7 @@ public class RepatriationEventListener {
     private final RepatriationService repatriationService;
 
     @EventListener
-    public void onRepatriationEvent(RepatriationInitiatedEvent event) {
+    public void onRepatriationEvent(SystemAccountAuditInitiatedEvent event) {
         log.info("Initiating repatriation for transaction {}", event.getTransactionReference());
         repatriationService.autoRepatriation(event.getAccountOperationCode(), event.getTransactionAmount(), event.getTransactionReference(), event.getPreviousBalance());
     }

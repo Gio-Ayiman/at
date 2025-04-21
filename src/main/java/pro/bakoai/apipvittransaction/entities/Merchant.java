@@ -1,10 +1,11 @@
 package pro.bakoai.apipvittransaction.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Getter
@@ -32,5 +33,11 @@ public class Merchant {
 
     @Column(name = "NICKNAME")
     private String nickname;
+
+    @Column(name = "CREATED_AT")
+    private LocalDateTime createdAt;
+
+    @OneToMany(mappedBy = "merchant")
+    private List<AccountOperation> accountOperations;
 
 }

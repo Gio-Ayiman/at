@@ -21,4 +21,5 @@ public class AccountBalanceResponse {
     private BigDecimal balance;
 
     private Double currentBalance;
+    private String currency;
 }

@@ -14,10 +14,9 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
-import pro.bakoai.apipvittransaction.enums.Sens;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionStatus;
-import pro.bakoai.apipvittransaction.enums.TransactionType;
+import pro.bakoai.apipvittransaction.enums.*;
+import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
 import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
@@ -94,6 +93,9 @@ public class TransactionServiceV2 {
             saved.setSms(response.getMessage());
             saved.setRealOperatorTransactionId(response.getTransactionId());
             saved = transactionRepository.save(saved);
+
+            /*if (saved.getStatus().equals(TransactionStatus.SUCCESS))
+                publishUpdateCommissionAccountBalance(saved.getFees(), saved.getOperator(), saved.getOperation(), saved.getCurrency(), saved.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate(), Type.CREDIT_COMMISSION);*/
         }
 
         String message = getMessage(saved, response);
@@ -117,9 +119,17 @@ public class TransactionServiceV2 {
 
         Transaction updatedTransaction = transactionRepository.save(transaction);
 
+        /*try {
+            if (response.getStatus().getIsSuccess())
+                publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate(), Type.CREDIT_COMMISSION);
+        } catch (Exception e) {
+            log.error("Error update commission account", e);
+        }*/
+
         return transactionMapper.toTransactionResponse(response, updatedTransaction.getOperationAccount(), updatedTransaction.getTransactionId(),
                 updatedTransaction.getOperatorTransactionId(), updatedTransaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
     }
+
 
     private void migrateTransactionSuccess(Transaction transaction) {
         log.info("Transaction successful, moving to TransactionFinal table for ID: {}", transaction.getOperatorTransactionId());
@@ -132,8 +142,18 @@ public class TransactionServiceV2 {
     private Object paymentTransaction(Transaction transaction) {
         CollectionAirtelRequest collectionRequest = transactionMapper.toCollectionAirtelRequest(transaction);
         CollectionResponse response = airtelService.collection(collectionRequest, transaction.getCountry(), transaction.getCurrency());
+        int code = 200;
+
+        if (!response.getStatus().getIsSuccess()) {
+            Optional<Transaction> failedTransaction = transactionRepository.findByOperatorTransactionId(transaction.getOperatorTransactionId());
+            failedTransaction.get().setStatus(response.getStatus().getStatus());
+            transactionRepository.save(failedTransaction.get());
+            code = 400;
+        }
+
+
         return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(),
-                transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.PAYMENT, 200);
+                transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.PAYMENT, code);
     }
 
     private void publishDebitBalance(Transaction transaction) {
@@ -214,4 +234,5 @@ public class TransactionServiceV2 {
 
         return null;
     }
+
 }

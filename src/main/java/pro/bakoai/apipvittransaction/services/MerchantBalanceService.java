@@ -12,13 +12,16 @@ import pro.bakoai.apipvittransaction.entities.AccountBalanceResponse;
 import pro.bakoai.apipvittransaction.entities.MerchantInternalBalance;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.SequenceName;
+import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
+import pro.bakoai.apipvittransaction.resources.AirtelAccountBalanceResponse;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class MerchantBalanceService {
     private final MoovService moovService;
+    private final AirtelService airtelService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -47,5 +50,26 @@ public class MerchantBalanceService {
         }
 
 
+    }
+
+
+    public AccountBalanceResponse getMoovBalance() {
+        log.info("getMoovBalance()");
+
+        Long nextVal = Helper.getSequenceNextVal(entityManager, SequenceName.TRANSACTION_REF_SEQ.getValue());
+        String reference = Helper.generateRef(nextVal);
+
+        MerchantInternalBalance balance = moovService.getMerchantBalance(reference);
+
+        return AccountBalanceResponse.builder()
+                .currentBalance(balance.getCurrentBalance())
+                .currency(balance.getCurrency())
+                .build();
+    }
+
+
+    public AirtelAccountBalanceResponse getAirtelBalance() {
+        log.info("getAirtelBalance()");
+        return airtelService.getAccountBalance();
     }
 }

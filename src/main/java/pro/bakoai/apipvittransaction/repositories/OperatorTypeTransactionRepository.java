@@ -2,8 +2,8 @@ package pro.bakoai.apipvittransaction.repositories;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-import pro.bakoai.apipvittransaction.entities.RepatriationInternalFees;
+import pro.bakoai.apipvittransaction.entities.OperatorTypeTransaction;
 
 @Repository
-public interface RepatriationInternalFeesRepository extends JpaRepository<RepatriationInternalFees, Long> {
+public interface OperatorTypeTransactionRepository extends JpaRepository<OperatorTypeTransaction, Long> {
 }
