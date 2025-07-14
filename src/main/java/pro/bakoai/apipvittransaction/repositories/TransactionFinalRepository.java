@@ -44,4 +44,5 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
     @Query("UPDATE TransactionFinal t SET t.archivedHistory = true WHERE t.transactionDate < :threshold AND t.archivedHistory = false")
     void archiveTransactionsOlderThan(LocalDateTime threshold);
 
+    Optional<TransactionFinal> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 }

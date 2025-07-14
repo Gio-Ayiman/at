@@ -39,4 +39,6 @@ public interface TransactionTestRepository extends JpaRepository<TransactionTest
             @Param("status") TransactionStatus transactionStatus,
             @Param("checked") boolean checked,
             Pageable pageable);
+
+    Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 }
