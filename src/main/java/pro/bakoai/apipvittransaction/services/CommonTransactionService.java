@@ -117,19 +117,19 @@ public class CommonTransactionService {
     }
 
     private boolean checkInTransaction(String transactionId, Long merchantId, TransactionOperation operation, LocalDateTime dateCompare) {
-        return transactionRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation)
+        return transactionRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation)
                 .map(transaction -> transaction.getCreatedAt().isAfter(dateCompare))
                 .orElse(false);
     }
 
     private boolean checkInTransactionFinal(String transactionId, Long merchantId, TransactionOperation operation, LocalDateTime dateCompare) {
-        return transactionFinalRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation)
+        return transactionFinalRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation)
                 .map(transaction -> transaction.getCreatedAt().isAfter(dateCompare))
                 .orElse(false);
     }
 
     private boolean checkInTransactionTest(String transactionId, Long merchantId, TransactionOperation operation, LocalDateTime dateCompare) {
-        return transactionTestRepository.findByTransactionIdAndAccountOperationMerchantIdAndOperation(transactionId, merchantId, operation)
+        return transactionTestRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation)
                 .map(transaction -> transaction.getCreatedAt().isAfter(dateCompare))
                 .orElse(false);
     }
