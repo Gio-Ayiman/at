@@ -117,20 +117,23 @@ public class CommonTransactionService {
     }
 
     private boolean checkInTransaction(String transactionId, Long merchantId, TransactionOperation operation, LocalDateTime dateCompare) {
-        return transactionRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation)
-                .map(transaction -> transaction.getCreatedAt().isAfter(dateCompare))
+        log.info("transactionId: {}, merchantId {}, operation {}, dateCompare {}", transactionId, merchantId, operation, dateCompare);
+        return transactionRepository.findByTransactionIdAndMerchantAndOperation(transactionId, merchantId, operation)
+                .map(transaction -> transaction.getTransactionDate().isAfter(dateCompare))
                 .orElse(false);
     }
 
     private boolean checkInTransactionFinal(String transactionId, Long merchantId, TransactionOperation operation, LocalDateTime dateCompare) {
-        return transactionFinalRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation)
-                .map(transaction -> transaction.getCreatedAt().isAfter(dateCompare))
+        log.info("transactionId: {}, merchantId {}, operation {}, dateCompare {}", transactionId, merchantId, operation, dateCompare);
+        return transactionFinalRepository.findByTransactionIdAndMerchantAndOperation(transactionId, merchantId, operation)
+                .map(transaction -> transaction.getTransactionDate().isAfter(dateCompare))
                 .orElse(false);
     }
 
     private boolean checkInTransactionTest(String transactionId, Long merchantId, TransactionOperation operation, LocalDateTime dateCompare) {
-        return transactionTestRepository.findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(transactionId, merchantId, operation)
-                .map(transaction -> transaction.getCreatedAt().isAfter(dateCompare))
+        log.info("transactionId: {}, merchantId {}, operation {}, dateCompare {}", transactionId, merchantId, operation, dateCompare);
+        return transactionTestRepository.findByTransactionIdAndMerchantAndOperation(transactionId, merchantId, operation)
+                .map(transaction -> transaction.getTransactionDate().isAfter(dateCompare))
                 .orElse(false);
     }
 
