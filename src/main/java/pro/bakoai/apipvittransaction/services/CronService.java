@@ -250,8 +250,6 @@ public class CronService {
 
     public void proceedRepatriationCommission(int limit, String phoneNumber, String type, TransactionOperation operation, String amount) {
         log.info("proceedRepatriationCommission {} {}", phoneNumber, amount);
-
-
     }
 
 
