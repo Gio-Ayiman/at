@@ -8,4 +8,5 @@ public interface CommissionProcessor {
     boolean supportsMethod(String method);
     void processCommission();
     void manualRepatriation(Long systemAccountId, Double amount);
+    void updateAmbiguousCommission(String reference);
 }

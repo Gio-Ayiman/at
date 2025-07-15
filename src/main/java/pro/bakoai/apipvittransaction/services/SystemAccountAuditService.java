@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import java.util.Optional;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -104,4 +106,7 @@ public class SystemAccountAuditService {
         return systemAccountAuditRepository.findByModeAndTypeAndStatusAndOperator(mode, type, status, operator);
     }
 
+    public Optional<SystemAccountAudit> findByReference(String reference) {
+        return systemAccountAuditRepository.findByReference(reference);
+    }
 }
