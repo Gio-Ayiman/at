@@ -248,11 +248,6 @@ public class CronService {
         airtelProcessor.processCommission();
     }
 
-    public void updateAmbiguousCommission(String reference) {
-        CommissionProcessor airtelProcessor = getProcessor();
-        airtelProcessor.updateAmbiguousCommission(reference);
-    }
-
     public void proceedRepatriationCommission(int limit, String phoneNumber, String type, TransactionOperation operation, String amount) {
         log.info("proceedRepatriationCommission {} {}", phoneNumber, amount);
     }

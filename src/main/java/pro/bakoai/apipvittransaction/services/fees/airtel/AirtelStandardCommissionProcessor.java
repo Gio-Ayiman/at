@@ -90,21 +90,6 @@ public class AirtelStandardCommissionProcessor extends AbstractAirtelCommissionP
 
     }
 
-    public void updateAmbiguousCommission(String reference) {
-        log.info("### AirtelStandardCommissionProcessor.updateAmbiguousCommission({}) ###", reference);
-        Optional<SystemAccountAudit> audit = systemAccountAuditService.findByReference(reference);
-
-        if (audit.isPresent()) {
-            if (audit.get().getStatus().equals(RepatriationStatus.AMBIGUOUS)) {
-                audit.get().setStatus(RepatriationStatus.FAILED);
-                audit.get().setSuccess(false);
-                systemAccountAuditService.update(audit.get());
-                eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, audit.get().getAmount(), audit.get().getOperator(), audit.get().getOperation(), audit.get().getCurrency(), null, Sens.CREDIT, LocalDateTime.now(), Type.REFUND_COMMISSION));
-            }
-        } else {
-            log.info("Audit {} non trouvee", reference);
-        }
-    }
 
     @Override
     public void manualRepatriation(Long systemAccountId, Double amount) {
