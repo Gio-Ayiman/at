@@ -8,11 +8,14 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.SystemAccountAudit;
 import pro.bakoai.apipvittransaction.entities.SystemAccount;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
+import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
+import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.mappers.SystemAccountAuditMapper;
 import pro.bakoai.apipvittransaction.repositories.SystemAccountAuditRepository;
 import pro.bakoai.apipvittransaction.services.fees.airtel.CommissionCreated;
@@ -33,6 +36,7 @@ public class SystemAccountAuditService {
     private final SystemAccountAuditRepository systemAccountAuditRepository;
     private final SystemAccountAuditMapper systemAccountAuditMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final AirtelService airtelService;
 
 
     @Transactional
@@ -103,7 +107,9 @@ public class SystemAccountAuditService {
                 .channel(channel.getValue())
                 .build();
 
-    };
+    }
+
+    ;
 
     public List<SystemAccountAudit> findByModeAndTypeAndStatusAndOperator(RepatriationMode mode, Type type, RepatriationStatus status, Operator operator) {
         return systemAccountAuditRepository.findByModeAndTypeAndStatusAndOperator(mode, type, status, operator);
@@ -119,10 +125,19 @@ public class SystemAccountAuditService {
 
         if (audit.isPresent()) {
             if (audit.get().getStatus().equals(RepatriationStatus.AMBIGUOUS)) {
-                audit.get().setStatus(RepatriationStatus.FAILED);
-                audit.get().setSuccess(false);
+
+                String type = Helper.getAirtelTypeTransaction(audit.get().getSystemAccount().getRepatriationAccountType());
+                AirtelStatusResponse response = airtelService.getAirtelStatus(audit.get().getReference(), "GA", "CFA", TransactionOperation.GIVE_CHANGE, type);
+
+                audit.get().setStatus(Helper.repatriationStatusOf(response.getStatus()));
+
+                if (response.getStatus().equals(TransactionStatus.FAILED) || response.getStatus().equals(TransactionStatus.AMBIGUOUS)) {
+                    audit.get().setStatus(RepatriationStatus.FAILED);
+                    audit.get().setSuccess(false);
+                    eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, audit.get().getAmount(), audit.get().getOperator(), audit.get().getOperation(), audit.get().getCurrency(), null, Sens.CREDIT, LocalDateTime.now(), Type.REFUND_COMMISSION));
+                }
+
                 systemAccountAuditRepository.save(audit.get());
-                eventPublisher.publishEvent(new UpdateAccountCommissionBalanceEvent(this, audit.get().getAmount(), audit.get().getOperator(), audit.get().getOperation(), audit.get().getCurrency(), null, Sens.CREDIT, LocalDateTime.now(), Type.REFUND_COMMISSION));
             }
         } else {
             log.info("Audit {} non trouvee", reference);

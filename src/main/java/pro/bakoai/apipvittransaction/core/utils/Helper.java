@@ -629,5 +629,11 @@ public class Helper {
                 + LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyy")) + "." + logFile.getExt();
     }
 
+    public static RepatriationStatus repatriationStatusOf(TransactionStatus status) {
+        if (status.equals(TransactionStatus.SUCCESS)) return RepatriationStatus.SUCCESS;
+        else if (status.equals(TransactionStatus.FAILED)) return RepatriationStatus.FAILED;
+        else return RepatriationStatus.AMBIGUOUS;
+    }
+
 
 }
