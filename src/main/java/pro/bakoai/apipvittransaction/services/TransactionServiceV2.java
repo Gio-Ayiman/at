@@ -190,11 +190,13 @@ public class TransactionServiceV2 {
         return airtelService.disbursement(request, request.getXCountry(), request.getCurrency());
     }
 
+    @Transactional
     public void updateTransactionOnCallbackResponse(CallbackResponse callbackResponse) {
         log.info("updateTransactionOnCallbackResponse {}", callbackResponse);
 
         Optional<Transaction> transaction = transactionRepository.findByOperatorTransactionId(callbackResponse.getTransactionId());
         if (transaction.isPresent()) {
+            log.info("{} founded in event", transaction.get().getOperatorTransactionId());
             transaction.get().setMerchantResponseCode(callbackResponse.getResponseCode());
             transactionRepository.save(transaction.get());
             return;
@@ -202,6 +204,7 @@ public class TransactionServiceV2 {
 
         Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(callbackResponse.getTransactionId());
         transactionFinal.ifPresent(trans -> {
+            log.info("{} founded in final", trans.getOperatorTransactionId());
             trans.setMerchantResponseCode(callbackResponse.getResponseCode());
             transactionFinalRepository.save(trans);
         });
