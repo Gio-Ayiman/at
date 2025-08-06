@@ -78,4 +78,13 @@ public class AccountOperation {
     @ManyToOne
     @JoinColumn(name = "operator_id", referencedColumnName = "id")
     private Operator operator;
+
+    @Column(name = "CREDENTIALS_CLIENT_ID")
+    private String credentialsClientId;
+
+    @Column(name = "CREDENTIALS_CLIENT_SECRET")
+    private String credentialsClientSecret;
+
+    @Column(name = "CREDENTIALS_CLIENT_PIN")
+    private String credentialsPin;
 }

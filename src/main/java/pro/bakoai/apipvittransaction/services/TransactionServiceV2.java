@@ -5,6 +5,7 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.consts.Message;
@@ -46,6 +47,10 @@ public class TransactionServiceV2 {
     @PersistenceContext
     private EntityManager entityManager;
 
+    @Value("${application.encryption-key}")
+    private String encryptionKey;
+
+
 
     public Object processAirtelTransaction(Transaction transaction) {
         if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
@@ -68,8 +73,13 @@ public class TransactionServiceV2 {
 
     public Object processMoovTransaction(Transaction transaction) {
         Transaction saved = transactionRepository.save(transaction);
-        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
         AccountOperation accountOperation = saved.getAccountOperation();
+        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
+
+        if (accountOperation.getCredentialsClientId() != null) {
+            String thirdPartyId = Helper.decrypt(accountOperation.getCredentialsClientId(), encryptionKey);
+            transactionMoovRequest.setThirdPartyId(thirdPartyId);
+        }
 
         if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
             String phoneNumber = Helper.normalizeGabonPhoneNumber(
@@ -94,9 +104,6 @@ public class TransactionServiceV2 {
             saved.setSms(response.getMessage());
             saved.setRealOperatorTransactionId(response.getTransactionId());
             saved = transactionRepository.save(saved);
-
-            /*if (saved.getStatus().equals(TransactionStatus.SUCCESS))
-                publishUpdateCommissionAccountBalance(saved.getFees(), saved.getOperator(), saved.getOperation(), saved.getCurrency(), saved.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate(), Type.CREDIT_COMMISSION);*/
         }
 
         String message = getMessage(saved, response);
@@ -107,6 +114,17 @@ public class TransactionServiceV2 {
     private Object giveChangeTransaction(Transaction transaction) {
 
         DisbursementAirtelRequest disbursementRequest = transactionMapper.toDisbursementAirtelRequest(transaction);
+
+        AccountOperation account = transaction.getAccountOperation();
+        if (account.getCredentialsClientId() != null && account.getCredentialsClientSecret() != null && account.getCredentialsPin() != null) {
+            String clientId = Helper.decrypt(account.getCredentialsClientId(), encryptionKey);
+            String clientSecret = Helper.decrypt(account.getCredentialsClientSecret(), encryptionKey);
+            String pin = Helper.decrypt(account.getCredentialsPin(), encryptionKey);
+
+            disbursementRequest.setClientId(clientId);
+            disbursementRequest.setClientSecret(clientSecret);
+            disbursementRequest.setPin(pin);
+        }
 
         DisbursementResponse response = airtelService.disbursement(disbursementRequest, transaction.getCountry(), transaction.getCurrency());
 
@@ -120,28 +138,23 @@ public class TransactionServiceV2 {
 
         Transaction updatedTransaction = transactionRepository.save(transaction);
 
-        /*try {
-            if (response.getStatus().getIsSuccess())
-                publishUpdateCommissionAccountBalance(transaction.getFees(), transaction.getOperator(), transaction.getOperation(), transaction.getCurrency(), transaction.getOperatorTransactionId(), Sens.CREDIT, transaction.getTransactionDate(), Type.CREDIT_COMMISSION);
-        } catch (Exception e) {
-            log.error("Error update commission account", e);
-        }*/
-
         return transactionMapper.toTransactionResponse(response, updatedTransaction.getOperationAccount(), updatedTransaction.getTransactionId(),
                 updatedTransaction.getOperatorTransactionId(), updatedTransaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
     }
 
-
-    private void migrateTransactionSuccess(Transaction transaction) {
-        log.info("Transaction successful, moving to TransactionFinal table for ID: {}", transaction.getOperatorTransactionId());
-
-        TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
-        transactionFinalRepository.save(transactionFinal);
-        transactionRepository.deleteById(transaction.getId());
-    }
-
     private Object paymentTransaction(Transaction transaction) {
         CollectionAirtelRequest collectionRequest = transactionMapper.toCollectionAirtelRequest(transaction);
+
+        AccountOperation account = transaction.getAccountOperation();
+
+        if (account.getCredentialsClientId() != null && account.getCredentialsClientSecret() != null) {
+            String clientId = Helper.decrypt(account.getCredentialsClientId(), encryptionKey);
+            String clientSecret = Helper.decrypt(account.getCredentialsClientSecret(), encryptionKey);
+
+            collectionRequest.setClientId(clientId);
+            collectionRequest.setClientSecret(clientSecret);
+        }
+
         CollectionResponse response = airtelService.collection(collectionRequest, transaction.getCountry(), transaction.getCurrency());
         int code = 200;
 
@@ -155,14 +168,6 @@ public class TransactionServiceV2 {
 
         return transactionMapper.toTransactionResponse(response, transaction.getOperationAccount(), transaction.getTransactionId(),
                 transaction.getOperatorTransactionId(), transaction.getOperator(), TransactionOperation.PAYMENT, code);
-    }
-
-    private void publishDebitBalance(Transaction transaction) {
-        eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.DEBIT, transaction.isMerchantFinalTransaction()));
-    }
-
-    private void publishCreditBalance(Transaction transaction) {
-        eventPublisher.publishEvent(new UpdateBalanceEvent(this, transaction.getAccountOperation(), transaction.getAmountReversed(), Sens.CREDIT, transaction.isMerchantFinalTransaction()));
     }
 
     private static String getMessage(Transaction transaction, TransactionMoovResponse response) {
