@@ -1,8 +1,10 @@
 package pro.bakoai.apipvittransaction.mappers;
 
 import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.StatusResponse;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
+import pro.bakoai.apipvittransaction.entities.request.AirtelStatusWithCredentialsRequest;
 import pro.bakoai.apipvittransaction.entities.request.OrabankStatusResponse;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
@@ -42,6 +44,18 @@ public class StatusMapper {
                 .message(null)
                 .status(TransactionStatus.valueOf(statusResponse.getStatus()))
                 .realReferenceId(statusResponse.getOperatorReference())
+                .build();
+    }
+
+    public AirtelStatusWithCredentialsRequest toAirtelStatusWithCredentials(AbstractTransaction transaction, String clientId, String clientSecret) {
+        return AirtelStatusWithCredentialsRequest.builder()
+                .transactionId(transaction.getOperatorTransactionId())
+                .country(transaction.getCountry())
+                .currency(transaction.getCurrency())
+                .operation(transaction.getOperation())
+                .clientId(clientId)
+                .clientSecret(clientSecret)
+                .type("B2C")
                 .build();
     }
 }
