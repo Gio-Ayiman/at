@@ -1,6 +1,7 @@
 package pro.bakoai.apipvittransaction.mappers;
 
 import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.StatusResponse;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
@@ -50,8 +51,8 @@ public class StatusMapper {
     public AirtelStatusWithCredentialsRequest toAirtelStatusWithCredentials(AbstractTransaction transaction, String clientId, String clientSecret) {
         return AirtelStatusWithCredentialsRequest.builder()
                 .transactionId(transaction.getOperatorTransactionId())
-                .country(transaction.getCountry())
-                .currency(transaction.getCurrency())
+                .country(Helper.formatCountryForAirtelRequest(transaction.getCountry()))
+                .currency(Helper.formatCurrencyForAirtelRequest(transaction.getCurrency()))
                 .operation(transaction.getOperation())
                 .clientId(clientId)
                 .clientSecret(clientSecret)
