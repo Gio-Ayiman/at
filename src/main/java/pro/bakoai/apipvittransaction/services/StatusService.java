@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.core.utils.PVitEncrypterService;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Transaction;
@@ -49,6 +50,7 @@ public class StatusService {
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionMapper transactionMapper;
     private final StatusMapper statusMapper;
+    private final PVitEncrypterService encrypterService;
 
     public void refreshStatus(String operatorTransactionId) {
         log.info("### StatusService.refreshStatus({})", operatorTransactionId);
@@ -208,7 +210,9 @@ public class StatusService {
         AccountOperation account = transaction.getAccountOperation();
 
         if (Objects.requireNonNull(transaction.getOperator()) == Operator.AIRTEL_MONEY) {
-            AirtelStatusWithCredentialsRequest request = statusMapper.toAirtelStatusWithCredentials(transaction, account.getCredentialsClientId(), account.getCredentialsClientSecret());
+            String clientId = encrypterService.decryptString(account.getCredentialsClientId());
+            String clientSecret = encrypterService.decryptString(account.getCredentialsClientSecret());
+            AirtelStatusWithCredentialsRequest request = statusMapper.toAirtelStatusWithCredentials(transaction, clientId, clientSecret);
             AirtelStatusResponse response = airtelService.getAirtelStatusWithCredentials(request);
             return statusMapper.toTransactionStatusDto(response);
         }
