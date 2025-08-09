@@ -78,22 +78,22 @@ public class TransactionServiceV2 {
         AccountOperation accountOperation = saved.getAccountOperation();
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
 
-        if (accountOperation.getCredentialsClientId() != null) {
+        if (accountOperation.getCredentialsClientId() != null && accountOperation.getCredentialsMerchantNumber() != null) {
             String thirdPartyId = encrypterService.decryptString(accountOperation.getCredentialsClientId());
             transactionMoovRequest.setThirdPartyId(thirdPartyId);
+            transactionMoovRequest.setMerchantPhoneNumber(Helper.normalizeGabonPhoneNumber(accountOperation.getCredentialsMerchantNumber()));
+        } else {
+            if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+                String phoneNumber = Helper.normalizeGabonPhoneNumber(
+                        transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ?
+                                Helper.getPhoneNumberOfRepatriationAccountFromOperationAccountForPhysicalRepatriation(accountOperation) :
+                                Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation)
+                );
+                log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
+                transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
+                saved = transactionRepository.save(saved);
+            }
         }
-
-        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
-            String phoneNumber = Helper.normalizeGabonPhoneNumber(
-                    transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ?
-                            Helper.getPhoneNumberOfRepatriationAccountFromOperationAccountForPhysicalRepatriation(accountOperation) :
-                            Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation)
-            );
-            log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
-            transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
-            saved = transactionRepository.save(saved);
-        }
-
 
         transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
 
