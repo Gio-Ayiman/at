@@ -103,7 +103,7 @@ public class TransactionDispatcherService {
             transaction.setChecked(Boolean.TRUE);
         }
 
-        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) || accountOperation.getCredentialsClientId() != null) {
             transaction.setMerchantFinalTransaction(Boolean.TRUE);
             transaction.setChecked(Boolean.TRUE);
         }

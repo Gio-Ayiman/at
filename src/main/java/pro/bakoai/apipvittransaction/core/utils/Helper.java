@@ -543,7 +543,7 @@ public class Helper {
         log.info("Current account balance {}", currentAccountBalance);
         log.info("transaction amount {}", transaction.getAmount());
 
-        if (isRepatriationAccountIsMerchant(entityManager, accountOperation)) return;
+        if (isRepatriationAccountIsMerchant(entityManager, accountOperation) || accountOperation.getCredentialsClientId() != null) return;
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount() > currentAccountBalance)) {
