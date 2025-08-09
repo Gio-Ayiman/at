@@ -87,4 +87,7 @@ public class AccountOperation {
 
     @Column(name = "CREDENTIALS_CLIENT_PIN")
     private String credentialsPin;
+
+    @Column(name = "CREDENTIALS_MERCHANT_NUMBER")
+    private String credentialsMerchantNumber;
 }
