@@ -13,6 +13,7 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Const;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.core.utils.PVitEncrypterService;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
@@ -43,6 +44,7 @@ public class TransactionServiceV2 {
     private final AirtelService airtelService;
     private final MoovService moovService;
     private final TransactionFinalRepository transactionFinalRepository;
+    private final PVitEncrypterService encrypterService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -77,7 +79,7 @@ public class TransactionServiceV2 {
         TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
 
         if (accountOperation.getCredentialsClientId() != null) {
-            String thirdPartyId = Helper.decrypt(accountOperation.getCredentialsClientId(), encryptionKey);
+            String thirdPartyId = encrypterService.decryptString(accountOperation.getCredentialsClientId());
             transactionMoovRequest.setThirdPartyId(thirdPartyId);
         }
 
@@ -117,9 +119,9 @@ public class TransactionServiceV2 {
 
         AccountOperation account = transaction.getAccountOperation();
         if (account.getCredentialsClientId() != null && account.getCredentialsClientSecret() != null && account.getCredentialsPin() != null) {
-            String clientId = Helper.decrypt(account.getCredentialsClientId(), encryptionKey);
-            String clientSecret = Helper.decrypt(account.getCredentialsClientSecret(), encryptionKey);
-            String pin = Helper.decrypt(account.getCredentialsPin(), encryptionKey);
+            String clientId = encrypterService.decryptString(account.getCredentialsClientId());
+            String clientSecret = encrypterService.decryptString(account.getCredentialsClientSecret());
+            String pin = encrypterService.decryptString(account.getCredentialsPin());
 
             disbursementRequest.setClientId(clientId);
             disbursementRequest.setClientSecret(clientSecret);
@@ -148,8 +150,8 @@ public class TransactionServiceV2 {
         AccountOperation account = transaction.getAccountOperation();
 
         if (account.getCredentialsClientId() != null && account.getCredentialsClientSecret() != null) {
-            String clientId = Helper.decrypt(account.getCredentialsClientId(), encryptionKey);
-            String clientSecret = Helper.decrypt(account.getCredentialsClientSecret(), encryptionKey);
+            String clientId = encrypterService.decryptString(account.getCredentialsClientId());
+            String clientSecret = encrypterService.decryptString(account.getCredentialsClientSecret());
 
             collectionRequest.setClientId(clientId);
             collectionRequest.setClientSecret(clientSecret);
